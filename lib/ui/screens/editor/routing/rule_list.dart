@@ -41,9 +41,10 @@ class RuleList extends StatefulWidget {
 }
 
 class _RuleListState extends State<RuleList> {
-  // Goes into the rows' keys: after a swipe the next row may hold an equal
-  // rule in the same place, and it must not pass for the swiped one.
-  int _swiped = 0;
+  // How often each row was swiped away. A swipe the change does not take
+  // out (a refused or no-op change) leaves its row in the list, and a
+  // dismissed row cannot stay: it is built anew under the next count.
+  final _swipes = <(int, ScenarioRule), int>{};
 
   final _scroll = ScrollController();
   final _focusKey = GlobalKey();
@@ -79,6 +80,12 @@ class _RuleListState extends State<RuleList> {
     }
   }
 
+  // A row is the line of the file its rule came from, so after a swipe an
+  // equal rule moving up into its place is not taken for the swiped one. A
+  // rule not in the file yet goes by its place.
+  static (int, ScenarioRule) _rowId(ScenarioRule rule, int index) =>
+      (rule.origin?.line ?? -1 - index, rule);
+
   void _move(int from, int to) {
     final drag = widget.model.ruleDrag(widget.scenario, from, to);
     if (drag == null) return;
@@ -106,8 +113,9 @@ class _RuleListState extends State<RuleList> {
     ];
     Widget row(BuildContext _, int n) {
       final i = shown[n];
+      final id = _rowId(rules[i], i);
       return _RuleRow(
-        key: ValueKey<(int, int, ScenarioRule)>((_swiped, i, rules[i])),
+        key: ValueKey((id, _swipes[id] ?? 0)),
         profileId: widget.profileId,
         index: i,
         model: m,
@@ -116,7 +124,8 @@ class _RuleListState extends State<RuleList> {
         last: n == shown.length - 1,
         draggable: q.isEmpty,
         focusKey: i == widget.focus ? _focusKey : null,
-        onSwiped: () => setState(() => _swiped++),
+        onSwiped: () =>
+            setState(() => _swipes.update(id, (n) => n + 1, ifAbsent: () => 1)),
       );
     }
 
