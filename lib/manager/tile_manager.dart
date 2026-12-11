@@ -40,10 +40,11 @@ class _TileContainerState extends ConsumerState<TileManager> with TileListener {
     )) {
       unawaited(app?.tip(appLocalizations.startVpn));
     }
+    final run = ref.read(runControllerProvider);
     unawaited(
-      ref
-          .read(runControllerProvider)
-          .ensureStatus(true, request: request, restoring: restoring),
+      restoring
+          ? run.recover(request: request)
+          : run.want(true, source: WishSource.service, request: request),
     );
     super.onStart(restoring: restoring, request: request);
   }
@@ -52,7 +53,9 @@ class _TileContainerState extends ConsumerState<TileManager> with TileListener {
   Future<void> onStop({int? request}) async {
     if (isStart) unawaited(app?.tip(appLocalizations.stopVpn));
     unawaited(
-      ref.read(runControllerProvider).ensureStatus(false, request: request),
+      ref
+          .read(runControllerProvider)
+          .want(false, source: WishSource.service, request: request),
     );
     super.onStop(request: request);
   }

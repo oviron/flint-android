@@ -161,44 +161,6 @@ class StatusQueue extends SerialQueue {
     want(false, source: WishSource.failure);
     return true;
   }
-
-  // The last start (true) or stop asked for, as it came; null before any.
-  bool? _asked;
-
-  // The number of the last wish recorded; each one gets the next.
-  int _wishes = 0;
-
-  /// The number of the last wish recorded, for one recorded later on its
-  /// behalf ([askFor]).
-  int get lastWish => _wishes;
-
-  /// Records a start or stop asked for now, before it runs in turn: the
-  /// last word on what runs, whatever order the lane then runs them in.
-  void ask(bool isStart) {
-    _asked = isStart;
-    _wishes++;
-  }
-
-  /// Records [isStart] on behalf of the wish numbered [since] (a rebuild's
-  /// final stop, for what was asked when it began): only when nothing was
-  /// asked since, which is the newer word. True when it was recorded.
-  bool askFor(bool isStart, {required int since}) {
-    if (_wishes != since) {
-      commonPrint.log('wish kept: a newer one was asked for meanwhile');
-      return false;
-    }
-    ask(isStart);
-    return true;
-  }
-
-  /// Whether a restore may run: it brings back a tunnel that died, so one
-  /// that comes after a stop was asked for (the core died while the stop
-  /// waited for it) brings nothing back.
-  bool mayRestore() {
-    if (_asked != false) return true;
-    commonPrint.log('restore dropped: a stop was asked for');
-    return false;
-  }
 }
 
 final statusQueueProvider = Provider<StatusQueue>((_) => StatusQueue());

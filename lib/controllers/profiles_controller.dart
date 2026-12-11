@@ -68,7 +68,7 @@ class ProfilesController {
         _ref.read(currentProfileIdProvider.notifier).value = updateId;
       } else {
         _ref.read(currentProfileIdProvider.notifier).value = null;
-        unawaited(_run.updateStatus(false));
+        unawaited(_run.want(false));
       }
     }
   }
@@ -324,7 +324,7 @@ class ProfilesController {
     _ref.read(currentProfileIdProvider.notifier).value = profile.id;
     if (!await _applier.applyProfile(force: true)) return;
     // Home checks the tunnel itself once it is up.
-    await _run.updateStatus(true);
+    await _run.want(true);
   }
 
   // The config pasted [text] gives, read once; no bytes when it gives no
