@@ -1,6 +1,7 @@
 package io.github.oviron.flint
 
 import android.content.Context
+import io.github.oviron.flint.common.ActiveLibs
 import java.io.File
 import java.util.zip.ZipFile
 
@@ -39,6 +40,11 @@ object AarInstaller {
             }
         }
         val dest = File(libsRoot, spec.dirName)
+        // Read-only, as target 37 loads them, and recorded as checked before
+        // they move into place: :remote loads them only while they hash as now,
+        // and the settings list only folders with a record.
+        spec.requiredSo.forEach { File(tmp, it).setReadOnly() }
+        ActiveLibs.recordVerified(context, dest, spec.requiredSo, filesIn = tmp)
         if (dest.exists()) dest.deleteRecursively()
         if (!tmp.renameTo(dest)) {
             tmp.deleteRecursively()

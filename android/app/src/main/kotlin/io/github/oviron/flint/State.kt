@@ -9,6 +9,7 @@ import io.github.oviron.flint.common.RunCause
 import io.github.oviron.flint.common.stepAfterRemoteDeath
 import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.common.LifecycleSequencer
+import io.github.oviron.flint.common.LifecycleTimeouts
 import io.github.oviron.flint.common.RecoveryBudget
 import io.github.oviron.flint.common.TunnelPhase
 import io.github.oviron.flint.common.TunnelPhaseTracker
@@ -25,9 +26,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
-
-// A restore that has not settled by then stops being shown as one.
-private const val RESTORE_PHASE_MS = 30_000L
 
 enum class RunState {
     START, PENDING, STOP
@@ -50,11 +48,14 @@ data class RunTransition(
 // (LifecycleSequencer.launch), and a launched coroutine waiting for a lock does
 // not hold its parent's.
 //   ProfileApplier.hotMutex: one hot switch at a time.
-//     → ConfigApplyLock.mutex: config.yaml, the applied profile and the core's
-//       answer, for the app's apply, a start without the app and a hot switch.
-//   State.runLock (LifecycleSequencer.lock): starts and stops. Never held together
-//     with ConfigApplyLock.mutex: a start sets up the core in a coroutine of its
-//     own (HeadlessStart), and the setup commits the start in another.
+//     → a turn of CoreApply.coordinator: config.yaml, the accepted snapshot and
+//       the core's answer, for the app's calls, a start without the app and a
+//       hot switch. A turn runs in a coroutine of its own and is never held
+//       across calls; nothing in it takes runLock.
+//   State.runLock (LifecycleSequencer.lock): starts and stops. A start without
+//     the app takes a turn under it to establish its tunnel (establishPlanned);
+//     no turn ever waits for runLock: the setup (HeadlessStart) runs in a turn
+//     of its own and commits the start in another coroutine.
 //   NetworkRulesController.mutex: the controller's own fields; a leaf, never
 //     held across a State call or another lock.
 //   ProfileApplier.hotSeq is no lock: a counter that drops a hot switch
@@ -206,7 +207,7 @@ object State {
         GlobalState.log("Recovering the tunnel")
         val restore = tunnelPhase.restoreStarted()
         GlobalState.launch {
-            delay(RESTORE_PHASE_MS)
+            delay(LifecycleTimeouts.RESTORE_PHASE_MS)
             tunnelPhase.restoreTimedOut(restore)
         }
         handleStartServiceAction(RunCause.System, restoring = true)
@@ -348,26 +349,29 @@ object State {
         }
     }
 
-    // [pending]: a start without the app, PENDING since it began setting up, with
-    // what was [staged] for it over the shared state the app may have synced since.
+    // [pending]: a start without the app, PENDING since it began setting up,
+    // whose tunnel is built with the options it [planned] with its config
+    // (HeadlessStart): never the shared state, which the app may sync with
+    // another profile's meanwhile. Dart's start builds it from the state Dart
+    // synced for it.
     internal fun startService(
         ticket: Long,
         cause: RunCause,
         pending: Boolean = false,
         request: Long? = null,
-        staged: Staged = Staged(),
+        planned: Planned? = null,
     ) {
         lifecycle.launch {
             if (!enterPending(ticket, cause, pending, request)) return@launch
             var settled = false
             try {
-                val options = withStaged(sharedState, staged).vpnOptions ?: return@launch
+                val options = (if (pending) planned?.options else sharedState.vpnOptions) ?: return@launch
                 // The consent dialog stays open as long as the user leaves it, so it is awaited
                 // outside runLock; PENDING keeps other starts and stops out meanwhile.
                 if (options.enable && !prepareVpn()) return@launch
                 runLock.withLock {
                     settled = true
-                    commitStartLocked(ticket, cause, options, request)
+                    commitStartLocked(ticket, cause, options, request, planned.takeIf { pending })
                 }
             } finally {
                 // Once settled, a PENDING seen here belongs to a later stop.
@@ -394,11 +398,17 @@ object State {
     }
 
     // A stop requested while the consent dialog was open has cancelled the ticket.
-    private suspend fun commitStartLocked(ticket: Long, cause: RunCause, options: VpnOptions, request: Long?): Boolean {
+    private suspend fun commitStartLocked(
+        ticket: Long,
+        cause: RunCause,
+        options: VpnOptions,
+        request: Long?,
+        planned: Planned?,
+    ): Boolean {
         var started = false
         try {
             if (!lifecycle.isCancelled(ticket)) {
-                runTime = startRemote(options)
+                runTime = if (planned == null) startRemote(options) else establishPlanned(planned, options, ::startRemote)
                 started = runTime != 0L
                 if (started) {
                     RecoveryJob.schedule()

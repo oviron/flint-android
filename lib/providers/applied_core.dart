@@ -5,12 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 const _keep = Object();
 
 /// What the core was last handed in this session, by a profile's apply or
-/// an update of the settings.
+/// an update of the settings. A view of the outcomes the config coordinator
+/// gave the app's own transactions: what a start without the app runs, and
+/// what a hot update is built on, are the coordinator's (AcceptedConfig),
+/// never this.
 @immutable
 class AppliedCore {
-  /// The config the core took last (config.yaml holds it for a start without
-  /// the app), with the hot changes it took since; null before one was
-  /// taken, when a start applies one first.
+  /// The config the core took last from the app, with the hot changes it
+  /// took since; null before one was taken, when a start applies one first,
+  /// and once what the core runs is not known.
   final Map<String, dynamic>? config;
 
   /// The profile [config] belongs to.
@@ -31,6 +34,11 @@ class AppliedCore {
   /// updater's second try wait for it.
   final bool applying;
 
+  /// The app set accepted with [config]: read for its profile at the
+  /// revision applied, never a set read for another. The tunnel is built
+  /// with it.
+  final AccessControlProps? accessControl;
+
   const AppliedCore({
     this.config,
     this.profileId,
@@ -38,6 +46,7 @@ class AppliedCore {
     this.lan,
     this.setupState,
     this.applying = false,
+    this.accessControl,
   });
 
   AppliedCore _copyWith({
@@ -47,6 +56,7 @@ class AppliedCore {
     Object? lan = _keep,
     Object? setupState = _keep,
     bool? applying,
+    Object? accessControl = _keep,
   }) => AppliedCore(
     config: identical(config, _keep)
         ? this.config
@@ -58,6 +68,9 @@ class AppliedCore {
         ? this.setupState
         : setupState as SetupState?,
     applying: applying ?? this.applying,
+    accessControl: identical(accessControl, _keep)
+        ? this.accessControl
+        : accessControl as AccessControlProps?,
   );
 }
 
@@ -66,45 +79,42 @@ class AppliedCoreNotifier extends Notifier<AppliedCore> {
   AppliedCore build() => const AppliedCore();
 
   /// The core took [config], of [profileId] and built from [setupState],
-  /// listening on [port] with or without the [lan]. Only an accepted apply
-  /// is published: a refused one leaves the last accepted whole.
+  /// listening on [port] with or without the [lan], with the app set read
+  /// for it ([accessControl]). Only an accepted apply is published: a
+  /// refused one leaves the last accepted whole.
   void accepted(
     Map<String, dynamic> config, {
     required int? profileId,
     required int port,
     required bool lan,
     required SetupState setupState,
+    AccessControlProps? accessControl,
   }) => state = state._copyWith(
     config: config,
     profileId: profileId,
     port: port,
     lan: lan,
     setupState: setupState,
+    accessControl: accessControl,
   );
 
   /// The core took an update that listens on [port], with or without the
-  /// [lan]. The config takes its hot changes ([withChanges]) while it is
-  /// still the one of the profile the core runs ([appliedProfileId], read
-  /// before the update under the same hold), and is forgotten otherwise.
-  /// Synchronous, so the next value is published whole in the step the
-  /// core's answer arrives: a start in between never reads the old port.
-  /// Returns the config to write for a start without the app, null for none.
-  Map<String, dynamic>? tookUpdate({
+  /// [lan]; it runs [config] now, the accepted config the coordinator holds
+  /// with the update on it (none before a config was accepted), with the app
+  /// set read for it ([accessControl]). Synchronous, so the next value is
+  /// published whole in the step the core's answer arrives: a start in
+  /// between never reads the old port.
+  void tookUpdate({
     required int port,
     required bool lan,
-    required int? appliedProfileId,
-    required Map<String, dynamic> Function(Map<String, dynamic> config)
-    withChanges,
-  }) {
-    final config = state.config;
-    // Another profile may have been applied without the app meanwhile
-    // (the network rules' switch): this one's config is not what runs.
-    final next = config != null && appliedProfileId == state.profileId
-        ? withChanges(config)
-        : null;
-    state = state._copyWith(port: port, lan: lan, config: next);
-    return next;
-  }
+    required Map<String, dynamic>? config,
+    required AccessControlProps? accessControl,
+  }) => state = state._copyWith(
+    port: port,
+    lan: lan,
+    config: config,
+    accessControl: config == null ? state.accessControl : accessControl,
+  );
 
   /// What the core runs is not known to be [AppliedCore.config] any more.
   void forget() => state = state._copyWith(config: null);

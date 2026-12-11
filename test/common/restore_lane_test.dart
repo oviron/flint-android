@@ -6,6 +6,7 @@ import 'package:flint/common/restore_transaction.dart';
 import 'package:flint/core/interface.dart' show coreNoReply;
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/network_rules/model.dart';
+import 'package:flint/providers/cold_config.dart' show ApplyVerdict;
 import 'package:flint/providers/network_rules.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,21 +54,33 @@ void main() {
   group('restore awaits the apply of what it restored', () {
     setUpAll(() => AppLocalizations.load(const Locale('en')));
 
-    test('taken: nothing to tell', () async {
-      await applyRestored(apply: () async => true, failure: () => null);
+    test('accepted: nothing to tell', () async {
+      await applyRestored(
+        apply: () async => ApplyVerdict.accepted,
+        failure: () => null,
+      );
     });
 
     test('refused: the core\'s reason, the restore kept', () async {
       await expectLater(
-        applyRestored(apply: () async => false, failure: () => 'bad rule'),
+        applyRestored(
+          apply: () async => ApplyVerdict.refused,
+          failure: () => 'bad rule',
+        ),
         throwsA(appLocalizations.setRestoreNotApplied('bad rule')),
       );
     });
 
-    for (final failure in [null, coreNoReply]) {
-      test('no answer ($failure): that the core did not answer', () async {
+    final noAnswer = <String, (ApplyVerdict, String?)>{
+      'unknown': (ApplyVerdict.unknown, 'bad rule'),
+      'refused without a reason': (ApplyVerdict.refused, null),
+      'refused on no reply': (ApplyVerdict.refused, coreNoReply),
+    };
+    for (final MapEntry(key: name, value: (verdict, failure))
+        in noAnswer.entries) {
+      test('$name: that the core did not answer', () async {
         await expectLater(
-          applyRestored(apply: () async => false, failure: () => failure),
+          applyRestored(apply: () async => verdict, failure: () => failure),
           throwsA(
             appLocalizations.setRestoreNotApplied(
               appLocalizations.homeErrNoReplyTitle,

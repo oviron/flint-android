@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import kotlin.io.path.createTempDirectory
 
 // The Dart side names the same files; a rename on one side only would leave
 // each reading what the other no longer writes.
@@ -19,6 +20,21 @@ class SharedFilesTest {
     private fun constant(path: String, name: String): String {
         val match = Regex("""const $name = '([^']*)';""").find(dart(path))
         return checkNotNull(match) { "no const $name in lib/$path" }.groupValues[1]
+    }
+
+    @Test
+    fun `a prune keeps the named bundles and drops the rest, loose configs of the old layout too`() {
+        val home = createTempDirectory("prune").toFile()
+        val cache = File(home, SharedFiles.NETWORK_RULES_CACHE)
+        for (dir in listOf("7-1", "7-2", "8-1")) File(cache, "$dir/config.yaml").apply { parentFile!!.mkdirs() }.writeText("")
+        File(cache, "7.yaml").writeText("mode: rule\n")
+
+        SharedFiles.pruneNetworkRulesBundles(home, setOf("7-2", "8-1"))
+
+        assertEquals(setOf("7-2", "8-1"), cache.list()!!.toSet())
+        // A cache that is not there is nothing to prune.
+        SharedFiles.pruneNetworkRulesBundles(File(home, "none"), emptySet())
+        home.deleteRecursively()
     }
 
     @Test

@@ -62,12 +62,13 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     // taken back alone.
     _coldQueue = ColdApplyQueue(
       read: ref.read,
-      apply: () => appController.applyProfile(
+      apply: () => appController.applyProfileVerdict(
         force: true,
         silence: true,
         stopOnFailure: false,
       ),
-      applyFinal: () => appController.applyProfile(force: true, silence: true),
+      applyFinal: () =>
+          appController.applyProfileVerdict(force: true, silence: true),
       onRolledBack: () =>
           globalState.showNotifier(appLocalizations.setChangeRefused),
       needed: () => globalState.profileQueue.run(appController.needSetup),

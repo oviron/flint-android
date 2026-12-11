@@ -189,20 +189,7 @@ class GlobalState {
       revisionOf: (id) => profiles.getProfile(id)?.revision,
     );
     if (snapshot == null) return;
-    final plugin = app;
-    if (plugin == null) {
-      final home = await appPath.homeDirPath;
-      if (await readAcceptedSnapshot(home) == null) {
-        await writeAcceptedHere(home, snapshot: snapshot);
-      }
-      return;
-    }
-    final hold = await plugin.holdConfig();
-    try {
-      await plugin.writeAccepted(hold, snapshot, onlyIfAbsent: true);
-    } finally {
-      await plugin.releaseConfig(hold);
-    }
+    await app?.writeAccepted(snapshot, onlyIfAbsent: true);
   }
 
   Future<bool?> showMessage({

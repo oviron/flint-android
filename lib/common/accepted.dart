@@ -6,7 +6,6 @@ import 'package:flint/models/models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
 
-import 'file.dart';
 import 'path.dart';
 
 // Files in the home dir the Android side writes and this side reads; their
@@ -77,11 +76,14 @@ class AcceptedSnapshot {
   /// the config, and so does the port, unless the core took a new [port].
   /// [picks] are a profile's proxy picks as the core runs them now; they
   /// replace the snapshot's only when they are of its profile at its revision.
+  /// [accessControl], read for its profile at its revision after a change
+  /// of the mode, replaces the app set.
   AcceptedSnapshot withSettings({
     required VpnOptions options,
     required String testUrl,
     int? port,
     ProfilePicks? picks,
+    AccessControlProps? accessControl,
   }) {
     final accepted = vpnOptions;
     final ours =
@@ -96,7 +98,9 @@ class AcceptedSnapshot {
       testUrl: testUrl,
       vpnOptions: options.copyWith(
         accessControlProps:
-            accepted?.accessControlProps ?? options.accessControlProps,
+            accessControl ??
+            accepted?.accessControlProps ??
+            options.accessControlProps,
         port: port ?? accepted?.port ?? options.port,
       ),
     );
@@ -158,27 +162,6 @@ Future<AccessControlProps?> readTunnelApps(String homeDir) async {
     return AccessControlProps.fromJson(json);
   } catch (_) {
     return null;
-  }
-}
-
-/// Off Android, where no transaction keeps them: the accepted [snapshot],
-/// and whether what the core runs is [unknown], written as the Android side
-/// would.
-Future<void> writeAcceptedHere(
-  String homeDir, {
-  AcceptedSnapshot? snapshot,
-  bool unknown = false,
-}) async {
-  if (snapshot != null) {
-    await File(
-      join(homeDir, acceptedSnapshotFileName),
-    ).safeWriteAsStringAtomic(jsonEncode(snapshot));
-  }
-  final mark = File(join(homeDir, acceptedUnknownFileName));
-  if (unknown) {
-    await mark.create(recursive: true);
-  } else if (await mark.exists()) {
-    await mark.delete();
   }
 }
 

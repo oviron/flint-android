@@ -70,44 +70,23 @@ void main() {
       'a start right after reads the new port', () {
     acceptA();
     published.clear();
-    final written = core().tookUpdate(
+    const apps = AccessControlProps(enable: true, acceptList: ['a']);
+    core().tookUpdate(
       port: 7891,
       lan: false,
-      appliedProfileId: 3,
-      withChanges: (config) => {...config, 'mixed-port': 7891},
+      config: {...config, 'mixed-port': 7891},
+      accessControl: apps,
     );
     // Nothing is awaited in between: a parallel start reads the next value.
     expect(published, hasLength(1));
     expect(state().port, 7891);
     expect(state().lan, isFalse);
     expect(state().config?['mixed-port'], 7891);
-    expect(written, same(state().config));
+    expect(state().accessControl, apps);
   });
 
-  test('a hot change over a profile applied without the app forgets the '
-      'config and keeps the port', () {
-    acceptA();
-    published.clear();
-    final written = core().tookUpdate(
-      port: 7891,
-      lan: false,
-      appliedProfileId: 4,
-      withChanges: (config) => config,
-    );
-    expect(written, isNull);
-    expect(published, hasLength(1));
-    expect(state().config, isNull);
-    expect(state().port, 7891);
-  });
-
-  test('a hot change before any config moves the port only', () {
-    final written = core().tookUpdate(
-      port: 7891,
-      lan: true,
-      appliedProfileId: null,
-      withChanges: (config) => fail('nothing to change'),
-    );
-    expect(written, isNull);
+  test('a hot change before any config was accepted moves the port only', () {
+    core().tookUpdate(port: 7891, lan: true, config: null, accessControl: null);
     expect(state().port, 7891);
     expect(state().config, isNull);
   });

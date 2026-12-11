@@ -72,15 +72,16 @@ void main() {
     'the applied profile is the snapshot\'s while what runs is known',
     () async {
       expect(await readAppliedProfileId(home.path), isNull);
-      await writeAcceptedHere(home.path, snapshot: snapshot);
+      await write(acceptedSnapshotFileName, json.encode(snapshot));
       expect(await readAppliedProfileId(home.path), 7);
 
-      // The core never answered an apply.
-      await writeAcceptedHere(home.path, unknown: true);
+      // The core never answered an apply: the mark names it.
+      await write(acceptedUnknownFileName, '42');
       expect(await readAppliedProfileId(home.path), isNull);
       expect(await readAcceptedSnapshot(home.path), snapshot);
 
-      await writeAcceptedHere(home.path, snapshot: snapshot);
+      // An apply the core took drops the mark.
+      await File(join(home.path, acceptedUnknownFileName)).delete();
       expect(await readAppliedProfileId(home.path), 7);
     },
   );

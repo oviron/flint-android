@@ -26,6 +26,7 @@ import 'package:flint/core/interface.dart' show coreNoReply;
 import 'package:flint/database/database.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
+import 'package:flint/providers/cold_config.dart' show ApplyVerdict;
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
 
@@ -120,21 +121,30 @@ class RestoreNotFinished implements Exception {
   }
 }
 
-/// Applies what a restore committed through [apply], the usual apply, and
-/// throws what the person is told when the core did not take it: the
-/// reason it gave ([failure]), or that it did not answer. What was restored
-/// stays restored.
+/// Applies what a restore committed through [apply], the usual apply with
+/// the verdict of the config's transaction, and throws what the person is
+/// told when the core did not take it: the reason it refused it with
+/// ([failure]), or that it did not answer, when what runs is not known.
+/// What was restored stays restored; on a refusal the core keeps the config
+/// it accepted before.
 Future<void> applyRestored({
-  required Future<bool> Function() apply,
+  required Future<ApplyVerdict> Function() apply,
   required String? Function() failure,
 }) async {
-  if (await apply()) return;
-  final reason = failure();
-  throw appLocalizations.setRestoreNotApplied(
-    reason == null || reason == coreNoReply
-        ? appLocalizations.homeErrNoReplyTitle
-        : reason,
-  );
+  final noAnswer = appLocalizations.homeErrNoReplyTitle;
+  switch (await apply()) {
+    case ApplyVerdict.accepted:
+      return;
+    case ApplyVerdict.unknown:
+      throw appLocalizations.setRestoreNotApplied(noAnswer);
+    case ApplyVerdict.refused:
+      final reason = failure();
+      throw appLocalizations.setRestoreNotApplied(
+        reason == null || reason.isEmpty || reason == coreNoReply
+            ? noAnswer
+            : reason,
+      );
+  }
 }
 
 /// What a commit puts in place besides the staged rows and files.

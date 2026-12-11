@@ -23,6 +23,7 @@ import 'package:flint/ui/screens/settings/providers.dart';
 import 'package:flint/ui/screens/settings/core_version.dart';
 import 'package:flint/ui/screens/settings/dns.dart';
 import 'package:flint/ui/screens/settings/geodata.dart';
+import 'package:flint/ui/screens/settings/global_rules.dart';
 import 'package:flint/ui/screens/settings/logging.dart';
 import 'package:flint/ui/screens/settings/logic.dart';
 import 'package:flint/ui/screens/settings/widgets.dart';
@@ -38,6 +39,33 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'settings_host.dart';
 import '../../finders.dart';
+
+class _InUse extends Notifier<SetupState?> {
+  @override
+  SetupState? build() => null;
+
+  void set(SetupState? setup) => state = setup;
+}
+
+final _inUseProvider = NotifierProvider<_InUse, SetupState?>(_InUse.new);
+
+class _StoredGlobalRules extends GlobalRules {
+  final List<Rule> initial;
+
+  _StoredGlobalRules(this.initial);
+
+  @override
+  Stream<List<Rule>> build() => Stream.value(initial);
+
+  @override
+  void delAll(Iterable<int> ruleIds) => value = [
+    for (final r in value)
+      if (!ruleIds.contains(r.id)) r,
+  ];
+
+  @override
+  void put(Rule rule) => value = value.copyAndPut(rule);
+}
 
 class _FakeScripts extends Scripts {
   final List<Script> initial;
@@ -938,13 +966,13 @@ void main() {
       List<String>? log,
       bool Function()? refuse,
     }) {
-      Future<bool> core() async {
+      Future<ApplyVerdict> core() async {
         await slow?.call();
         log?.add('apply');
         final bad =
             c.read(patchClashConfigProvider).dns.listen == 'bad' ||
             (refuse?.call() ?? false);
-        return !bad;
+        return bad ? ApplyVerdict.refused : ApplyVerdict.accepted;
       }
 
       final q = ColdApplyQueue(
@@ -979,9 +1007,9 @@ void main() {
           read: c.read,
           apply: () async {
             applies++;
-            return true;
+            return ApplyVerdict.accepted;
           },
-          applyFinal: () async => true,
+          applyFinal: () async => ApplyVerdict.accepted,
           onRolledBack: () {},
           delay: const Duration(days: 1),
           needed: () async => stillNeeded,
@@ -1133,7 +1161,18 @@ void main() {
     });
 
     test('a record goes only with the change of its own rule or script', () {
-      final journal = SettingsUndoJournal();
+      final journal = SettingsUndoJournal(
+        inUse: () => SetupState(
+          profileId: 1,
+          profileLastUpdateDate: 1,
+          overwriteType: OverwriteType.script,
+          addedRules: const [Rule(id: 7, value: 'DOMAIN,a.example,DIRECT')],
+          script: Script(id: 5, label: 's', lastUpdateTime: DateTime(2026)),
+          overrideDns: false,
+          dns: defaultDns,
+          dnsOverrideKeys: const {},
+        ),
+      );
       journal.record(() async {}, script: 5);
       journal.record(() async {}, rules: {7});
       // Another profile's edit, another script: neither record is theirs.
@@ -1166,14 +1205,251 @@ void main() {
       expect(storedChange(setup, setup).rules, isEmpty);
     });
 
-    test('an old record does not ride along with a later change', () {
-      var now = DateTime(2026);
-      final journal = SettingsUndoJournal(now: () => now);
-      journal.record(() async {});
-      now = now.add(const Duration(seconds: 6));
-      expect(journal.take(), isEmpty);
-      journal.record(() async {});
-      expect(journal.take(), hasLength(1));
+    group('Records settled by their own change', () {
+      const rule7 = Rule(id: 7, value: 'DOMAIN,a.example,DIRECT');
+      const rule8 = Rule(id: 8, value: 'DOMAIN,b.example,DIRECT');
+      const inUse = SetupState(
+        profileId: 1,
+        profileLastUpdateDate: 1,
+        overwriteType: OverwriteType.standard,
+        addedRules: [rule7, rule8],
+        script: null,
+        overrideDns: false,
+        dns: defaultDns,
+        dnsOverrideKeys: {},
+      );
+      const rule7b = Rule(id: 7, value: 'DOMAIN,c.example,DIRECT');
+      const rule8b = Rule(id: 8, value: 'DOMAIN,d.example,DIRECT');
+
+      ProviderContainer withSetup() {
+        final c = ProviderContainer(
+          overrides: [
+            currentSetupStateProvider.overrideWith(
+              (ref) => ref.watch(_inUseProvider),
+            ),
+          ],
+        );
+        addTearDown(c.dispose);
+        c.read(_inUseProvider.notifier).set(inUse);
+        return c;
+      }
+
+      void setSetup(ProviderContainer c, SetupState setup) =>
+          c.read(_inUseProvider.notifier).set(setup);
+
+      test(
+        'a script the profile in use does not run is settled at once',
+        () async {
+          final c = withSetup();
+          var undone = 0;
+          final q = queue(c);
+          final command = c
+              .read(settingsUndoJournalProvider)
+              .record(() async => undone++, script: 9);
+          expect(command.settlement, ColdSettlement.unvalidated);
+          // A refused change made right after it is not its own.
+          dnsListen(c, 'bad');
+          q.changed();
+          await q.run();
+          expect(undone, 0);
+        },
+      );
+
+      test(
+        'a rule record waits for its own change, whenever it comes',
+        () async {
+          final c = withSetup();
+          var undone = 0;
+          var refusing = true;
+          final q = queue(
+            c,
+            refuse: () =>
+                refusing &&
+                c.read(currentSetupStateProvider)!.addedRules.first == rule7b,
+          );
+          final command = c.read(settingsUndoJournalProvider).record(() async {
+            undone++;
+            refusing = false;
+          }, rules: {7});
+          // An unrelated change, refused: the record is not its own.
+          dnsListen(c, 'bad');
+          q.changed();
+          await q.run();
+          expect(undone, 0);
+          expect(command.settlement, isNull);
+          // Its own change, refused: it is undone and settled as such.
+          setSetup(c, inUse.copyWith(addedRules: const [rule7b, rule8]));
+          q.changed();
+          await q.run();
+          expect(undone, 1);
+          expect(command.settlement, ColdSettlement.undone);
+        },
+      );
+
+      test('of two rule records only the refused one is undone', () async {
+        final c = withSetup();
+        var undone7 = 0;
+        var undone8 = 0;
+        var bad8 = true;
+        final q = queue(c, refuse: () => bad8);
+        final journal = c.read(settingsUndoJournalProvider);
+        final first = journal.record(() async => undone7++, rules: {7});
+        final second = journal.record(() async {
+          undone8++;
+          bad8 = false;
+        }, rules: {8});
+        setSetup(c, inUse.copyWith(addedRules: const [rule7b, rule8b]));
+        q.changed();
+        await q.run();
+        expect(undone8, 1);
+        expect(undone7, 0);
+        expect(second.settlement, ColdSettlement.undone);
+        expect(first.settlement, ColdSettlement.kept);
+      });
+
+      test(
+        'a record made after the batch was taken waits for its own change',
+        () async {
+          final c = withSetup();
+          final gate = Completer<void>();
+          var waited = false;
+          var undone = 0;
+          final q = queue(
+            c,
+            slow: () async {
+              if (!waited) {
+                waited = true;
+                await gate.future;
+              }
+            },
+          );
+          hosts(c);
+          q.changed();
+          final running = q.run();
+          // The first batch is with the core; this record is not part of it.
+          final late = c
+              .read(settingsUndoJournalProvider)
+              .record(() async => undone++, rules: {7});
+          dnsListen(c, 'other');
+          q.changed();
+          gate.complete();
+          await running;
+          expect(late.settlement, isNull);
+          setSetup(c, inUse.copyWith(addedRules: const [rule7b, rule8]));
+          q.changed();
+          await q.run();
+          expect(late.settlement, ColdSettlement.kept);
+          expect(undone, 0);
+        },
+      );
+
+      test('a switch to another profile settles the records of the last', () {
+        final c = withSetup();
+        final q = queue(c);
+        final command = c
+            .read(settingsUndoJournalProvider)
+            .record(() async {}, rules: {7});
+        setSetup(c, inUse.copyWith(profileId: 2));
+        q.seen();
+        expect(command.settlement, ColdSettlement.unvalidated);
+        expect(c.read(settingsUndoJournalProvider).take(rules: {7}), isEmpty);
+      });
+
+      test(
+        'a refused save of a rule saved again meanwhile leaves the later save',
+        () async {
+          final c = ProviderContainer(
+            overrides: [
+              currentSetupStateProvider.overrideWith(
+                (ref) => ref.watch(_inUseProvider),
+              ),
+              globalRulesProvider.overrideWith(
+                () => _StoredGlobalRules([rule7]),
+              ),
+            ],
+          );
+          addTearDown(c.dispose);
+          final keep = c.listen(globalRulesProvider, (_, _) {});
+          addTearDown(keep.close);
+          await c.read(globalRulesProvider.future);
+          c.read(_inUseProvider.notifier).set(inUse);
+          Rule stored() => c.read(globalRulesProvider).value!.single;
+          // The core refuses every version of the rule but the first.
+          final q = queue(c, refuse: () => stored() != rule7);
+          const first = Rule(id: 7, value: 'DOMAIN,first.example,DIRECT');
+          const second = Rule(id: 7, value: 'DOMAIN,second.example,DIRECT');
+          putGlobalRule(c, first);
+          setSetup(c, inUse.copyWith(addedRules: const [first, rule8]));
+          q.changed();
+          // Saved again before the first save's apply is answered.
+          putGlobalRule(c, second);
+          await q.run();
+          expect(stored(), second);
+        },
+      );
+
+      test('no answer from the core takes nothing back', () async {
+        final c = withSetup();
+        var applies = 0;
+        var undone = 0;
+        final q = ColdApplyQueue(
+          read: c.read,
+          apply: () async {
+            applies++;
+            return ApplyVerdict.unknown;
+          },
+          applyFinal: () async {
+            applies++;
+            return ApplyVerdict.unknown;
+          },
+          onRolledBack: () {},
+          delay: const Duration(days: 1),
+        );
+        addTearDown(q.dispose);
+        final command = c
+            .read(settingsUndoJournalProvider)
+            .record(() async => undone++, rules: {7});
+        dnsListen(c, 'bad');
+        setSetup(c, inUse.copyWith(addedRules: const [rule7b, rule8]));
+        q.changed();
+        await q.run();
+        expect(applies, 1);
+        expect(undone, 0);
+        expect(c.read(patchClashConfigProvider).dns.listen, 'bad');
+        expect(command.settlement, ColdSettlement.unknown);
+      });
+
+      test(
+        'a final apply the core refuses does not keep the records',
+        () async {
+          final c = withSetup();
+          // Refused, then the state without the DNS change taken, then the
+          // DNS change alone refused, then the final apply refused as well.
+          final verdicts = [
+            ApplyVerdict.refused,
+            ApplyVerdict.accepted,
+            ApplyVerdict.refused,
+            ApplyVerdict.refused,
+          ];
+          final q = ColdApplyQueue(
+            read: c.read,
+            apply: () async => verdicts.removeAt(0),
+            applyFinal: () async => verdicts.removeAt(0),
+            onRolledBack: () {},
+            delay: const Duration(days: 1),
+          );
+          addTearDown(q.dispose);
+          final command = c
+              .read(settingsUndoJournalProvider)
+              .record(() async {}, rules: {7});
+          dnsListen(c, 'other');
+          setSetup(c, inUse.copyWith(addedRules: const [rule7b, rule8]));
+          q.changed();
+          await q.run();
+          expect(verdicts, isEmpty);
+          expect(command.settlement, ColdSettlement.refused);
+        },
+      );
     });
   });
 
@@ -1279,6 +1555,19 @@ void main() {
               Script(id: 1, label: 'a', lastUpdateTime: DateTime(2026)),
             ], []),
           ),
+          // The profile in use runs the script.
+          currentSetupStateProvider.overrideWithValue(
+            SetupState(
+              profileId: 1,
+              profileLastUpdateDate: 1,
+              overwriteType: OverwriteType.script,
+              addedRules: const [],
+              script: Script(id: 1, label: 'a', lastUpdateTime: DateTime(2026)),
+              overrideDns: false,
+              dns: defaultDns,
+              dnsOverrideKeys: const {},
+            ),
+          ),
         ],
       );
       addTearDown(container.dispose);
@@ -1291,7 +1580,7 @@ void main() {
         container.read(scriptsProvider).value!.single,
         urlOf: (_) async => 'https://scripts.example/a.js',
         download: (_) async => 'new',
-        contentOf: (_) async => 'old',
+        contentOf: (_) async => written.lastOrNull ?? 'old',
         check: (_, _) async => null,
         save: (s, c) async {
           written.add(c);
@@ -1301,9 +1590,9 @@ void main() {
       expect(result.outcome, ScriptRefresh.updated);
       // The apply queue takes the record with the change and runs it on a
       // refusal.
-      final undos = container.read(settingsUndoJournalProvider).take(script: 1);
-      expect(undos, hasLength(1));
-      await undos.single();
+      final taken = container.read(settingsUndoJournalProvider).take(script: 1);
+      expect(taken, hasLength(1));
+      await taken.single.undo();
       expect(written, ['new', 'old']);
     });
 
@@ -1312,12 +1601,15 @@ void main() {
       addTearDown(c.dispose);
       final q = ColdApplyQueue(
         read: c.read,
-        apply: () async => !c
-            .read(patchClashConfigProvider)
-            .dns
-            .nameserverPolicy
-            .containsKey('bad'),
-        applyFinal: () async => true,
+        apply: () async =>
+            c
+                .read(patchClashConfigProvider)
+                .dns
+                .nameserverPolicy
+                .containsKey('bad')
+            ? ApplyVerdict.refused
+            : ApplyVerdict.accepted,
+        applyFinal: () async => ApplyVerdict.accepted,
         onRolledBack: () {},
         delay: const Duration(days: 1),
       );

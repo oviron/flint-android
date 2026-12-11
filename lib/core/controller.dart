@@ -82,47 +82,6 @@ class CoreController {
     }
   }
 
-  /// Hands the core [updateParams]; a new port goes through the gate
-  /// ([port], [throughPortGate]), none when the port stays. `message` is
-  /// null when the gate refused it, or ([lost]) when the core, having taken
-  /// it, did not answer on its port.
-  Future<({String? message, bool taken, bool lost})> updateConfig(
-    UpdateParams updateParams, {
-    PortUse? port,
-  }) async {
-    if (port == null) {
-      return (
-        message: await _interface.updateConfig(updateParams),
-        taken: false,
-        lost: false,
-      );
-    }
-    final (:result, :taken, :lost) = await throughPortGate(
-      port,
-      call: () => _interface.updateConfig(updateParams),
-      ok: (message) => message.isEmpty,
-    );
-    return (message: result, taken: taken, lost: lost);
-  }
-
-  /// Applies the config written for the core, which opens its [port] with
-  /// it whether the service runs or not; never refused. Refused by the
-  /// core, it runs its default config, which opens none.
-  Future<({String message, bool taken})> setupConfig({
-    required SetupParams params,
-    required SetupState setupState,
-    required PortUse port,
-  }) async {
-    final (:result, :taken, lost: _) = await throughPortGate(
-      port,
-      call: () => _interface.setupConfig(params),
-      ok: (message) => message.isEmpty,
-      clearsOnFailure: true,
-      tries: 1,
-    );
-    return (message: result ?? '', taken: taken);
-  }
-
   Future<List<Group>> getProxiesGroups({
     required ProxiesSortType sortType,
     required DelayMap delayMap,

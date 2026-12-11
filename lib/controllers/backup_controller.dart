@@ -125,7 +125,7 @@ extension BackupControllerExt on AppController {
       if (!_ref.read(initProvider)) return;
       // Applied here, awaited, so the person is told what the core did.
       await applyRestored(
-        apply: () => applyProfile(force: true),
+        apply: () => applyProfileVerdict(force: true),
         failure: () => _ref.read(profileApplyResultProvider)?.failure,
       );
     } finally {
