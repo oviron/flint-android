@@ -62,6 +62,7 @@ object Service {
     // [failed]: :remote said the reply will not come whole. [sendIf] runs the
     // send once a binder is there, or not at all (PendingCall.sendIfOpen): a
     // call answered while it waited for the binder is not sent afterwards.
+    // The send goes on the binder useService handed over, never one bound later.
     suspend fun invokeAction(
         data: String,
         cb: ((result: String) -> Unit)?,

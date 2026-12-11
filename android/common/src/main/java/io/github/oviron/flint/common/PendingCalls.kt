@@ -21,8 +21,11 @@ class PendingCalls<T> {
 // One call: answered once, by its reply or by its failure. A call that waited
 // for the binder while it was failed (a shutdown, an unbind) is not sent at
 // all once one is bound again: Dart has its answer, and the command would
-// reach a core that never was asked. Sending and answering take one lock, so
-// a failure never lands between the check and the send.
+// reach a core that never was asked. The send claims the call under the lock
+// and transacts after it, on the binder its caller already holds: a failure
+// before the claim stops the send, one after it does not wait for a binder
+// call that may hang, and that send goes only to the connection of its claim
+// (a dead one throws), never to a core bound after the failure.
 class PendingCall<T> internal constructor(
     private val complete: (T?) -> Unit,
     private val forget: () -> Unit,
@@ -39,10 +42,13 @@ class PendingCall<T> internal constructor(
         complete(value)
     }
 
-    // Runs [send] while the call is not answered yet; false when it was.
-    fun sendIfOpen(send: () -> Unit): Boolean = synchronized(lock) {
-        if (done) return false
+    // Runs [send] if the call was not answered when it is claimed; false when
+    // it was. [send] runs outside the lock.
+    fun sendIfOpen(send: () -> Unit): Boolean {
+        synchronized(lock) {
+            if (done) return false
+        }
         send()
-        true
+        return true
     }
 }
