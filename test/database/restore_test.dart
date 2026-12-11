@@ -4,14 +4,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Profile _profile(int id) => Profile(
-  id: id,
-  label: 'p$id',
-  url: '',
-  autoUpdateDuration: const Duration(hours: 1),
-);
-
-Rule _rule(int id) => Rule(id: id, value: 'DOMAIN,r$id.example,DIRECT');
+import '../helpers/db_fixtures.dart';
 
 Script _script(int id) =>
     Script(id: id, label: 's$id', lastUpdateTime: DateTime.utc(2026));
@@ -32,8 +25,8 @@ void main() {
 
   setUp(() async {
     db = Database(NativeDatabase.memory());
-    await db.profiles.put(_profile(1).toCompanion());
-    await db.rulesDao.putProfileAddedRule(1, _rule(10));
+    await db.profiles.put(testProfile(1).toCompanion());
+    await db.rulesDao.putProfileAddedRule(1, testRule(10));
     await db.scriptsDao.setAll([_script(1)]);
   });
 
@@ -41,9 +34,9 @@ void main() {
 
   Future<void> restoreBackup({required bool isOverride}) {
     return db.restore(
-      [_profile(1)],
+      [testProfile(1)],
       [_script(2)],
-      [_rule(20)],
+      [testRule(20)],
       [backupLink],
       isOverride: isOverride,
     );

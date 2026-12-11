@@ -1,0 +1,27 @@
+name: Setup Android NDK
+description: Installs, and caches, the NDK version the Gradle build pins in android/gradle/libs.versions.toml.
+runs:
+  using: composite
+  steps:
+    - name: Read the pinned NDK version
+      id: ndk
+      shell: bash
+      run: |
+        v=$(sed -n 's/^ndkVersion *= *"\([^"]*\)".*/\1/p' android/gradle/libs.versions.toml)
+        [ -n "$v" ] || { echo "::error::no ndkVersion in android/gradle/libs.versions.toml"; exit 1; }
+        echo "version=$v" >> "$GITHUB_OUTPUT"
+    - name: Cache Android NDK
+      id: ndk-cache
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: /usr/local/lib/android/sdk/ndk/${{ steps.ndk.outputs.version }}
+        key: ndk-${{ steps.ndk.outputs.version }}-${{ runner.os }}
+        restore-keys: |
+          ndk-${{ steps.ndk.outputs.version }}-
+    - name: Install Android NDK
+      if: steps.ndk-cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        NDK_VERSION: ${{ steps.ndk.outputs.version }}
+      run: |
+        "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${NDK_VERSION}"
