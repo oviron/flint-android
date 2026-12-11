@@ -70,7 +70,7 @@ class RunController {
   /// the launch, which may be what runs it.
   Future<void> startApplying() {
     final lane = _ref.read(statusQueueProvider)..ask(true);
-    return lane.run(() => _updateStatus(true, isInit: true));
+    return lane.run(() => _updateStatus(true, kind: _StartKind.applying));
   }
 
   /// Stops in turn without waiting for the launch: for an apply that cannot
@@ -109,69 +109,58 @@ class RunController {
   // for the start again through updateStatus, which must still echo it.
   Future<void> _updateStatus(
     bool isStart, {
-    bool isInit = false,
+    _StartKind kind = _StartKind.checked,
     int? request,
-  }) => forRequest(
-    request,
-    () => _runStatus(isStart, isInit: isInit, request: request),
+  }) => forRequest(request, () async {
+    if (!isStart) return _stop(request);
+    // A start clears a stop asked for once the tunnel is up.
+    await _core.pendingTrafficReset;
+    switch (kind) {
+      case _StartKind.applying:
+        await _applyThenListen(request);
+      case _StartKind.checked:
+        await _checkedStart(request);
+    }
+  });
+
+  // A start after the launch. «Только порт» is its port: one another program
+  // holds is no start, asked again at every start. A core gone is brought
+  // back with the tunnel; with no config the core took this session, one is
+  // applied before anything goes up; else the listeners go up on the config
+  // it runs and the profile is applied again after.
+  Future<void> _checkedStart(int? request) async {
+    if (!await _portIsFree()) return;
+    if (await tryStartCore(true)) return;
+    if (!_ref.read(initProvider)) return;
+    if (_ref.read(appliedCoreProvider).config == null) {
+      return _applyThenListen(request);
+    }
+    _markTunnelState();
+    if (!await _startListening(request)) return;
+    _applier.applyProfileDebounce(force: true, silence: true);
+  }
+
+  // The profile applied first, whatever the port, and the listeners and the
+  // tunnel up on the config it applied: they decide on its port.
+  Future<void> _applyThenListen(int? request) => _applier.applyProfile(
+    force: true,
+    onConfigApplied: () {
+      _markTunnelState();
+      return _startListening(request);
+    },
   );
 
-  Future<void> _runStatus(
-    bool isStart, {
-    bool isInit = false,
-    int? request,
-  }) async {
-    // A stop asked for is final; a start clears it once the tunnel is up.
-    if (!isStart) _ref.read(tunnelRunProvider.notifier).lost(false);
-    if (isStart) {
-      await _core.pendingTrafficReset;
-      if (!isInit) {
-        // «Только порт» is its port: one another program holds is no start.
-        // Asked again at every start. The first start of a launch asks
-        // nothing here: its profile is applied whatever the port, and the
-        // listeners' start decides on the config it applied.
-        if (!await _portIsFree()) return;
-        final res = await tryStartCore(true);
-        if (res) {
-          return;
-        }
-        if (!_ref.read(initProvider)) {
-          return;
-        }
-        // No config the core took this session: none goes up before one
-        // is applied, as at the first start.
-        if (_ref.read(appliedCoreProvider).config == null) {
-          await _applier.applyProfile(
-            force: true,
-            onConfigApplied: () {
-              _markTunnelState();
-              return _startListening(request);
-            },
-          );
-          return;
-        }
-        _markTunnelState();
-        if (!await _startListening(request)) return;
-        _applier.applyProfileDebounce(force: true, silence: true);
-      } else {
-        await _applier.applyProfile(
-          force: true,
-          onConfigApplied: () {
-            _markTunnelState();
-            return _startListening(request);
-          },
-        );
-      }
-    } else {
-      _ref.read(tunnelRunProvider.notifier).down();
-      await handleStop(request: request);
-      _ref.read(trafficsProvider.notifier).clear();
-      _ref.read(totalTrafficProvider.notifier).value = const Traffic();
-      _ref.read(runStateProvider.notifier).report(null);
-      addCheckIp();
-      // Last, so a reconnecting core does not stall the stop UI; a start waits for it.
-      await _core.resetTraffic();
-    }
+  Future<void> _stop(int? request) async {
+    // A stop asked for is final.
+    _ref.read(tunnelRunProvider.notifier).lost(false);
+    _ref.read(tunnelRunProvider.notifier).down();
+    await handleStop(request: request);
+    _ref.read(trafficsProvider.notifier).clear();
+    _ref.read(totalTrafficProvider.notifier).value = const Traffic();
+    _ref.read(runStateProvider.notifier).report(null);
+    addCheckIp();
+    // Last, so a reconnecting core does not stall the stop UI; a start waits for it.
+    await _core.resetTraffic();
   }
 
   /// [request]: the number the service handed over for this stop.
@@ -555,3 +544,8 @@ Future<void> readTunnelRunApps(
   if (!tunnel.appsRead(startTime, apps)) return;
   if (accepted() case final current?) check(current);
 }
+
+// How a start goes: [applying] applies the profile first whatever the port
+// (the launch's own, a restarted core's); [checked] checks the port and the
+// core first (any start after the launch).
+enum _StartKind { applying, checked }
