@@ -1,7 +1,7 @@
 name: flint
 description: Android mihomo client. Open source, no ads, nothing sent without consent.
 publish_to: 'none'
-version: 0.2.8+2026120901
+version: 0.3.0+2026121101
 environment:
   sdk: ^3.11.0
   flutter: '>=3.50.0'
