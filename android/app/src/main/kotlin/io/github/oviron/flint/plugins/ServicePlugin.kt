@@ -104,9 +104,10 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
             return
         }
         // null is Dart's "no reply": a call :remote cannot answer, or an unbind, gets it at once.
-        val complete = pendingCalls.register { launchAttachedMain { result.success(it) } }
+        val call = pendingCalls.register { launchAttachedMain { result.success(it) } }
         launch {
-            Service.invokeAction(data, complete, failed = { complete(null) }).onFailure { complete(null) }
+            Service.invokeAction(data, call, failed = { call(null) }, sendIf = call::sendIfOpen)
+                .onFailure { call(null) }
         }
     }
 

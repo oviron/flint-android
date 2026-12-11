@@ -2592,6 +2592,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateDownloading": MessageLookupByLibrary.simpleMessage("正在下载更新…"),
     "updateErrBusy": MessageLookupByLibrary.simpleMessage("更新已在安装中"),
     "updateErrDamaged": MessageLookupByLibrary.simpleMessage("下载的更新已损坏，请重试。"),
+    "updateErrIncompatible": MessageLookupByLibrary.simpleMessage(
+      "此更新无法在此手机上运行",
+    ),
+    "updateErrInstallBlocked": MessageLookupByLibrary.simpleMessage(
+      "此手机阻止了更新：设备策略或 Android 的应用检查拒绝了它",
+    ),
     "updateErrNotThisApp": MessageLookupByLibrary.simpleMessage(
       "下载的文件不是此 Flint 的更新，因此未安装",
     ),

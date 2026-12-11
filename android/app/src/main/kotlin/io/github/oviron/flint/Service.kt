@@ -59,33 +59,43 @@ object Service {
 
     // [entered] runs once a binder takes the call, so a caller can tell a call that
     // never left from one that timed out on its way (deliveryOf).
-    // [failed]: :remote said the reply will not come whole.
+    // [failed]: :remote said the reply will not come whole. [sendIf] runs the
+    // send once a binder is there, or not at all (PendingCall.sendIfOpen): a
+    // call answered while it waited for the binder is not sent afterwards.
     suspend fun invokeAction(
         data: String,
         cb: ((result: String) -> Unit)?,
         entered: () -> Unit = {},
         failed: (reason: String) -> Unit = {},
+        sendIf: (send: () -> Unit) -> Boolean = { it(); true },
     ): Result<Unit> {
         val res = mutableListOf<ByteArray>()
         return delegate.useService {
-            entered()
-            it.invokeAction(
-                data, object : ICallbackInterface.Stub() {
-                    override fun onResult(
-                        result: ByteArray?, last: Boolean, ack: IAckInterface?
-                    ) {
-                        res.add(result ?: byteArrayOf())
-                        ack?.onAck()
-                        if (last) {
-                            cb?.let { cb ->
-                                cb(res.formatString())
-                            }
-                        }
-                    }
+            sendIf { send(it, data, res, cb, entered, failed) }
+        }.map { }
+    }
 
-                    override fun onFailed(reason: String) = failed(reason)
-                })
-        }
+    private fun send(
+        service: IRemoteInterface,
+        data: String,
+        res: MutableList<ByteArray>,
+        cb: ((result: String) -> Unit)?,
+        entered: () -> Unit,
+        failed: (reason: String) -> Unit,
+    ) {
+        entered()
+        service.invokeAction(
+            data,
+            object : ICallbackInterface.Stub() {
+                override fun onResult(result: ByteArray?, last: Boolean, ack: IAckInterface?) {
+                    res.add(result ?: byteArrayOf())
+                    ack?.onAck()
+                    if (last) cb?.invoke(res.formatString())
+                }
+
+                override fun onFailed(reason: String) = failed(reason)
+            },
+        )
     }
 
     suspend fun quickSetup(

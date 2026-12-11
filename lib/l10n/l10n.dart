@@ -1918,6 +1918,26 @@ class AppLocalizations {
     );
   }
 
+  /// `This phone blocked the update: a device policy or Android's app checks refused it`
+  String get updateErrInstallBlocked {
+    return Intl.message(
+      'This phone blocked the update: a device policy or Android\'s app checks refused it',
+      name: 'updateErrInstallBlocked',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This update does not work on this phone`
+  String get updateErrIncompatible {
+    return Intl.message(
+      'This update does not work on this phone',
+      name: 'updateErrIncompatible',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `An update is already being installed`
   String get updateErrBusy {
     return Intl.message(

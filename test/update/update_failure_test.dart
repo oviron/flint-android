@@ -85,6 +85,11 @@ void main() {
       expect(failure('verification_failed'), UpdateFailure.notThisApp);
       expect(failure('permission_denied'), UpdateFailure.permission);
       expect(failure('already_installing'), UpdateFailure.busy);
+      // The installer's own refusals (UpdateInstallReceiver.installFailure).
+      expect(failure('install_blocked'), UpdateFailure.installBlocked);
+      expect(failure('install_storage'), UpdateFailure.storage);
+      expect(failure('install_incompatible'), UpdateFailure.incompatible);
+      expect(failure('install_conflict'), UpdateFailure.notThisApp);
       // Nothing more to say than that the install failed.
       expect(failure('install_failed'), isNull);
       expect(failure('invalid_args'), isNull);
@@ -100,6 +105,8 @@ void main() {
         UpdateFailure.notThisApp: l10n.updateErrNotThisApp,
         UpdateFailure.permission: l10n.updateErrPermission,
         UpdateFailure.busy: l10n.updateErrBusy,
+        UpdateFailure.installBlocked: l10n.updateErrInstallBlocked,
+        UpdateFailure.incompatible: l10n.updateErrIncompatible,
       };
       for (final MapEntry(key: failure, value: text) in expected.entries) {
         expect(

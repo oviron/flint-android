@@ -265,6 +265,8 @@
   "updateErrVerificationBlocked": "Проверка разработчика в Android заблокировала это обновление",
   "updateErrNotThisApp": "Загруженный файл — не обновление этого Flint, поэтому он не установлен",
   "updateErrPermission": "Flint не разрешено устанавливать приложения. Разрешите это в настройках и попробуйте ещё раз.",
+  "updateErrInstallBlocked": "Телефон заблокировал обновление: его не пропустила политика устройства или проверка приложений Android",
+  "updateErrIncompatible": "Это обновление не работает на этом телефоне",
   "updateErrBusy": "Обновление уже устанавливается",
   "updateNeedsNewerAndroid": "Этой версии нужен Android {need}, а на устройстве Android {have}. Flint продолжит работать на текущей версии.",
   "updatePermissionTitle": "Разрешить установку приложений",

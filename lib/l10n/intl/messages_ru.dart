@@ -3512,6 +3512,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateErrDamaged": MessageLookupByLibrary.simpleMessage(
       "Загруженное обновление повреждено. Попробуйте ещё раз.",
     ),
+    "updateErrIncompatible": MessageLookupByLibrary.simpleMessage(
+      "Это обновление не работает на этом телефоне",
+    ),
+    "updateErrInstallBlocked": MessageLookupByLibrary.simpleMessage(
+      "Телефон заблокировал обновление: его не пропустила политика устройства или проверка приложений Android",
+    ),
     "updateErrNotThisApp": MessageLookupByLibrary.simpleMessage(
       "Загруженный файл — не обновление этого Flint, поэтому он не установлен",
     ),
