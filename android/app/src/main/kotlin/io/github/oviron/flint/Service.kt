@@ -5,6 +5,7 @@ import io.github.oviron.flint.common.ServiceDelegate
 import io.github.oviron.flint.common.awaitAnswer
 import io.github.oviron.flint.common.LifecycleTimeouts.RUN_STATE_MS
 import io.github.oviron.flint.common.LifecycleTimeouts.TUNNEL_QUERY_MS
+import io.github.oviron.flint.common.ChunkAssembler
 import io.github.oviron.flint.common.formatString
 import io.github.oviron.flint.common.intent
 import io.github.oviron.flint.service.IAckInterface
@@ -64,11 +65,11 @@ object Service {
             it.invokeAction(
                 data, object : ICallbackInterface.Stub() {
                     override fun onResult(
-                        result: ByteArray?, isSuccess: Boolean, ack: IAckInterface?
+                        result: ByteArray?, last: Boolean, ack: IAckInterface?
                     ) {
                         res.add(result ?: byteArrayOf())
                         ack?.onAck()
-                        if (isSuccess) {
+                        if (last) {
                             cb?.let { cb ->
                                 cb(res.formatString())
                             }
@@ -93,11 +94,11 @@ object Service {
                 setupParamsString,
                 object : ICallbackInterface.Stub() {
                     override fun onResult(
-                        result: ByteArray?, isSuccess: Boolean, ack: IAckInterface?
+                        result: ByteArray?, last: Boolean, ack: IAckInterface?
                     ) {
                         res.add(result ?: byteArrayOf())
                         ack?.onAck()
-                        if (isSuccess) {
+                        if (last) {
                             onResult?.let { cb ->
                                 cb(res.formatString())
                             }
@@ -118,23 +119,18 @@ object Service {
     suspend fun setEventListener(
         cb: ((result: String?) -> Unit)?
     ): Result<Unit> {
-        val results = HashMap<String, MutableList<ByteArray>>()
+        // Events arrive at once on binder threads, each in chunks.
+        val events = ChunkAssembler()
         return delegate.useService {
             it.setEventListener(
                 when (cb != null) {
                     true -> object : IEventInterface.Stub() {
                         override fun onEvent(
-                            id: String, data: ByteArray?, isSuccess: Boolean, ack: IAckInterface?
+                            id: String, data: ByteArray?, last: Boolean, ack: IAckInterface?
                         ) {
-                            if (results[id] == null) {
-                                results[id] = mutableListOf()
-                            }
-                            results[id]?.add(data ?: byteArrayOf())
+                            val whole = events.add(id, data ?: byteArrayOf(), last)
                             ack?.onAck()
-                            if (isSuccess) {
-                                cb(results[id]?.formatString())
-                                results.remove(id)
-                            }
+                            whole?.let { chunks -> cb(chunks.formatString()) }
                         }
                     }
 
