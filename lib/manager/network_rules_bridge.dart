@@ -80,13 +80,9 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
   Future<void> _bootstrap() async {
     final settings = ref.read(networkRulesSettingsProvider);
     _lastEnabled = settings.enabled;
-    if (settings.enabled) {
-      // What the service decided already, before the mirror's rebuild: the
-      // launch's auto-start waits for it.
-      final status = await _plugin.getStatus();
-      if (status != null) _onStatus(status);
-      _decisions.read();
-    }
+    // What the rules decide, before the mirror's rebuild: the launch's
+    // auto-start waits for it.
+    if (settings.enabled) await readRulesStatus(_plugin, _onStatus);
     await _rebakeMirror();
     if (settings.enabled) {
       await _plugin.setEnabled(true);
@@ -204,6 +200,18 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
   Widget build(BuildContext context) => widget.child;
 }
 
+/// Reads the rules' status as the app opens, telling [heard] of it. The
+/// rules' service is started first: after a force-stop it is not running
+/// yet, and no status then is no decision, which it tells once it has one.
+Future<void> readRulesStatus(
+  NetworkRulesPlugin plugin,
+  void Function(NetworkRuleStatus status) heard,
+) async {
+  await plugin.setEnabled(true);
+  final status = await plugin.getStatus();
+  if (status != null) heard(status);
+}
+
 /// The engine's decisions as the service told them last.
 final engineDecisionsProvider = Provider<EngineDecisions>(
   (_) => EngineDecisions(),
@@ -282,20 +290,18 @@ class EngineDecisions {
   var _held = false;
   final _known = Completer<void>();
 
-  /// Whether Android's status was read, with a decision or none.
+  /// Whether a status of the rules was heard.
   bool get known => _known.isCompleted;
 
-  /// Android's status was read and holds no decision.
-  void read() {
-    if (!known) _known.complete();
-  }
+  /// How long the launch's auto-start waits for the rules' status.
+  Duration statusWait = const Duration(seconds: 3);
 
-  /// Done once the status is [known], or after [within] at the most.
-  Future<void> whenKnown({required Duration within}) =>
-      _known.future.timeout(within, onTimeout: () {});
+  /// Done once the status is [known], or after [statusWait] at the most.
+  Future<void> whenKnown() =>
+      _known.future.timeout(statusWait, onTimeout: () {});
 
   void heard(NetworkRuleStatus status) {
-    read();
+    if (!known) _known.complete();
     final number = status.number;
     final latest = _latest;
     if (number == null || (latest != null && number < latest)) return;
@@ -313,8 +319,11 @@ class EngineDecisions {
   /// Whether a start of the app's own (the launch's auto-start) may go
   /// ahead while the rules are on: the current decision owns on and off, so
   /// not where it keeps the VPN off (a stop, or a start held back) unless
-  /// the person turned it on there by hand. Before any decision, it may.
+  /// the person turned it on there by hand. Nor before any status was
+  /// heard: against a decision unknown the VPN stays off, for the rules'
+  /// first decision to start it.
   bool allowsOwnStart() {
+    if (!known) return false;
     if (_latest == null) return true;
     return switch (_override) {
       NetworkManualOverride.vpnOn => true,

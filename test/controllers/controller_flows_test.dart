@@ -675,8 +675,8 @@ void main() {
       expect(h.read(isStartProvider), isFalse);
     });
 
-    test('with the rules on and no decision in their status, its auto-start '
-        'goes ahead', () async {
+    test('with the rules on and a status that leaves the VPN as it is, its '
+        'auto-start goes ahead', () async {
       final h = harness(
         settings: const AppSettingProps(
           disclaimerAccepted: true,
@@ -686,11 +686,39 @@ void main() {
         ),
       );
       h.read(networkRulesSettingsProvider.notifier).setEnabled(true);
-      h.read(engineDecisionsProvider).read();
+      h
+          .read(engineDecisionsProvider)
+          .heard(
+            NetworkRulesPlugin.parseStatus({'decision': 'LEAVE', 'number': 1}),
+          );
 
       await h.controller.launch().timeout(const Duration(seconds: 5));
 
       expect(calls, contains('service.start'));
+    });
+
+    // After a force-stop the rules' service is not running yet and tells no
+    // status within the wait: the VPN stays off, for the rules' first
+    // decision to start it.
+    test('with the rules on and no status told in time, its auto-start does '
+        'not run', () async {
+      final h = harness(
+        settings: const AppSettingProps(
+          disclaimerAccepted: true,
+          crashReports: false,
+          usageStats: false,
+          autoRun: true,
+        ),
+      );
+      h.read(networkRulesSettingsProvider.notifier).setEnabled(true);
+      h.read(engineDecisionsProvider).statusWait = const Duration(
+        milliseconds: 100,
+      );
+
+      await h.controller.launch().timeout(const Duration(seconds: 5));
+
+      expect(calls, isNot(contains('service.start')));
+      expect(h.read(isStartProvider), isFalse);
     });
 
     test('with the rules on, a tunnel that runs already is the service\'s to '
