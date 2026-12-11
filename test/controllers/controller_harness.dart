@@ -112,12 +112,25 @@ class FakeCore extends Fake implements CoreController {
   /// Whether the listeners open their port when started.
   bool listenersStart = true;
 
+  /// Holds the listeners' start until it completes.
+  Completer<void>? holdListeners;
+
+  /// The answers of the next listener starts, in turn, before
+  /// [listenersStart].
+  final listenerAnswers = <bool>[];
+
   @override
   Future<({bool started, bool taken})> startListener({
     required PortUse port,
   }) async {
     calls.add('core.startListener');
-    return (started: listenersStart, taken: false);
+    final hold = holdListeners;
+    holdListeners = null;
+    await hold?.future;
+    final started = listenerAnswers.isNotEmpty
+        ? listenerAnswers.removeAt(0)
+        : listenersStart;
+    return (started: started, taken: false);
   }
 
   @override
@@ -150,9 +163,16 @@ class FakeService extends Fake implements Service {
   @override
   void awaitStart(int? request) {}
 
+  /// What the next start throws, as a binder that went away would.
+  Object? startThrows;
+
   @override
   Future<bool> start(int request) async {
     calls.add('service.start');
+    if (startThrows case final error?) {
+      startThrows = null;
+      throw error;
+    }
     runTime = DateTime.now();
     return true;
   }

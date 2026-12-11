@@ -71,6 +71,8 @@ class RunController {
         if (!_ref.read(isStartProvider)) return;
         if (stillDue != null && !stillDue()) return;
         proceeding?.call();
+        // What was asked when it began: its final stop speaks for that.
+        final since = lane.lastWish;
         await handleStop(request: request, rebuild: true);
         _rebuilding = true;
         var running = false;
@@ -80,7 +82,7 @@ class RunController {
               _listenersUp && _ref.read(runStateProvider).startTime != null;
         } finally {
           _rebuilding = false;
-          if (!running) await _finalStop(request);
+          if (!running) await _finalStop(request, since: since);
         }
       }),
     );
@@ -148,7 +150,7 @@ class RunController {
     }
     return _startup.after(
       () => lane.run(() {
-        if (restoring && !lane.ask(true, restoring: true)) {
+        if (restoring && !lane.mayRestore()) {
           return Future.value();
         }
         final current = _ref.read(isStartProvider);
@@ -292,6 +294,7 @@ class RunController {
   Future<bool> _handleStart(PortUse port, int? request) async {
     final runState = _ref.read(runStateProvider.notifier);
     final before = runState.request();
+    final since = _ref.read(statusQueueProvider).lastWish;
     final starter = _service;
     final id = _callNumber(request);
     // From the mark on, news of an earlier call no longer clears it.
@@ -305,7 +308,9 @@ class RunController {
       _listenersUp = false;
       runState.revert(before);
       // What ran before went with the listeners. A rebuild ends that itself.
-      if (before != null && !_rebuilding) await _finalStop(request);
+      if (before != null && !_rebuilding) {
+        await _finalStop(request, since: since);
+      }
       return false;
     }
     _listenersUp = true;
@@ -319,13 +324,19 @@ class RunController {
 
   // The one end of a start that did not run after something ran, or after
   // a rebuild's stop. Off first, so a crash of the core meanwhile is no
-  // tunnel lost to bring back; the last wish off, so a recovery waiting in
-  // the lane drops itself; the service stopped for good, so its recovery
-  // brings nothing back. The listeners are down already, and the reason
-  // (a port taken) stays as it was told.
-  Future<void> _finalStop(int? request) async {
+  // tunnel lost to bring back; the wish off on behalf of the one it ran for
+  // ([since]), unless a newer one was asked meanwhile, so a recovery
+  // waiting in the lane drops itself; listeners still open closed here, as
+  // the service may be past what would close them; the service stopped for
+  // good, so its recovery brings nothing back. The reason (a port taken)
+  // stays as it was told.
+  Future<void> _finalStop(int? request, {required int since}) async {
     final runState = _ref.read(runStateProvider.notifier)..stop();
-    _ref.read(statusQueueProvider).ask(false);
+    _ref.read(statusQueueProvider).askFor(false, since: since);
+    if (_listenersUp) {
+      _listenersUp = false;
+      await _core.stopListener();
+    }
     final tunnel = _ref.read(tunnelRunProvider.notifier)
       ..lost(false)
       ..down();

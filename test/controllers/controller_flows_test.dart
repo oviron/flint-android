@@ -329,6 +329,53 @@ void main() {
       expect(h.read(isStartProvider), isFalse);
     });
 
+    test('a start asked for while a rebuild fails stays the last word: it '
+        'runs, and a later crash of the core brings the tunnel back', () async {
+      final h = await runningAutoRun();
+      // The rebuild's start fails, the one asked for after it opens.
+      h.core.listenerAnswers.addAll([false, true]);
+      h.core.holdListeners = Completer();
+      final held = h.core.holdListeners!;
+
+      final rebuild = h.run.rebuild();
+      while (!calls.contains('core.startListener')) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      final manual = h.run.updateStatus(true);
+      held.complete();
+      await Future.wait([rebuild, manual]).timeout(const Duration(seconds: 5));
+      expect(h.read(isStartProvider), isTrue);
+
+      calls.clear();
+      h.core.connected = false;
+      h.service.runTime = null;
+      await h.run.applyRunState(null);
+      await h.run
+          .ensureStatus(true, restoring: true)
+          .timeout(const Duration(seconds: 5));
+
+      expect(calls, contains('service.start'));
+      expect(h.read(isStartProvider), isTrue);
+    });
+
+    test('a rebuild whose service start throws after the listeners opened '
+        'closes them itself before the final stop', () async {
+      final h = await runningAutoRun();
+      h.service.startThrows = StateError('binder gone');
+
+      await expectLater(
+        h.run.rebuild().timeout(const Duration(seconds: 5)),
+        throwsA(isA<StateError>()),
+      );
+
+      final opened = calls.lastIndexOf('core.startListener');
+      final closed = calls.lastIndexOf('core.stopListener');
+      expect(closed, greaterThan(opened));
+      expect(closed, lessThan(calls.lastIndexOf('service.stop')));
+      expect(h.service.stops, [true, false]);
+      expect(h.read(isStartProvider), isFalse);
+    });
+
     test('a crash of the core while the final stop waits for Android is '
         'not a tunnel lost to bring back', () async {
       final h = await runningAutoRun();
