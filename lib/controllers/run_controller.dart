@@ -169,11 +169,6 @@ class RunController {
         if (turn.applying) await _applier.applyProfile(force: true);
         return;
       }
-      if (wish?.stands?.call() == false) {
-        commonPrint.log('$wish no longer stands: superseded, no start');
-        if (turn.applying) await _applier.applyProfile(force: true);
-        return;
-      }
       await _start(wish, applying: turn.applying);
     });
   }
@@ -185,12 +180,17 @@ class RunController {
   }
 
   // Whether [wish] ends a start the service began itself, which Dart sees
-  // only as its phase until it is up: an off wish newer than it does. With
-  // no wish yet, or an older one, it is left to come up, and Dart shows
-  // what it brings.
+  // only as its phase until it is up: a stop asked for (by the person, by
+  // the service) after it began does. With no wish yet, an older one, or a
+  // start of the app's that did not run, it is left to come up, and Dart
+  // shows what it brings.
   bool _endsServiceStart(RunWish? wish) {
     final since = _serviceStart;
-    return since != null && wish != null && !wish.on && wish.seq > since;
+    return since != null &&
+        wish != null &&
+        !wish.on &&
+        wish.seq > since &&
+        (wish.source == WishSource.user || wish.source == WishSource.service);
   }
 
   // What actually runs from the app: shown, on a core that answers, with
@@ -209,6 +209,16 @@ class RunController {
     bool rebuild = false,
   }) async {
     _served = wish?.seq;
+    // Asked again before each step that cannot be taken back: the wish, or
+    // a newer one for a run, still stands. A stop asked for meanwhile, or a
+    // network rule's start a later decision does not want (with the tunnel
+    // down the service sends no stop), ends the start before it goes up.
+    bool wanted() {
+      final now = _lane.wish;
+      if (wish == null) return now?.on ?? true;
+      return now != null && now.on && now.seq >= wish.seq;
+    }
+
     var ran = false;
     try {
       if (rebuild) {
@@ -218,7 +228,8 @@ class RunController {
         final id = _callNumber();
         if (id != null) await _service?.stop(id, rebuild: true);
       }
-      ran = await _bringUp(applying: applying) ?? !rebuild;
+      ran = await _bringUp(applying, wanted) ?? !rebuild;
+      if (ran && wish != null) _lane.carriedOut(wish.seq);
     } finally {
       if (!ran) await _failed(wish, rebuild: rebuild);
     }
@@ -230,13 +241,13 @@ class RunController {
   // "Port only" does not start on a port another program holds, a core
   // gone comes back first, and the profile goes first when the core runs
   // none of this session's; else it is applied again after.
-  Future<bool?> _bringUp({required bool applying}) async {
+  Future<bool?> _bringUp(bool applying, bool Function() wanted) async {
     // A start clears a stop asked for once the tunnel is up.
     await _core.pendingTrafficReset;
     if (!applying) {
       if (!await _portIsFree()) return false;
       if (_core.isCompleted && _ref.read(appliedCoreProvider).config != null) {
-        final up = await _listen();
+        final up = await _listen(wanted);
         if (up) _applier.applyProfileDebounce(force: true, silence: true);
         return up;
       }
@@ -248,7 +259,7 @@ class RunController {
     var up = false;
     await _applier.applyProfile(
       force: true,
-      onConfigApplied: () async => up = await _listen(),
+      onConfigApplied: () async => up = await _listen(wanted),
     );
     return up;
   }
@@ -320,7 +331,7 @@ class RunController {
   // service. False, with nothing left open, when the port is refused or the
   // core does not answer on it: "Port only" does not start on one another
   // program holds.
-  Future<bool> _listen() async {
+  Future<bool> _listen(bool Function() wanted) async {
     _markTunnelState();
     final config = _ref.read(patchClashConfigProvider);
     final vpn = _ref.read(vpnSettingProvider).enable;
@@ -340,6 +351,10 @@ class RunController {
       await starter?.syncState(
         _ref.read(sharedStateProvider).needSyncSharedState,
       );
+    }
+    if (!wanted()) {
+      commonPrint.log('the start is no longer wanted: nothing goes up');
+      return false;
     }
     final runState = _ref.read(runStateProvider.notifier);
     final before = runState.request();
@@ -363,9 +378,20 @@ class RunController {
       return false;
     }
     _listenersUp = true;
-    // The first start asks for the VPN in Android's own dialog.
-    if (starter != null && id != null) {
-      await overFlint(() => starter.start(id));
+    // The first start asks for the VPN in Android's own dialog. Its wish is
+    // asked once more right before, after the wait for the screen.
+    var going = true;
+    Future<void> start() async {
+      going = wanted();
+      if (going && starter != null && id != null) await starter.start(id);
+    }
+
+    await (starter != null && id != null ? overFlint(start) : start());
+    if (!going) {
+      commonPrint.log('the start is no longer wanted: the listeners close');
+      starter?.awaitStart(null);
+      runState.revert(before);
+      return false;
     }
     runState.publish();
     return true;

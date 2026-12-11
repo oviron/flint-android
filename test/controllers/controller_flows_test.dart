@@ -556,6 +556,29 @@ void main() {
       expect(h.read(isStartProvider), isTrue);
     });
 
+    test('a stop asked for before a rule\'s start that no longer stands at '
+        'its turn stays the last word', () async {
+      final h = harness();
+      // The tile's tunnel runs.
+      h.service.runTime = DateTime.now();
+      var stands = true;
+
+      final launch = h.controller.launch();
+      final stop = h.run.want(false);
+      final start = h.run.want(
+        true,
+        source: WishSource.service,
+        request: 7,
+        stands: () => stands,
+      );
+      stands = false;
+      await Future.wait([launch, stop, start]);
+
+      expect(calls, isNot(contains('service.start')));
+      expect(calls, contains('service.stop'));
+      expect(h.read(isStartProvider), isFalse);
+    });
+
     // A network rule's start, carried by its profile switch, waits for the
     // launch; meanwhile the phone moves to a network whose rule keeps the
     // VPN off. The tunnel is down, so the service sends no stop: the start
@@ -708,6 +731,64 @@ void main() {
     });
   });
 
+  group('a rule\'s start whose decision turns while it is under way', () {
+    test('before the listeners go up: nothing goes up', () async {
+      final h = harness();
+      await h.controller.launch();
+      // The core is gone: the start brings a new one first.
+      h.core.connected = false;
+      h.core.holdPreload = Completer();
+      var stands = true;
+      calls.clear();
+
+      final start = h.run.want(
+        true,
+        source: WishSource.service,
+        request: 7,
+        stands: () => stands,
+      );
+      while (!calls.contains('core.preload')) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      stands = false;
+      h.core.holdPreload!.complete();
+      await start.timeout(const Duration(seconds: 5));
+
+      expect(calls, isNot(contains('core.startListener')));
+      expect(calls, isNot(contains('service.start')));
+      expect(h.read(isStartProvider), isFalse);
+    });
+
+    test(
+      'before the service starts: the listeners close, nothing shows',
+      () async {
+        final h = harness();
+        await h.controller.launch();
+        final held = h.core.holdListeners = Completer();
+        var stands = true;
+        calls.clear();
+
+        final start = h.run.want(
+          true,
+          source: WishSource.service,
+          request: 7,
+          stands: () => stands,
+        );
+        while (!calls.contains('core.startListener')) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+        stands = false;
+        held.complete();
+        await start.timeout(const Duration(seconds: 5));
+
+        expect(calls, isNot(contains('service.start')));
+        expect(h.core.listening, isFalse);
+        expect(h.read(isStartProvider), isFalse);
+        expect(h.read(runStateProvider).runningSince, isNull);
+      },
+    );
+  });
+
   group('a start the service began itself, shown only by its phase', () {
     test('Home\'s cancel during its restore stops it at the service: a '
         'consent given later brings nothing up', () async {
@@ -733,6 +814,26 @@ void main() {
       await h.controller.launch();
       return h;
     }
+
+    test('opening the app with auto-start on whose profile the core refuses '
+        'leaves its restore alone', () async {
+      final h = harness(
+        settings: const AppSettingProps(
+          disclaimerAccepted: true,
+          crashReports: false,
+          usageStats: false,
+          autoRun: true,
+        ),
+      );
+      h.transactions.refuse[first.id] = 'bad rule';
+      h.service.nativeStarting = true;
+      h.read(tunnelPhaseProvider.notifier).set(TunnelPhase.restoring);
+
+      await h.controller.launch();
+
+      expect(h.service.stops, isEmpty);
+      expect(h.service.consent(), isTrue);
+    });
 
     test('opening the app with no wish leaves its restore alone: it comes '
         'up, and Home shows it', () async {
