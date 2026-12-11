@@ -5,7 +5,7 @@ package io.github.oviron.flint.common
 // start that worked reads as one that never answered. Change them here only.
 object LifecycleTimeouts {
     // The app's wait for :remote to answer a start or a stop: the core loads,
-    // establish() is retried, the tunnel comes down. 5 s was not enough on slow devices.
+    // the tunnel comes down. 5 s was not enough on slow devices.
     const val RUN_STATE_MS = 15_000L
 
     // Room :remote keeps to send its answer after its own wait ends.
