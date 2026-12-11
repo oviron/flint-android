@@ -49,8 +49,7 @@ fun bindAddressOf(yaml: String): String =
 /**
  * Whether the core may open [port]: ours already ([owned]), or free now ([free], by
  * default a probe on [bindAddress]). Only a port found free becomes ours once the core
- * has it. The probe is no default lambda: Kotlin 2.3's compiler fails on a suspend
- * default that reads another parameter.
+ * has it.
  */
 suspend fun mayListen(
     port: Int,
