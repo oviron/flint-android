@@ -27,7 +27,11 @@ fun moduleLoader(block: ModuleLoaderScope.() -> Unit): ModuleLoader = object : M
     private val installed = mutableListOf<Module>()
     private var loaded = false
 
-    override fun load() = synchronized(lock) {
+    override fun load() {
+        synchronized(lock) { loadLocked() }
+    }
+
+    private fun loadLocked() {
         if (loaded) return
         loaded = true
         val modules = mutableListOf<Module>()
@@ -40,7 +44,11 @@ fun moduleLoader(block: ModuleLoaderScope.() -> Unit): ModuleLoader = object : M
         }
     }
 
-    override fun cancel() = synchronized(lock) {
+    override fun cancel() {
+        synchronized(lock) { cancelLocked() }
+    }
+
+    private fun cancelLocked() {
         if (!loaded) return
         loaded = false
         // One that fails must not keep the rest, or the teardown after it, from running.
