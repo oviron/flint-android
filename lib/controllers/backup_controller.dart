@@ -70,23 +70,12 @@ class BackupController {
     final snapshot = await appPath.tempFilePath;
     try {
       final fileNames = await snapshotDatabase(database, snapshot);
-      final configMap = _ref.read(configProvider).toJson();
-      configMap['version'] = await preferences.getVersion();
-      final includeDavCreds = _ref.read(
-        appSettingProvider.select((state) => state.includeDavCredsInBackup),
+      final config = _ref.read(configProvider);
+      final configMap = backupConfigMap(
+        config,
+        version: await preferences.getVersion(),
+        includeDavCreds: config.appSettingProps.includeDavCredsInBackup,
       );
-      // Consent to reports belongs to this install: a backup neither carries
-      // it nor brings it to another.
-      configMap['appSettingProps'] = _ref
-          .read(appSettingProvider)
-          .copyWith(crashReports: null, usageStats: null);
-      if (!includeDavCreds) {
-        final davProps = configMap['davProps'];
-        if (davProps is Map<String, Object?>) {
-          davProps['user'] = '';
-          davProps['password'] = '';
-        }
-      }
       return await backupTask(configMap, snapshot, fileNames);
     } finally {
       await File(snapshot).safeDelete();
@@ -240,16 +229,8 @@ class BackupController {
 
   // Migrated and checked when it was staged; consent stays this install's,
   // whatever an older archive holds.
-  Config _restoredConfig(Map<String, Object?> configMap) {
-    final config = Config.fromJson(configMap);
-    final local = _ref.read(appSettingProvider);
-    return config.copyWith(
-      appSettingProps: config.appSettingProps.copyWith(
-        crashReports: local.crashReports,
-        usageStats: local.usageStats,
-      ),
-    );
-  }
+  Config _restoredConfig(Map<String, Object?> configMap) =>
+      restoredConfig(configMap, local: _ref.read(appSettingProvider));
 
   // The settings already kept by the commit, now in what the app reads.
   void _useConfig(Config config) {
@@ -268,4 +249,42 @@ class BackupController {
     _ref.read(networkRulesSettingsProvider.notifier).value =
         config.networkRulesProps;
   }
+}
+
+/// The settings a backup carries: [config] at preferences [version], the
+/// WebDAV login only when [includeDavCreds], and never the answer about
+/// reports, which belongs to this install.
+Map<String, Object?> backupConfigMap(
+  Config config, {
+  required int version,
+  required bool includeDavCreds,
+}) {
+  // On the models, not the map: toJson leaves the nested ones as objects.
+  final dav = config.davProps;
+  final kept = config.copyWith(
+    appSettingProps: config.appSettingProps.copyWith(
+      crashReports: null,
+      usageStats: null,
+    ),
+    davProps: includeDavCreds || dav == null
+        ? dav
+        : dav.copyWith(user: '', password: ''),
+  );
+  return kept.toJson()..['version'] = version;
+}
+
+/// A restored [configMap], migrated and checked when it was staged, with
+/// the answer about reports this install's ([local]) whatever an older
+/// archive holds.
+Config restoredConfig(
+  Map<String, Object?> configMap, {
+  required AppSettingProps local,
+}) {
+  final config = Config.fromJson(configMap);
+  return config.copyWith(
+    appSettingProps: config.appSettingProps.copyWith(
+      crashReports: local.crashReports,
+      usageStats: local.usageStats,
+    ),
+  );
 }
