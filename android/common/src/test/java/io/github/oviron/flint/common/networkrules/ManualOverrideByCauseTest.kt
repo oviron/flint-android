@@ -51,6 +51,22 @@ class ManualOverrideByCauseTest {
         )
     }
 
+    // Whatever the rule wants: leaving the VPN as it is, a later launch with
+    // auto-start must not bring it back (and Android's consent dialog); and an
+    // earlier VPN_ON on a network that keeps it off gives way to the off.
+    @Test
+    fun `a revoke is an off by hand whatever the decision`() {
+        for (desired in listOf(true, false, null)) {
+            for (current in listOf(null, ManualOverride.VPN_ON, ManualOverride.PROFILE)) {
+                assertEquals(
+                    "$desired $current",
+                    ManualOverride.VPN_OFF,
+                    overrideAfterTransition(current, running = false, desired = desired, cause = RunCause.Revoke),
+                )
+            }
+        }
+    }
+
     @Test
     fun `a crash right after the engine's start overrides nothing`() {
         // :remote dies once the rule turned the VPN on: STOP, then a recovery START.

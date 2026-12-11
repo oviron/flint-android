@@ -167,8 +167,11 @@ fun overrideAfterTransition(
     desired: Boolean?,
     cause: RunCause,
 ): ManualOverride? = when (cause) {
-    // A revoke too: Disconnect in Android's dialog, or another VPN app.
-    RunCause.User, RunCause.Tile, RunCause.Revoke -> overrideAfterManualToggle(current, running, desired)
+    RunCause.User, RunCause.Tile -> overrideAfterManualToggle(current, running, desired)
+    // Disconnect in Android's dialog, or another VPN app: off by hand until the
+    // network changes, whatever the rule wants, an earlier VPN_ON included, so
+    // no later start of Flint's own (auto-start at launch) brings it back.
+    RunCause.Revoke -> if (running) current else ManualOverride.VPN_OFF
     is RunCause.Engine, RunCause.System -> current
 }
 
