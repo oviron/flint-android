@@ -137,11 +137,11 @@ object NetworkRulesController {
         }
     }
 
-    // Dart dropped the switch it got as [request] in its turn: its profile is
-    // expected no more (EngineProfile.dropped).
-    fun switchDropped(request: Long) {
+    // Dart dropped the switch it got as [request] in its turn, with [active]
+    // running: that profile is expected instead (EngineProfile.dropped).
+    fun switchDropped(request: Long, active: Long?) {
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            mutex.withLock { engineProfile = engineProfile.dropped(request) }
+            mutex.withLock { engineProfile = engineProfile.dropped(request, active) }
         }
     }
 

@@ -167,7 +167,7 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
                   )
                 : null,
             stands: () => _decisions.switchStands(number),
-            dropped: () => _plugin.switchDropped(request),
+            dropped: (running) => _plugin.switchDropped(request, running),
           ),
         ),
       );
@@ -406,15 +406,15 @@ Future<void> switchForNetworkRule(
   required Future<void> Function(int? profileId) settled,
   Future<void> Function(int request)? thenStart,
   bool Function()? stands,
-  Future<void> Function()? dropped,
+  Future<void> Function(int? running)? dropped,
 }) async {
   // Asked when its turn comes, as its start is: one whose decision a change
   // by hand or a later decision superseded switches nothing and starts
-  // nothing, and the service is told it was [dropped], not that it ended:
-  // it expects that profile no more, and does not take the one running for
-  // a pick by hand.
+  // nothing, and the service is told it was [dropped], not that it ended,
+  // with the profile that runs: it expects that one instead, so it is not
+  // taken for a pick by hand, and a later pick of another still is.
   if (stands?.call() == false) {
-    await dropped?.call();
+    await dropped?.call(current());
     return;
   }
   int? fallback;

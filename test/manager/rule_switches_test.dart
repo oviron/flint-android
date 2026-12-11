@@ -110,7 +110,7 @@ void main() {
       current: () => 1,
       lastApplied: () async => 1,
       settled: (profileId) async => events.add('settled $profileId'),
-      dropped: () async => events.add('dropped'),
+      dropped: (running) async => events.add('dropped $running'),
       switchProfile: (id, {fallbackProfileId}) async {
         events.add('switch $id');
         return true;
@@ -135,15 +135,15 @@ void main() {
       heard(4, override: 'VPN_OFF');
       await switchFor(4);
       // Nothing switched, nothing started, and the service told it was
-      // dropped (not that it ended), so it expects that profile no more and
-      // does not take the one running for a pick by hand.
-      expect(events, ['dropped']);
+      // dropped (not that it ended), with the profile that runs: it expects
+      // that one, not taken for a pick by hand, and a later pick is.
+      expect(events, ['dropped 1']);
     });
 
     test('is dropped once a later decision came', () async {
       heard(5);
       await switchFor(4);
-      expect(events, ['dropped']);
+      expect(events, ['dropped 1']);
     });
   });
 
