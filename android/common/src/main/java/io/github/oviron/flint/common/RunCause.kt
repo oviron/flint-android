@@ -15,6 +15,11 @@ sealed interface RunCause {
     // explicit off, the person's (or that app's), not one to undo.
     data object Revoke : RunCause
 
+    // A sync with :remote found the tunnel gone, without knowing why: a revoke
+    // whose report is still on its way, or a death, which has its own recovery.
+    // Not a stop to undo, nor a change by hand.
+    data object FoundGone : RunCause
+
     // Android or Flint itself: a boot, Always-on VPN, a service the system took
     // down, a crash and its recovery, or the state read back from :remote.
     data object System : RunCause

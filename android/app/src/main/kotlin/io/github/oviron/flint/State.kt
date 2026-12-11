@@ -173,7 +173,9 @@ object State {
             runTime = Service.getRunTime()
             // A revoke may be reported for it after this (revokeEnds).
             if (before != 0L && runTime == 0L) endedRunTime = before
-            emit(if (runTime == 0L) RunState.STOP else RunState.START, RunCause.System)
+            // Found gone, it is not known why (a revoke, a death): FoundGone, which
+            // the rules start nothing over; found up, it is the system's.
+            if (runTime == 0L) emit(RunState.STOP, RunCause.FoundGone) else emit(RunState.START, RunCause.System)
         }
     }
 
@@ -261,7 +263,11 @@ object State {
         runLock.withLock {
             // The person's off holds whether this report or a sync that found
             // the run gone came first; the stop below may find it stale.
-            if (cause == RunCause.Revoke && revokeEnds(session, runTime, endedRunTime)) revokeListener?.invoke()
+            if (cause == RunCause.Revoke && revokeEnds(session, runTime, endedRunTime)) {
+                // A start launched since the sync found the run gone does not run.
+                lifecycle.cancelStarts(cause)
+                revokeListener?.invoke()
+            }
             val stale = session != 0L && session != runTime
             // A revoke disarms recovery; a late report about an earlier tunnel must not
             // stop or disarm the one running now. A fresh UI process knows no tunnel.

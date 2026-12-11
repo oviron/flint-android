@@ -1,5 +1,6 @@
 package io.github.oviron.flint.common.networkrules
 
+import io.github.oviron.flint.common.RunCause
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -148,18 +149,22 @@ class DecisionReconcilerTest {
     }
 
     // A rule that turns the VPN off names profile B too; the person turns it
-    // on by hand (VPN_ON). On is theirs; the profile is still the rule's. A
-    // profile picked by hand would win over it.
+    // on by hand (VPN_ON). Their tunnel stays as they set it, on and profile,
+    // until the network changes: nothing is replayed, an edit of the rule's
+    // profile included.
     @Test
-    fun `under an on by hand the decision's profile still applies`() {
-        reconciler.decided(1, wants = false, decision = "B", profile = 2)
-        reconciler.overridden(ManualOverride.VPN_ON)
-        assertEquals(
-            Replay(1, "B", ReplayMode.PROFILE),
-            reconciler.settled(RunPhase.RUNNING, SettledBy.Person, runningProfile = 1),
-        )
-        reconciler.overridden(ManualOverride.PROFILE)
-        assertNull(reconciler.settled(RunPhase.RUNNING, SettledBy.Person, runningProfile = 1))
+    fun `under a change by hand nothing is replayed`() {
+        for (override in ManualOverride.entries) {
+            val reconciler = DecisionReconciler<String>()
+            reconciler.decided(1, wants = false, decision = "B", profile = 2)
+            reconciler.overridden(override)
+            assertNull("$override", reconciler.settled(RunPhase.RUNNING, SettledBy.Person, runningProfile = 1))
+            assertNull("$override", reconciler.settled(RunPhase.RUNNING, SettledBy.System, runningProfile = 1))
+            // The rule's profile edited to C.
+            reconciler.decided(2, wants = false, decision = "C", profile = 3)
+            assertNull("$override", reconciler.settled(RunPhase.RUNNING, SettledBy.Engine(1), runningProfile = 1))
+            assertNull("$override", reconciler.settled(RunPhase.STOPPED, SettledBy.Engine(1)))
+        }
     }
 
     // Replayed as a restart, a decision that leaves the VPN as it is acts as a
@@ -238,16 +243,35 @@ class DecisionReconcilerTest {
         assertEquals(AfterSettle.None, afterSettle(null, overridden = null, active = 9, engine = null))
     }
 
-    // On or off by hand leaves the profile to the rule; a profile by hand does not.
+    // A replay of the profile alone yields to any change by hand too.
     @Test
-    fun `a replay of the profile alone yields only to a profile picked by hand`() {
+    fun `a replay of the profile alone yields to any change by hand`() {
         val toSeven = NetworkResolution(NetworkDecision.LEAVE_AS_IS, 7, emptyMap(), null)
         val replay = Replay(3, Decided(toSeven, active = 6), ReplayMode.PROFILE)
         assertEquals(
             AfterSettle.Act(3, Decided(toSeven, 6), active = 6, mode = ReplayMode.PROFILE),
-            afterSettle(replay, overridden = ManualOverride.VPN_ON, active = 6, engine = null),
+            afterSettle(replay, overridden = null, active = 6, engine = null),
         )
-        assertEquals(AfterSettle.None, afterSettle(replay, overridden = ManualOverride.PROFILE, active = 6, engine = null))
+        for (override in ManualOverride.entries) {
+            assertEquals(AfterSettle.None, afterSettle(replay, overridden = override, active = 6, engine = null))
+        }
+    }
+
+    // Who brought a run state about, as the reconciler takes it. A stop a sync
+    // with :remote found (the tunnel gone, by a revoke or a death, unknown
+    // which) is replayed over by nothing: Disconnect in Android's dialog may
+    // be what it was, and a death has its own recovery.
+    @Test
+    fun `a stop a sync found is not the system's to replay over`() {
+        assertEquals(SettledBy.Person, settledBy(RunCause.FoundGone))
+        assertEquals(SettledBy.Person, settledBy(RunCause.Revoke))
+        assertEquals(SettledBy.Person, settledBy(RunCause.User))
+        assertEquals(SettledBy.Person, settledBy(RunCause.Tile))
+        assertEquals(SettledBy.System, settledBy(RunCause.System))
+        assertEquals(SettledBy.Engine(4), settledBy(RunCause.Engine(4)))
+        // So on a network whose rule wants the VPN on, the sync's STOP starts nothing.
+        reconciler.decided(1, wants = true, decision = "A")
+        assertNull(reconciler.settled(RunPhase.STOPPED, settledBy(RunCause.FoundGone)))
     }
 
     @Test

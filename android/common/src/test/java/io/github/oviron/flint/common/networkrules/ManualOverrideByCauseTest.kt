@@ -67,6 +67,17 @@ class ManualOverrideByCauseTest {
         }
     }
 
+    // A sync with :remote found the tunnel gone, without knowing why: no change
+    // by hand is made of it (a revoke reported for it sets its own).
+    @Test
+    fun `a stop a sync found overrides nothing`() {
+        assertNull(overrideAfterTransition(null, running = false, desired = true, cause = RunCause.FoundGone))
+        assertEquals(
+            ManualOverride.VPN_ON,
+            overrideAfterTransition(ManualOverride.VPN_ON, running = false, desired = false, cause = RunCause.FoundGone),
+        )
+    }
+
     @Test
     fun `a crash right after the engine's start overrides nothing`() {
         // :remote dies once the rule turned the VPN on: STOP, then a recovery START.
