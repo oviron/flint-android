@@ -218,20 +218,20 @@ class NetworkRulesEngineTest {
     fun aStartForAProfileWithoutABundleDoesNotRun() {
         val unbuilt = NetworkResolution(NetworkDecision.START, 8L, emptyMap(), null, ruleId = 1)
         // Down: a start would bring the tunnel up on the profile before.
-        assertNull(actuationOf(unbuilt, up = false, settling = false))
+        assertNull(actuationOf(unbuilt, up = false))
         // A start without a profile, or with one built, runs as before.
         assertEquals(
             NetworkDecision.START,
-            actuationOf(unbuilt.copy(profileId = null), up = false, settling = false),
+            actuationOf(unbuilt.copy(profileId = null), up = false),
         )
         assertEquals(
             NetworkDecision.START,
-            actuationOf(unbuilt.copy(bundle = workBundle), up = false, settling = false),
+            actuationOf(unbuilt.copy(bundle = workBundle), up = false),
         )
         // A stop is not held back by the profile.
         assertEquals(
             NetworkDecision.STOP,
-            actuationOf(unbuilt.copy(decision = NetworkDecision.STOP), up = true, settling = false),
+            actuationOf(unbuilt.copy(decision = NetworkDecision.STOP), up = true),
         )
     }
 
@@ -446,18 +446,20 @@ class NetworkRulesEngineTest {
         )
     }
 
+    // A tunnel that looks off may still have a start on its way: one waiting
+    // for consent or the notification permission, or one Dart has queued. The
+    // stop is carried out all the same; with nothing to end it ends nothing.
     @Test
-    fun stopReachesAStartStillWaitingToCommit() {
-        assertEquals(NetworkDecision.STOP, actuation(NetworkDecision.STOP, up = false, settling = true))
-        assertEquals(NetworkDecision.STOP, actuation(NetworkDecision.STOP, up = true, settling = false))
-        assertNull(actuation(NetworkDecision.STOP, up = false, settling = false))
+    fun aStopIsCarriedOutWhateverTheTunnelLooksLike() {
+        assertEquals(NetworkDecision.STOP, actuation(NetworkDecision.STOP, up = true))
+        assertEquals(NetworkDecision.STOP, actuation(NetworkDecision.STOP, up = false))
     }
 
     @Test
     fun startOnlyWhenTheTunnelIsDown() {
-        assertEquals(NetworkDecision.START, actuation(NetworkDecision.START, up = false, settling = false))
-        assertNull(actuation(NetworkDecision.START, up = true, settling = false))
-        assertNull(actuation(NetworkDecision.LEAVE_AS_IS, up = false, settling = true))
+        assertEquals(NetworkDecision.START, actuation(NetworkDecision.START, up = false))
+        assertNull(actuation(NetworkDecision.START, up = true))
+        assertNull(actuation(NetworkDecision.LEAVE_AS_IS, up = false))
     }
 
     @Test

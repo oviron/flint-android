@@ -236,14 +236,15 @@ object NetworkRulesController {
         val cause = RunCause.Engine(number)
         ProfileApplier.decided(resolution)
         val foreground = profileSwitchListener
-        val runState = State.runState
-        val running = runState == RunState.START
+        val running = State.runState == RunState.START
         // A profile target applies only when the core is, or is about to be, up.
         val profileTarget = resolution.profileId
             ?.takeIf { running || resolution.decision == NetworkDecision.START }
-        val settling = runState == RunState.PENDING
-        val act = actuationOf(resolution, running, settling)
-        holdStart(resolution, wanted = actuationOf(resolution.copy(profileId = null), running, settling), act = act)
+        // A STOP goes whatever the tunnel looks like (actuation): a start still on
+        // its way is cancelled, and the app hears it, so a start it has queued is
+        // superseded.
+        val act = actuationOf(resolution, running)
+        holdStart(resolution, wanted = actuationOf(resolution.copy(profileId = null), running), act = act)
         // A start Dart runs once its switch has ended, not apart from it.
         val startWithSwitch = startGoesWithSwitch(profileTarget != null && foreground != null, act)
         if (profileTarget != null) {
