@@ -2,11 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:collection/collection.dart';
+import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
 
+import 'error_text.dart';
 import 'path.dart';
+import 'print.dart';
 
 // Files in the home dir the Android side writes and this side reads; their
 // names are SharedFiles.kt's too. The snapshot accepted with config.yaml
@@ -137,7 +140,8 @@ Future<AcceptedSnapshot?> readAcceptedSnapshot(String homeDir) async {
   if (json is! Map<String, Object?>) return null;
   try {
     return AcceptedSnapshot.fromJson(json);
-  } catch (_) {
+  } catch (e) {
+    _unreadable('accepted snapshot', e);
     return null;
   }
 }
@@ -160,10 +164,18 @@ Future<AccessControlProps?> readTunnelApps(String homeDir) async {
   if (json is! Map<String, Object?>) return null;
   try {
     return AccessControlProps.fromJson(json);
-  } catch (_) {
+  } catch (e) {
+    _unreadable('tunnel apps', e);
     return null;
   }
 }
+
+// Read as none, as if never written: worth a line, since what the app then
+// decides (the profile the core runs, the apps a tunnel has) rests on it.
+void _unreadable(String what, Object error) => commonPrint.log(
+  '$what unreadable: ${errorText(error)}',
+  logLevel: LogLevel.warning,
+);
 
 Future<Object?> _readJson(String path) async {
   try {

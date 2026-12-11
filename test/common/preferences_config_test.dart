@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flint/common/constant.dart';
 import 'package:flint/common/preferences.dart';
+import 'package:flint/common/print.dart';
+import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,6 +18,17 @@ void main() {
   });
 
   setUp(() async => store.clear());
+
+  test('an update cache that does not read is none, and logged', () async {
+    final logged = <String>[];
+    commonPrint.attach((text, level) {
+      if (level == LogLevel.warning) logged.add(text);
+    });
+    addTearDown(() => commonPrint.attach(null));
+    await store.setString('appUpdateCache', '[1, 2]');
+    expect(await preferences.getAppUpdateCache(), isNull);
+    expect(logged.single, startsWith('update cache unreadable'));
+  });
 
   test('no config is absent: a fresh install gets the defaults', () async {
     expect(await preferences.getConfigMap(), isNull);

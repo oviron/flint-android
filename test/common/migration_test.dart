@@ -6,6 +6,7 @@ import 'package:flint/common/constant.dart';
 import 'package:flint/common/file.dart';
 import 'package:flint/common/migration.dart';
 import 'package:flint/common/preferences.dart';
+import 'package:flint/common/print.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
@@ -342,6 +343,20 @@ void main() {
       expect(snapshot.vpnOptions?.accessControlProps.acceptList, [
         'org.example.bank',
       ]);
+    });
+
+    test('a state that does not read is logged', () {
+      final logged = <String>[];
+      commonPrint.attach((text, level) {
+        if (level == LogLevel.warning) logged.add(text);
+      });
+      addTearDown(() => commonPrint.attach(null));
+      legacyAcceptedSnapshot(
+        sharedState: '{"broken": ',
+        appliedProfileId: 7,
+        revisionOf: (_) => null,
+      );
+      expect(logged.single, startsWith('legacy shared state unreadable'));
     });
 
     test('nothing to seed without VPN options or a state that reads', () {

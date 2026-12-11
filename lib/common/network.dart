@@ -1,5 +1,10 @@
 import 'dart:io';
 
+import 'package:flint/enum/enum.dart';
+
+import 'own_probe.dart' show failureKind;
+import 'print.dart';
+
 extension NetworkInterfaceExt on NetworkInterface {
   bool get isWifi {
     final nameLowCase = name.toLowerCase();
@@ -92,7 +97,12 @@ Future<bool> isLocalNetworkHost(
     return resolved
         .map(InternetAddress.tryParse)
         .any((a) => a != null && _isLocalNetworkAddress(a));
-  } catch (_) {
+  } catch (e) {
+    // Its kind only: the host is the person's own server.
+    commonPrint.log(
+      'local network lookup failed: ${failureKind(e)}',
+      logLevel: LogLevel.warning,
+    );
     return false;
   }
 }
