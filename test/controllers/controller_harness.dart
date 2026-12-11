@@ -13,7 +13,6 @@ import 'package:flint/plugins/config_transactions.dart';
 import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/plugins.dart';
-import 'package:flint/providers/profile_refusal.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/state.dart';
 import 'package:flint/ui/ui_host.dart';
@@ -340,22 +339,5 @@ Harness harness({
     ],
   );
   addTearDown(container.dispose);
-  // The app keeps the setup of its profiles watched (CoreManager, the
-  // network rules); reads of an unwatched one would end while it loads.
-  for (final profile in [first, second]) {
-    container.listen(setupStateProvider(profile.id), (_, _) {});
-  }
-  // As the screens and the managers keep the settings and the state watched.
-  for (final provider in <ProviderListenable<Object?>>[
-    configProvider,
-    initProvider,
-    groupsProvider,
-    runStateProvider,
-    tunnelRunProvider,
-    profileRefusalProvider,
-    profileApplyResultProvider,
-  ]) {
-    container.listen(provider, (_, _) {});
-  }
   return Harness._(container, core, service, transactions, ui);
 }

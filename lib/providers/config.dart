@@ -5,7 +5,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'generated/config.g.dart';
 
-@riverpod
+@Riverpod(keepAlive: true)
 class AppSetting extends _$AppSetting with AutoDisposeNotifierMixin {
   @override
   AppSettingProps build() {
@@ -13,7 +13,7 @@ class AppSetting extends _$AppSetting with AutoDisposeNotifierMixin {
   }
 }
 
-@riverpod
+@Riverpod(keepAlive: true)
 class VpnSetting extends _$VpnSetting with AutoDisposeNotifierMixin {
   @override
   VpnProps build() {
@@ -21,7 +21,7 @@ class VpnSetting extends _$VpnSetting with AutoDisposeNotifierMixin {
   }
 }
 
-@riverpod
+@Riverpod(keepAlive: true)
 class NetworkSetting extends _$NetworkSetting with AutoDisposeNotifierMixin {
   @override
   NetworkProps build() {
@@ -29,7 +29,7 @@ class NetworkSetting extends _$NetworkSetting with AutoDisposeNotifierMixin {
   }
 }
 
-@riverpod
+@Riverpod(keepAlive: true)
 class ThemeSetting extends _$ThemeSetting with AutoDisposeNotifierMixin {
   @override
   ThemeProps build() {
@@ -37,7 +37,7 @@ class ThemeSetting extends _$ThemeSetting with AutoDisposeNotifierMixin {
   }
 }
 
-@riverpod
+@Riverpod(keepAlive: true)
 class CurrentProfileId extends _$CurrentProfileId
     with AutoDisposeNotifierMixin {
   @override
@@ -46,7 +46,7 @@ class CurrentProfileId extends _$CurrentProfileId
   }
 }
 
-@riverpod
+@Riverpod(keepAlive: true)
 class DavSetting extends _$DavSetting with AutoDisposeNotifierMixin {
   @override
   DAVProps? build() {
@@ -54,7 +54,7 @@ class DavSetting extends _$DavSetting with AutoDisposeNotifierMixin {
   }
 }
 
-@riverpod
+@Riverpod(keepAlive: true)
 class OverrideDns extends _$OverrideDns with AutoDisposeNotifierMixin {
   @override
   bool build() {
@@ -62,7 +62,7 @@ class OverrideDns extends _$OverrideDns with AutoDisposeNotifierMixin {
   }
 }
 
-@riverpod
+@Riverpod(keepAlive: true)
 class ProxiesStyleSetting extends _$ProxiesStyleSetting
     with AutoDisposeNotifierMixin {
   @override
@@ -71,7 +71,7 @@ class ProxiesStyleSetting extends _$ProxiesStyleSetting
   }
 }
 
-@riverpod
+@Riverpod(keepAlive: true)
 class PatchClashConfig extends _$PatchClashConfig
     with AutoDisposeNotifierMixin {
   @override
@@ -80,7 +80,7 @@ class PatchClashConfig extends _$PatchClashConfig
   }
 }
 
-@Riverpod(name: 'configProvider')
+@Riverpod(name: 'configProvider', keepAlive: true)
 Config _config(Ref ref) {
   final appSettingProps = ref.watch(appSettingProvider);
   final vpnProps = ref.watch(vpnSettingProvider);

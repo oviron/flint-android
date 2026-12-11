@@ -5,7 +5,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'generated/network_rules_settings.g.dart';
 
-@riverpod
+@Riverpod(keepAlive: true)
 class NetworkRulesSettings extends _$NetworkRulesSettings
     with AutoDisposeNotifierMixin {
   @override

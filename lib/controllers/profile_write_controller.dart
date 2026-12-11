@@ -15,6 +15,7 @@ import 'package:flint/profile_routing/provider_spec.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/plugins.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/providers/read_settled.dart';
 import 'package:flint/services/profile_queue.dart';
 import 'package:flint/services/profile_write.dart';
 import 'package:flint/ui/screens/home/profile_actions.dart';
@@ -83,7 +84,9 @@ class ProfileWriteController {
     SetupState Function(SetupState current)? change,
     String? yaml,
   }) async {
-    final setupState = await _ref.read(setupStateProvider(profileId).future);
+    final setupState = await _ref.readSettled(
+      setupStateProvider(profileId).future,
+    );
     final config = await _builder.getProfile(
       setupState: change?.call(setupState) ?? setupState,
       patchConfig: _ref.read(patchClashConfigProvider),
@@ -121,7 +124,7 @@ class ProfileWriteController {
   // it and wait for it, so the apply sees what was just stored.
   Future<void> _overrideSettled(int profileId) async {
     _ref.invalidate(addedRuleStreamProvider(profileId));
-    await _ref.read(setupStateProvider(profileId).future);
+    await _ref.readSettled(setupStateProvider(profileId).future);
   }
 
   // Downloads a subscription again, from [url] when it is a new link, and
@@ -229,7 +232,7 @@ class ProfileWriteController {
   // file's before ([writeProfileFile]).
   Future<List<String>> _checkBuiltConfig(int profileId) async {
     final config = await _builder.getProfile(
-      setupState: await _ref.read(setupStateProvider(profileId).future),
+      setupState: await _ref.readSettled(setupStateProvider(profileId).future),
       patchConfig: _ref.read(patchClashConfigProvider),
     );
     final message = await _core.validateConfigWithData(

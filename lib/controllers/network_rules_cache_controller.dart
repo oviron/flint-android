@@ -12,6 +12,7 @@ import 'package:flint/network_rules/model.dart' show NetworkRule;
 import 'package:flint/providers/network_rules.dart' show bakeInTurn;
 import 'package:flint/providers/plugins.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/providers/read_settled.dart';
 import 'package:flint/providers/script_rollbacks.dart';
 import 'package:flint/services/profile_queue.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -73,7 +74,7 @@ class NetworkRulesCacheController {
         baked = await buildProvenProfile(
           id,
           build: (id, scripts) async => _builder.getProfile(
-            setupState: await _ref.read(setupStateProvider(id).future),
+            setupState: await _ref.readSettled(setupStateProvider(id).future),
             patchConfig: _ref.read(patchClashConfigProvider),
             scriptContents: scripts,
           ),

@@ -16,6 +16,7 @@ import 'package:flint/providers/plugins.dart';
 import 'package:flint/providers/port_taken.dart';
 import 'package:flint/providers/profile_refusal.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/providers/read_settled.dart';
 import 'package:flint/providers/script_rollbacks.dart';
 import 'package:flint/services/profile_queue.dart';
 import 'package:flint/ui/ui_host.dart';
@@ -72,7 +73,9 @@ class ProfileApplier {
     if (profileId == null) {
       return false;
     }
-    final setupState = await _ref.read(setupStateProvider(profileId).future);
+    final setupState = await _ref.readSettled(
+      setupStateProvider(profileId).future,
+    );
     return setupState.needSetup(_ref.read(appliedCoreProvider).setupState) ==
         true;
   }
@@ -284,7 +287,9 @@ class ProfileApplier {
       _ref.read(profilesProvider.notifier).put(nextProfile);
     }
     final patchConfig = _ref.read(patchClashConfigProvider);
-    final setupState = await _ref.read(setupStateProvider(profile?.id).future);
+    final setupState = await _ref.readSettled(
+      setupStateProvider(profile?.id).future,
+    );
     AccessControlProps? accessControl;
     if (system.isAndroid) {
       // The app set is read for this profile as it is now, before anything

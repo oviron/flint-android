@@ -12,6 +12,7 @@ import 'package:flint/providers/database.dart';
 import 'package:flint/providers/plugins.dart';
 import 'package:flint/providers/provider_quota.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/providers/read_settled.dart';
 import 'package:flint/services/profile_setup_service.dart';
 import 'package:flint/services/script_evaluator.dart';
 import 'package:flint/state.dart';
@@ -102,7 +103,9 @@ class ConfigBuilder {
   }) async {
     var res = <String, dynamic>{};
     try {
-      final setupState = await _ref.read(setupStateProvider(profileId).future);
+      final setupState = await _ref.readSettled(
+        setupStateProvider(profileId).future,
+      );
       final patchClashConfig = _ref.read(patchClashConfigProvider);
       res = await getProfile(
         setupState: setupState,
