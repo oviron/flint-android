@@ -2,7 +2,6 @@ import 'package:flint/common/common.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/library/model.dart';
 import 'package:flint/library/providers.dart';
-import 'package:flint/models/common.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:material_ui/material_ui.dart';

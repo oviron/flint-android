@@ -167,10 +167,10 @@ String? getSelectedProxyName(Ref ref, String groupName) {
 }
 
 @riverpod
-VM2<bool, int> checkIp(Ref ref) {
+({bool init, int checks}) checkIp(Ref ref) {
   final isInit = ref.watch(initProvider);
   final checkIpNum = ref.watch(checkIpNumProvider);
-  return VM2(isInit, checkIpNum);
+  return (init: isInit, checks: checkIpNum);
 }
 
 /// The system's colors, read once at launch: its accent, and the primary
@@ -199,12 +199,12 @@ ColorScheme genColorScheme(
   Color? color,
   bool ignoreConfig = false,
 }) {
-  final vm2 = ref.watch(
+  final (primaryColor, schemeVariant) = ref.watch(
     themeSettingProvider.select(
-      (state) => VM2(state.primaryColor, state.schemeVariant),
+      (state) => (state.primaryColor, state.schemeVariant),
     ),
   );
-  if (color == null && (ignoreConfig == true || vm2.a == null)) {
+  if (color == null && (ignoreConfig == true || primaryColor == null)) {
     final system = ref.watch(systemColorsProvider);
     return ColorScheme.fromSeed(
       seedColor: switch (system.wallpaper) {
@@ -213,13 +213,13 @@ ColorScheme genColorScheme(
         final wallpaper => wallpaper.light,
       },
       brightness: brightness,
-      dynamicSchemeVariant: vm2.b,
+      dynamicSchemeVariant: schemeVariant,
     );
   }
   return ColorScheme.fromSeed(
-    seedColor: color ?? Color(vm2.a!),
+    seedColor: color ?? Color(primaryColor!),
     brightness: brightness,
-    dynamicSchemeVariant: vm2.b,
+    dynamicSchemeVariant: schemeVariant,
   );
 }
 
@@ -243,21 +243,25 @@ Brightness currentBrightness(Ref ref) {
 }
 
 @riverpod
-VM2<bool, ProxiesSortType> needUpdateGroups(Ref ref) {
+({bool onProxies, ProxiesSortType sort}) needUpdateGroups(Ref ref) {
   final isProxies = ref.watch(
     currentPageLabelProvider.select((state) => state == PageLabel.proxies),
   );
   final sortType = ref.watch(
     proxiesStyleSettingProvider.select((state) => state.sortType),
   );
-  return VM2(isProxies, sortType);
+  return (onProxies: isProxies, sort: sortType);
 }
 
 @riverpod
 SharedState sharedState(Ref ref) {
-  final currentProfileVM2 = ref.watch(
+  // A record compares the map by identity, so this reruns more often than
+  // the selection changes; SharedState compares deeply, and listeners hear
+  // only a real change.
+  final (currentProfileName, selectedMap) = ref.watch(
     currentProfileProvider.select(
-      (state) => VM2(state?.label ?? '', state?.selectedMap ?? {}),
+      (state) =>
+          (state?.label ?? '', state?.selectedMap ?? const <String, String>{}),
     ),
   );
   final testUrl = ref.watch(
@@ -299,8 +303,6 @@ SharedState sharedState(Ref ref) {
   final effectiveAcl =
       ref.watch(appliedCoreProvider.select((state) => state.accessControl)) ??
       const AccessControlProps();
-  final currentProfileName = currentProfileVM2.a;
-  final selectedMap = currentProfileVM2.b;
   return SharedState(
     currentProfileName: currentProfileName,
     stopText: appLocalizations.stop,

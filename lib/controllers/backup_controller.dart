@@ -51,7 +51,10 @@ class BackupController {
     Iterable<int> profileIds,
     Iterable<int> scriptIds,
   ) async {
-    final pathsToDelete = await shakingProfileTask(VM2(profileIds, scriptIds));
+    final pathsToDelete = await shakingProfileTask(
+      profileIds: profileIds,
+      scriptIds: scriptIds,
+    );
     await Future.wait(
       pathsToDelete.map((path) async {
         final res = await _core.deleteFile(path);

@@ -24,11 +24,9 @@ class Profiles extends _$Profiles {
   }
 
   void put(Profile profile) {
-    final vm2 = state.copyAndAddProfile(profile);
-    final nextProfiles = vm2.a;
-    final newProfile = vm2.b;
-    state = nextProfiles;
-    database.profiles.put(newProfile.toCompanion());
+    final (:profiles, :added) = state.copyAndAddProfile(profile);
+    state = profiles;
+    database.profiles.put(added.toCompanion());
   }
 
   void del(int id) {

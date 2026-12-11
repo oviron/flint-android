@@ -1,6 +1,5 @@
 import 'package:flint/common/num.dart';
 import 'package:flint/l10n/l10n.dart';
-import 'package:flint/models/common.dart';
 import 'package:flint/state.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/update/model.dart';

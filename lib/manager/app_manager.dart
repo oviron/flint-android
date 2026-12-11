@@ -39,7 +39,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     ref.listenManual(checkIpProvider, (prev, next) {
-      if (prev != next && next.a) {
+      if (prev != next && next.init) {
         ref.read(networkDetectionProvider.notifier).startCheck();
       }
     });

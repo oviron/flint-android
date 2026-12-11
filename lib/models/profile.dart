@@ -17,7 +17,6 @@ import 'package:yaml/yaml.dart';
 
 import 'clash_config.dart';
 import 'config.dart';
-import 'state.dart';
 
 part 'generated/profile.freezed.dart';
 part 'generated/profile.g.dart';
@@ -180,7 +179,7 @@ extension ProfilesExt on List<Profile> {
     }
   }
 
-  VM2<List<Profile>, Profile> copyAndAddProfile(Profile profile) {
+  ({List<Profile> profiles, Profile added}) copyAndAddProfile(Profile profile) {
     final List<Profile> profilesTemp = List.from(this);
     final index = profilesTemp.indexWhere(
       (element) => element.id == profile.id,
@@ -193,7 +192,7 @@ extension ProfilesExt on List<Profile> {
     } else {
       profilesTemp[index] = updateProfile;
     }
-    return VM2(profilesTemp, updateProfile);
+    return (profiles: profilesTemp, added: updateProfile);
   }
 }
 
