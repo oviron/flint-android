@@ -168,14 +168,6 @@ abstract class CoreHandler {
   Future<String> validateFilter(String filter) =>
       _invokeOr<String>(ActionMethod.validateFilter, coreNoReply, data: filter);
 
-  // No reply leaves it unknown whether the core took the change: it is not
-  // kept, as for a refusal.
-  Future<String> updateConfig(UpdateParams updateParams) => _invokeOr<String>(
-    ActionMethod.updateConfig,
-    coreNoReply,
-    data: json.encode(updateParams),
-  );
-
   Future<Result<dynamic>> getConfig(String path) async {
     final res = await _invoke(method: ActionMethod.getConfig, data: path);
     // No reply is no profile: an empty one would build a config without
@@ -183,14 +175,6 @@ abstract class CoreHandler {
     if (res == null) throw const CoreNoAnswer('getConfig');
     return res;
   }
-
-  // No reply leaves it unknown which config the core is on, so it is not a
-  // success; [coreNoReply] tells it from a refusal of the config.
-  Future<String> setupConfig(SetupParams setupParams) => _invokeOr<String>(
-    ActionMethod.setupConfig,
-    coreNoReply,
-    data: json.encode(setupParams),
-  );
 
   Future<bool> crash() => _invokeOr<bool>(ActionMethod.crash, false);
 

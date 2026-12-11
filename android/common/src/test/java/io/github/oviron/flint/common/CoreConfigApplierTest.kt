@@ -73,12 +73,15 @@ class CoreConfigApplierTest {
     }
 
     @Test
-    fun `a refusal says why and leaves no port ours`() = runTest {
+    fun `a refusal says why and leaves the claim as it is`() = runTest {
+        // The core runs the config it ran, on the port it held.
+        owned = setOf(7890)
+        yaml = "mixed-port: 7891\n"
         val applier = applier()
         val answer = applier.apply(ask("proxy group missing"), applier.claim())
 
         assertEquals(CoreAnswer.Refused("proxy group missing"), answer)
-        assertEquals(listOf(emptySet<Int>()), recorded)
+        assertTrue(recorded.isEmpty())
     }
 
     @Test
@@ -163,6 +166,17 @@ class CoreConfigApplierTest {
         val refused = """{"code":0,"data":"bad"}"""
         assertEquals(CoreAnswer.Refused(refused), applier.apply(setupConfig(refused), null))
         // No claim given: the port is left to the caller.
+        assertTrue(recorded.isEmpty())
+    }
+
+    @Test
+    fun `a generation the core is past is no refusal and leaves the claim as it is`() = runTest {
+        val applier = applier()
+
+        val answer = applier.apply(ask("stale generation 3 ≤ 7"), applier.claim())
+
+        // The core read nothing and changed nothing: its port is still ours.
+        assertEquals(CoreAnswer.Behind(7), answer)
         assertTrue(recorded.isEmpty())
     }
 }

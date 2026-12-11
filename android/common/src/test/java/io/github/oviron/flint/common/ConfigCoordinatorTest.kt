@@ -36,6 +36,11 @@ class FakeCore {
         return true
     }
 
+    // The answer to an ask numbered [generation], as CoreConfigApplier reads
+    // the core's reply: a refused one names the generation the core is at.
+    fun answer(generation: Long, config: String): CoreAnswer =
+        if (apply(generation, config)) CoreAnswer.Took else CoreAnswer.Behind(maxOf(running, fence))
+
     fun fence(generation: Long): Long {
         fence = maxOf(fence, generation)
         return running
@@ -318,5 +323,57 @@ class ConfigCoordinatorTest {
         coordinator().turn { writeAccepted(null, snapshot(5), onlyIfAbsent = true) }
 
         assertEquals(3L, config.appliedProfileId())
+    }
+
+    // The core runs a generation this side no longer knows of (its counter
+    // and snapshot lost while the core ran on): it refuses the ask unread.
+    private fun coreAhead() {
+        core.apply(40, "lost")
+    }
+
+    @Test
+    fun `an ask the core is past already goes again numbered past it, never as a refusal`() = runTest {
+        coreAhead()
+        val asked = mutableListOf<Long>()
+
+        val outcome = coordinator().turn {
+            tryCandidate(snapshot(7), { it.writeText("new") }) { generation ->
+                asked += generation
+                core.answer(generation, config.file.readText())
+            }
+        }
+
+        assertEquals(ConfigOutcome.Accepted(41), outcome)
+        assertEquals(listOf(1L, 41L), asked)
+        assertEquals("new", core.content)
+        assertEquals("new", config.file.readText())
+        assertEquals(7L, config.appliedProfileId())
+        assertEquals(listOf("accepted.json", "config.yaml", "config.yaml.generation"), files())
+    }
+
+    @Test
+    fun `a config applied in place again goes past a generation the core holds too`() = runTest {
+        coreAhead()
+
+        val outcome = coordinator().turn { applyInPlace { core.answer(it, config.file.readText()) } }
+
+        assertEquals(ConfigOutcome.Accepted(41), outcome)
+        assertEquals("old", core.content)
+        assertEquals(41L, config.acceptedGeneration())
+    }
+
+    @Test
+    fun `a core still past the second ask is asked no more, and nothing changed`() = runTest {
+        var asks = 0
+
+        val outcome = coordinator().turn {
+            tryCandidate(snapshot(7), { it.writeText("new") }) { asks++; CoreAnswer.Behind(1_000L * asks) }
+        }
+
+        assertEquals(ConfigOutcome.NotSent, outcome)
+        assertEquals(2, asks)
+        assertEquals("old", config.file.readText())
+        assertEquals(3L, config.appliedProfileId())
+        assertNull(config.unknownOp())
     }
 }

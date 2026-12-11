@@ -30,6 +30,15 @@ fun fencedApplied(reply: String): Long? = runCatching {
     answer.get("applied")?.asLong
 }.getOrNull()
 
+// The generation the core runs, or is fenced at, when [reply] refuses an apply
+// as stale: libmihomo's "stale generation N ≤ M" or "N < M (fenced)", as an
+// action's data or quickSetup's text. The core read nothing and changed
+// nothing for it. Null for any other reply.
+fun staleBound(reply: String): Long? =
+    staleGeneration.find(refusalMessage(reply))?.groupValues?.get(1)?.toLongOrNull()
+
+private val staleGeneration = Regex("""^stale generation \d+ [≤<] (\d+)""")
+
 // What a refusal says, as Dart reads a core call's reply: the reply's data,
 // or the reply itself when it is not an action's.
 fun refusalMessage(reply: String): String =

@@ -57,10 +57,12 @@ internal object HeadlessStart {
         val ask: suspend (Long) -> CoreAnswer = ask@{ generation ->
             // No port to start on (said already): the core is not asked.
             val claimed = claimPort(plan) ?: return@ask CoreAnswer.NotSent
+            // Asked again past a generation the core holds: one start, one toast.
+            val first = start == null
             start = claimed
             Service.bind()
             State.syncState()
-            RunToasts.starting(cause, restoring)
+            if (first) RunToasts.starting(cause, restoring)
             val quick = CoreApply.quickSetup(app.filesDir, plan.state.setupParams, generation)
             CoreApply.applier.apply(quick, PortClaim(claimed.at, claimed.ours))
         }

@@ -19,6 +19,10 @@ sealed interface CoreAnswer {
     // No answer in time, or an ask that may have reached the core: what it runs
     // is not known.
     data object None : CoreAnswer
+
+    // Refused unread: the core runs, or is fenced at, generation [bound], at or
+    // above the ask's. Not a verdict on the config; nothing changed.
+    data class Behind(val bound: Long) : CoreAnswer
 }
 
 // Whether a call to :remote reached it.
@@ -81,8 +85,10 @@ class CoreConfigApplier(
     }
 
     // The core opens the port of a config it takes, the service on or off; with
-    // [claim] the claim on it follows the answer (portsAfterConfig), without it
-    // the caller keeps the claim.
+    // [claim] the claim follows a yes (portsAfter), without it the caller keeps
+    // the claim. Any other answer leaves the claim as it is: a refused config
+    // changes nothing that runs, and the core keeps the config it ran and its
+    // port, or holds none when it ran none.
     suspend fun apply(ask: CoreAsk, claim: PortClaim?): CoreAnswer {
         val reply = CompletableDeferred<String>()
         val text = when (ask.send { reply.complete(it) }) {
@@ -99,8 +105,12 @@ class CoreConfigApplier(
             return CoreAnswer.None
         }
         val reason = ask.refusal(text)
+        reason?.let(::staleBound)?.let { bound ->
+            log("${ask.name}: the core is at generation $bound already")
+            return CoreAnswer.Behind(bound)
+        }
         if (reason != null) log("${ask.name}: core did not take it: $reason")
-        claim?.let { portsAfterConfig(it.at.port, taken = !it.free, took = reason == null) }?.let(ports::record)
+        if (reason == null) claim?.let { ports.record(portsAfter(it.at.port, taken = !it.free)) }
         return if (reason == null) CoreAnswer.Took else CoreAnswer.Refused(reason)
     }
 
