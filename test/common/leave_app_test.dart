@@ -57,6 +57,23 @@ void main() {
     await done;
   });
 
+  testWidgets('a keyboard going down is heard at once, not on the next '
+      'look', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+    addTearDown(tester.view.reset);
+    // The frame the keyboard's height asked for, so none is pending.
+    await tester.pump();
+    var opened = false;
+    final done = overFlint(() async => opened = true);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(opened, isFalse);
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await tester.pump(Duration.zero);
+    expect(opened, isTrue);
+    await done;
+  });
+
   testWidgets('it waits for the keyboard to go down, but not forever', (
     tester,
   ) async {

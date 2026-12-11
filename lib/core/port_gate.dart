@@ -289,10 +289,23 @@ Future<bool> portUsable(
   String bindAddress = '*',
   int tries = 4,
   Duration wait = const Duration(milliseconds: 400),
+}) => untilFree(
+  () => portFree(port, lan: lan, bindAddress: bindAddress),
+  tries: tries,
+  wait: wait,
+);
+
+/// Whether [free] answers yes within [tries], [wait] apart. No system call
+/// tells when another program lets go of a port, so asking again is the
+/// only way to see a core that is stopping, or a program closing, let go.
+Future<bool> untilFree(
+  Future<bool> Function() free, {
+  int tries = 4,
+  Duration wait = const Duration(milliseconds: 400),
 }) async {
   for (var i = 0; i < tries; i++) {
     if (i > 0) await Future<void>.delayed(wait);
-    if (await portFree(port, lan: lan, bindAddress: bindAddress)) return true;
+    if (await free()) return true;
   }
   return false;
 }
