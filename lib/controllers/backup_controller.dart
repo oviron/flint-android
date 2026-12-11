@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flint/common/common.dart';
 import 'package:flint/common/restore_transaction.dart';
 import 'package:flint/controllers/profile_applier.dart';
+import 'package:flint/ui/ui_host.dart';
 import 'package:flint/core/core.dart';
 import 'package:flint/database/database.dart';
 import 'package:flint/enum/enum.dart';
@@ -28,6 +29,8 @@ class BackupController {
   final Ref _ref;
 
   BackupController(this._ref);
+
+  UiHost get _ui => _ref.read(uiHostProvider);
 
   CoreController get _core => _ref.read(coreControllerProvider);
 
@@ -104,6 +107,65 @@ class BackupController {
     } finally {
       await archive.safeDelete();
     }
+  }
+
+  /// Fetches a backup into the archive's place ([download]), then restores
+  /// it: decrypted with what [passphrase] gives when it is encrypted, none
+  /// restored when that is null. On this controller, with the loading shown
+  /// under [title], so the page that asked may go meanwhile. True once
+  /// restored; null when nothing was, the failure told.
+  Future<bool?> downloadAndRestore(
+    RestoreOption option, {
+    required Future<void> Function() download,
+    required Future<String?> Function() passphrase,
+    required String title,
+  }) async {
+    final path = await appPath.backupFilePath;
+    final loading = _ref.read(
+      loadingProvider(LoadingTag.backup_restore).notifier,
+    );
+    return withBackupArchive(path, () async {
+      final downloaded = await _ui.loadingRun<bool>(
+        () async {
+          await download();
+          return true;
+        },
+        loading: loading,
+        title: title,
+      );
+      if (downloaded != true) return null;
+      return restoreArchive(option, passphrase: passphrase, title: title);
+    });
+  }
+
+  /// Restores the archive in place, decrypted with what [passphrase] gives
+  /// when it is encrypted (null: none restored), under [title]'s loading.
+  /// True once restored; null when nothing was, the failure told.
+  Future<bool?> restoreArchive(
+    RestoreOption option, {
+    required Future<String?> Function() passphrase,
+    required String title,
+  }) async {
+    final path = await appPath.backupFilePath;
+    final format = await detectBackupFormat(path);
+    final secret = format.encrypted ? await passphrase() : '';
+    if (secret == null) return null;
+    return _ui.loadingRun<bool>(
+      () async {
+        if (secret.isNotEmpty) {
+          final decrypted = decryptedBackupPath(path);
+          await tellingRefusal(() async {
+            if (await decryptBackupFileTask(path, decrypted, secret)) {
+              await File(decrypted).rename(path);
+            }
+          });
+        }
+        await restore(option);
+        return true;
+      },
+      loading: _ref.read(loadingProvider(LoadingTag.backup_restore).notifier),
+      title: title,
+    );
   }
 
   // Staged and checked whole first, then committed as one recoverable
