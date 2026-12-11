@@ -19,8 +19,9 @@ class DamagedLocalData implements Exception {
 /// Where the text of a config that did not decode is kept.
 const damagedConfigKey = 'config.damaged';
 
-// Keys the Android side reads too (DartPrefs.kt; DartPrefsTest there checks
-// these lines).
+// Keys the Android side reads too (DartPrefs.kt). Both sides are checked
+// against test/fixtures/dart_prefs.json (test/common/dart_prefs_test.dart,
+// DartPrefsTest.kt).
 const versionKey = 'version';
 const sharedStateKey = 'sharedState';
 const inboundAuthKey = 'inboundAuth';

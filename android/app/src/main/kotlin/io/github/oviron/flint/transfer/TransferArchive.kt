@@ -25,16 +25,11 @@ object TransferArchive {
                 zip.putFile("database.sqlite", snapshot)
                 snapshot.delete()
             }
-            val config = JSONObject(prefs[DartPrefs.key(DartPrefs.CONFIG)] as? String ?: "{}")
-                .put(DartPrefs.VERSION, prefs[DartPrefs.key(DartPrefs.VERSION)] ?: 0)
+            val config = JSONObject(DartPrefs.config(prefs) ?: "{}")
+                .put("version", DartPrefs.version(prefs))
             zip.putBytes("config.json", config.toString().toByteArray())
             val extras = JSONObject()
-            for ((key, value) in prefs) {
-                val name = key.removePrefix(DartPrefs.PREFIX)
-                if (value is String && key.startsWith(DartPrefs.PREFIX) && isExtra(name)) {
-                    extras.put(name, value)
-                }
-            }
+            for ((name, value) in DartPrefs.transferred(prefs)) extras.put(name, value)
             zip.putBytes("transfer.json", JSONObject().put("prefs", extras).toString().toByteArray())
             // The bundled databases as updated and those the core downloaded for a
             // profile, under the names the core reads, so the other build runs the
@@ -50,8 +45,6 @@ object TransferArchive {
             }
         }
     }
-
-    private fun isExtra(name: String) = name in DartPrefs.TRANSFERRED || name.startsWith(DartPrefs.GROUPS_SNAPSHOT_PREFIX)
 
     // A consistent copy while the app may be writing; VACUUM INTO needs SQLite 3.27.
     private fun snapshotDatabase(db: File, to: File) {

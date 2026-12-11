@@ -42,16 +42,12 @@ private const val ICON_TTL_DAYS = 1L
 val Application.sharedState: SharedState
     get() {
         val settings = try {
-            val sp = getSharedPreferences(DartPrefs.FILE, MODE_PRIVATE)
-            gson.fromJson(sp.getString(DartPrefs.key(DartPrefs.SHARED_STATE), ""), SharedState::class.java)
-                ?: SharedState()
+            val all = getSharedPreferences(DartPrefs.FILE, MODE_PRIVATE).all
+            gson.fromJson(DartPrefs.sharedState(all) ?: "", SharedState::class.java) ?: SharedState()
         } catch (e: JsonParseException) {
             // Dart owns the value; a start without the app runs on the defaults
             // rather than not at all. Logged by type only: it holds the settings.
             GlobalState.log("Shared state does not read, using defaults: ${e.javaClass.simpleName}")
-            SharedState()
-        } catch (e: ClassCastException) {
-            GlobalState.log("Shared state is not text, using defaults: ${e.javaClass.simpleName}")
             SharedState()
         }
         return settings.withAccepted(acceptedSnapshot())
