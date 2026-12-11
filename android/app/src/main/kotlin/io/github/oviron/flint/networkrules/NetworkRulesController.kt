@@ -23,6 +23,7 @@ import io.github.oviron.flint.common.networkrules.rebaseOnNetworkChange
 import io.github.oviron.flint.common.networkrules.seen
 import io.github.oviron.flint.common.networkrules.settled
 import io.github.oviron.flint.common.networkrules.startGoesWithSwitch
+import io.github.oviron.flint.common.networkrules.startHeld
 import io.github.oviron.flint.common.networkrules.NetworkSnapshot
 import io.github.oviron.flint.common.networkrules.ProfileBundle
 import io.github.oviron.flint.common.networkrules.RulesMirror
@@ -42,7 +43,8 @@ import java.util.concurrent.atomic.AtomicLong
 // [decision] is what the rules want, applied unless [override] is set; [ruleId]
 // is the matched rule, null when the default action applies. [number] is the
 // decision's, which grows with each one: Dart drops a start a switch carried
-// for an older decision when a newer one does not want the VPN on.
+// for an older decision when a newer one does not want the VPN on, wants
+// another [profileId], or is [held] (startHeld).
 data class NetworkRulesStatus(
     val type: NetworkRuleType,
     val ssid: String?,
@@ -51,6 +53,8 @@ data class NetworkRulesStatus(
     val ruleId: Int?,
     val override: ManualOverride?,
     val number: Long,
+    val profileId: Long? = null,
+    val held: Boolean = false,
 )
 
 // The brain: reads the rules mirror, computes the decision for the current
@@ -218,6 +222,8 @@ object NetworkRulesController {
                 resolution.ruleId,
                 override,
                 number,
+                resolution.profileId,
+                resolution.startHeld(),
             ),
         )
         if (override == null) actuate(resolution, active, number)

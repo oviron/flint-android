@@ -24,6 +24,20 @@ void main() {
       expect(s.overridden, true);
       // The engine's decision number orders it against a switch's start.
       expect(s.number, 12);
+      expect(s.held, isFalse);
+    });
+
+    // A start the service holds back: the rule's profile has no config.
+    test('a held start names its profile', () {
+      final s = NetworkRulesPlugin.parseStatus(const {
+        'decision': 'START',
+        'number': 13,
+        'profileId': 8,
+        'held': true,
+      });
+      expect(s.decision, NetworkDecision.start);
+      expect(s.held, isTrue);
+      expect(s.profileId, 8);
     });
 
     test('override direction maps each wire value', () {

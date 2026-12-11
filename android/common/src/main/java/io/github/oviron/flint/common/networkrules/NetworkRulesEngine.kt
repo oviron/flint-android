@@ -178,9 +178,14 @@ fun actuation(decision: NetworkDecision, up: Boolean, settling: Boolean): Networ
 // tunnel up on the profile that ran before.
 fun actuationOf(resolution: NetworkResolution, up: Boolean, settling: Boolean): NetworkDecision? {
     val act = actuation(resolution.decision, up, settling)
-    val unbuilt = resolution.profileId != null && resolution.bundle == null
-    return if (act == NetworkDecision.START && unbuilt) null else act
+    return if (act == NetworkDecision.START && resolution.startHeld()) null else act
 }
+
+// A start the rules want for a profile the app published no bundle for: held
+// back ([actuationOf]), and told as held, so the app does not bring the VPN up
+// for it with a start an older decision handed over.
+fun NetworkResolution.startHeld(): Boolean =
+    decision == NetworkDecision.START && profileId != null && bundle == null
 
 // Whether the start [act] calls for goes to the app with the profile switch
 // handed to it, to run once the switch ends: a start of its own could bring

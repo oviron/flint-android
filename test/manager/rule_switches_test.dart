@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flint/manager/network_rules_bridge.dart';
-import 'package:flint/network_rules/engine.dart';
 import 'package:flint/network_rules/plugin.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -83,101 +82,86 @@ void main() {
     expect(events.last, 'write 3');
   });
 
-  // A Wi-Fi rule turns the VPN on with its profile: the start waits for the
-  // switch. The phone moves meanwhile to cellular, whose rule turns it off.
-  // The service, with the tunnel already down, has nothing to stop, but it
-  // tells the decision, and the start that belonged to the Wi-Fi goes.
+  // A Wi-Fi rule turns the VPN on with profile 2: the start waits for the
+  // switch, then for its turn in the run lane. Whether it still stands is
+  // asked when the turn comes (RunWish.stands), against the decisions the
+  // service told meanwhile.
   group('the start a switch carries', () {
     late EngineDecisions decisions;
-    late List<int> starts;
 
-    NetworkRuleStatus status(int number, NetworkDecision decision) =>
-        NetworkRulesPlugin.parseStatus({
-          'type': decision == NetworkDecision.start ? 'WIFI' : 'CELLULAR',
-          'decision': decision == NetworkDecision.start ? 'START' : 'STOP',
-          'number': number,
-        });
+    void heard(
+      int number,
+      String decision, {
+      int? profileId,
+      bool held = false,
+      String? override,
+    }) => decisions.heard(
+      NetworkRulesPlugin.parseStatus({
+        'decision': decision,
+        'number': number,
+        'profileId': ?profileId,
+        'held': held,
+        'override': ?override,
+      }),
+    );
+
+    // The start that decision 4 handed over with its switch to profile 2.
+    bool stands() => decisions.startStands(4, profileId: 2);
 
     setUp(() {
       decisions = EngineDecisions();
-      starts = [];
+      heard(4, 'START', profileId: 2);
     });
 
-    // The switch decision [number] handed over; [during] runs while the
-    // profile is applied.
-    Future<void> switchFor(int number, {void Function()? during}) =>
-        switchForNetworkRule(
-          2,
-          request: 9,
-          current: () => 1,
-          lastApplied: () async => 1,
-          settled: (_) async {},
-          switchProfile: (_, {fallbackProfileId}) async {
-            during?.call();
-            return true;
-          },
-          thenStart: (request) async => starts.add(request),
-          startStands: () => decisions.startStands(number),
-        );
-
-    test('runs once the switch ends', () async {
-      decisions.heard(status(4, NetworkDecision.start));
-      await switchFor(4);
-      expect(starts, [9]);
+    test('stands while no later decision says otherwise', () {
+      expect(stands(), isTrue);
     });
 
-    test('is dropped when a later decision turns the VPN off', () async {
-      decisions.heard(status(4, NetworkDecision.start));
-      await switchFor(
-        4,
-        during: () => decisions.heard(status(5, NetworkDecision.stop)),
-      );
-      expect(starts, isEmpty);
+    // The phone moved to cellular, whose rule keeps the VPN off; with the
+    // tunnel down the service had nothing to stop.
+    test('goes when a later decision turns the VPN off', () {
+      heard(5, 'STOP');
+      expect(stands(), isFalse);
     });
 
-    test('is dropped when a later decision leaves the VPN as it is', () async {
-      decisions.heard(status(4, NetworkDecision.start));
-      await switchFor(
-        4,
-        during: () => decisions.heard(
-          NetworkRulesPlugin.parseStatus({'decision': 'LEAVE', 'number': 5}),
-        ),
-      );
-      expect(starts, isEmpty);
+    test('goes when a later decision leaves the VPN as it is', () {
+      heard(5, 'LEAVE');
+      expect(stands(), isFalse);
     });
 
-    // A later decision that wants it on as well, the same network read again
-    // say, hands over no switch of its own: the start stands.
-    test('stands when a later decision wants the VPN on too', () async {
-      await switchFor(
-        4,
-        during: () => decisions.heard(status(5, NetworkDecision.start)),
-      );
-      expect(starts, [9]);
+    test('goes when the VPN was turned off by hand meanwhile', () {
+      heard(4, 'START', profileId: 2, override: 'VPN_OFF');
+      expect(stands(), isFalse);
     });
 
-    // The person turned it off by hand meanwhile: the service says so with
-    // the same decision's number.
-    test('is dropped when the VPN was turned off by hand meanwhile', () async {
-      decisions.heard(status(4, NetworkDecision.start));
-      await switchFor(
-        4,
-        during: () => decisions.heard(
-          NetworkRulesPlugin.parseStatus({
-            'decision': 'START',
-            'number': 4,
-            'override': 'VPN_OFF',
-          }),
-        ),
-      );
-      expect(starts, isEmpty);
+    // A later rule wants the VPN on with profile 3, which the app could not
+    // build: the service holds that start, and profile 2's must not run in
+    // its place.
+    test('goes when a later decision holds its start', () {
+      heard(5, 'START', profileId: 3, held: true);
+      expect(stands(), isFalse);
+    });
+
+    // Profile 3's own switch carries its own start.
+    test('goes when a later decision wants another profile', () {
+      heard(5, 'START', profileId: 3);
+      expect(stands(), isFalse);
+    });
+
+    // The same network read again, or a rule that picks no profile: no
+    // switch of its own carries a start, and this one stands.
+    test('stands when a later decision wants it on as it is', () {
+      heard(5, 'START', profileId: 2);
+      expect(stands(), isTrue);
+      heard(6, 'START');
+      expect(stands(), isTrue);
     });
 
     // Told out of turn: an older decision does not undo a newer one.
     test('a decision heard late does not count over a newer one', () {
-      decisions.heard(status(6, NetworkDecision.start));
-      decisions.heard(status(5, NetworkDecision.stop));
-      expect(decisions.startStands(4), isTrue);
+      heard(6, 'START', profileId: 2);
+      heard(5, 'STOP');
+      expect(stands(), isTrue);
     });
   });
 }

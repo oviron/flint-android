@@ -2,6 +2,7 @@ package io.github.oviron.flint.common.networkrules
 
 import com.google.gson.JsonParser
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -232,6 +233,17 @@ class NetworkRulesEngineTest {
             NetworkDecision.STOP,
             actuationOf(unbuilt.copy(decision = NetworkDecision.STOP), up = true, settling = false),
         )
+    }
+
+    // Dart hears it, so a start an older decision handed over with another
+    // profile's switch does not run in its place.
+    @Test
+    fun aStartForAProfileWithoutABundleIsHeld() {
+        val unbuilt = NetworkResolution(NetworkDecision.START, 8L, emptyMap(), null, ruleId = 1)
+        assertTrue(unbuilt.startHeld())
+        assertFalse(unbuilt.copy(profileId = null).startHeld())
+        assertFalse(unbuilt.copy(bundle = workBundle).startHeld())
+        assertFalse(unbuilt.copy(decision = NetworkDecision.STOP).startHeld())
     }
 
     private val workBundle = ProfileBundle(

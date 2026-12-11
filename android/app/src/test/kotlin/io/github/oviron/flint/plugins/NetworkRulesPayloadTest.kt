@@ -33,5 +33,29 @@ class NetworkRulesPayloadTest {
         val payload = statusPayload(stop)
         assertEquals("STOP", payload["decision"])
         assertEquals(5L, payload["number"])
+        assertEquals(false, payload["held"])
+    }
+
+    // The phone moved to a network whose rule wants the VPN on with a profile
+    // the app could not build: the start is held, and Dart drops the one an
+    // older decision handed over with another profile's switch.
+    @Test
+    fun `a held start is told as held, with its profile`() {
+        val held = NetworkRulesStatus(
+            NetworkRuleType.WIFI,
+            "Office",
+            NetworkDecision.START,
+            "rule 3 matched on wifi:Office -> START; profile 8 not built",
+            ruleId = 3,
+            override = null,
+            number = 6,
+            profileId = 8,
+            held = true,
+        )
+        val payload = statusPayload(held)
+        assertEquals("START", payload["decision"])
+        assertEquals(true, payload["held"])
+        assertEquals(8L, payload["profileId"])
+        assertEquals(6L, payload["number"])
     }
 }
