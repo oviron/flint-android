@@ -204,16 +204,44 @@ void main() {
           acceptList: ['org.example.bank'],
         ),
       );
-      await expectLater(
-        move(const [stored], crashAfterWrite: 1),
-        throwsA(isA<FileSystemException>()),
-      );
+      // The launch goes on; the set stays for the next one.
+      await move(const [stored], crashAfterWrite: 1);
       expect(cleared, isEmpty);
       final first = files[1];
 
       await move(const [stored]);
       expect(files[1], first);
       expect(cleared, [1]);
+    });
+
+    test('a profile file that does not read is passed by and kept for the '
+        'next launch, the others moved', () async {
+      final dir = await Directory.systemTemp.createTemp('unreadable');
+      addTearDown(() => dir.delete(recursive: true));
+      // Not UTF-8.
+      final broken = File(join(dir.path, '1.yaml'))
+        ..writeAsBytesSync([0xff, 0xfe, 0x00, 0xc3]);
+      files[2] = 'rules:\n  - MATCH,DIRECT\n';
+      final lines = <String>[];
+      commonPrint.attach((text, _) => lines.add(text));
+      addTearDown(() => commonPrint.attach(null));
+      const acl = AccessControlProps(
+        enable: true,
+        mode: AccessControlMode.acceptSelected,
+        acceptList: ['org.example.bank'],
+      );
+
+      await moveStoredAccessControl(
+        const [(profileId: 1, acl: acl), (profileId: 2, acl: acl)],
+        readProfile: (id) async => id == 1 ? broken.readAsString() : files[id],
+        writeProfile: (id, yaml) async => files[id] = yaml,
+        clear: (id, {required edited}) async => cleared.add(id),
+      );
+
+      expect(cleared, [2]);
+      expect(resolved(2)!.acceptList, ['org.example.bank']);
+      expect(broken.readAsBytesSync(), [0xff, 0xfe, 0x00, 0xc3]);
+      expect(lines.single, startsWith('app set of profile 1 not moved'));
     });
 
     test('a file put in place whole or not at all: a failed write leaves the '
