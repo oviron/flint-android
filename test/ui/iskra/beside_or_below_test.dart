@@ -146,5 +146,22 @@ void main() {
       );
       expect(tester.getSize(find.byType(IskraBesideOrBelow)).height, 36);
     });
+
+    testWidgets('with no width to fill, the end sits after the main part', (
+      tester,
+    ) async {
+      // A Row gives an unbounded width to a child that is not Flexible.
+      await tester.pumpWidget(
+        iskraHost(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [IskraBesideOrBelow(gap: 10, main: _words(), end: _end)],
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.byType(IskraBesideOrBelow)).width, 110);
+      expect(rect(tester, 'end').left, 70);
+    });
   });
 }

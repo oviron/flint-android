@@ -506,14 +506,17 @@ class _RenderBesideOrBelow extends RenderBox
       );
       final height = math.max(main.height, math.max(dot.height, end.height));
       final line = main.width + dot.width + _gap + end.width;
+      // With no width to fill (a Row's child that is not Flexible), there
+      // is no far edge: the end follows the main part.
+      final edge = _endAtEdge && width.isFinite;
       return (
-        constraints.constrain(Size(_endAtEdge ? width : line, height)),
+        constraints.constrain(Size(edge ? width : line, height)),
         Offset(0, (height - main.height) / 2),
         separator == null
             ? null
             : Offset(main.width, (height - dot.height) / 2),
         Offset(
-          _endAtEdge ? width - end.width : line - end.width,
+          edge ? width - end.width : line - end.width,
           (height - end.height) / 2,
         ),
       );
