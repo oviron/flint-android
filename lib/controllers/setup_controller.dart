@@ -546,7 +546,8 @@ extension SetupControllerExt on AppController {
   /// (network rules) names the profile that ran before as
   /// [fallbackProfileId], applied next in the same step with the tunnel up.
   /// Otherwise a refused switch goes back to the last profile that worked.
-  /// A failure with nothing to go back to stops the tunnel unless
+  /// A refusal keeps the tunnel on the config the core accepted before;
+  /// only one before any config was accepted in this run stops it, unless
   /// [stopOnFailure] is off, for a caller that puts the previous state back
   /// and reports it itself (`ColdApplyQueue`, a profile edit).
   Future<bool> applyProfile({
@@ -656,6 +657,12 @@ extension SetupControllerExt on AppController {
         if (!stopOnFailure) return false;
         // Selecting it again applies it through fullSetup; the tunnel stays.
         _ref.read(currentProfileIdProvider.notifier).value = keep;
+        return false;
+      case ApplyKept(:final reason):
+        // The core runs the config it accepted before, and the tunnel stays.
+        if (stopOnFailure && reason.isNotEmpty) {
+          globalState.showNotifier(reason);
+        }
         return false;
       case ApplyStop(:final reason):
         if (!stopOnFailure) return false;
