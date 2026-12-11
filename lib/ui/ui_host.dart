@@ -142,6 +142,30 @@ class UiHost {
     onEnd: loading == null ? null : () => unawaited(loading.stop()),
   );
 
+  /// The disclaimer a first start asks to agree to; false for «Exit».
+  Future<bool> showDisclaimer() async {
+    return await showCommonDialog<bool>(
+          dismissible: false,
+          child: Builder(
+            builder: (context) => IskraDialog(
+              title: appLocalizations.disclaimer,
+              text: appLocalizations.disclaimerDesc,
+              actions: [
+                IskraButton.text(
+                  label: appLocalizations.exit,
+                  onPressed: () => Navigator.of(context).pop<bool>(false),
+                ),
+                IskraButton.primary(
+                  label: appLocalizations.agree,
+                  onPressed: () => Navigator.of(context).pop<bool>(true),
+                ),
+              ],
+            ),
+          ),
+        ) ??
+        false;
+  }
+
   Future<void> openUrl(String url) async {
     final res = await showMessage(
       message: TextSpan(text: url),

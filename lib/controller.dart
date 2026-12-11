@@ -19,7 +19,6 @@ import 'package:flint/providers/plugins.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/telemetry/consent.dart';
 import 'package:flint/telemetry/telemetry.dart';
-import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/ui_host.dart';
 import 'package:flint/update/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -130,29 +129,6 @@ class AppController {
     return false;
   }
 
-  Future<bool> showDisclaimer() async {
-    return await _ui.showCommonDialog<bool>(
-          dismissible: false,
-          child: Builder(
-            builder: (context) => IskraDialog(
-              title: appLocalizations.disclaimer,
-              text: appLocalizations.disclaimerDesc,
-              actions: [
-                IskraButton.text(
-                  label: appLocalizations.exit,
-                  onPressed: () => Navigator.of(context).pop<bool>(false),
-                ),
-                IskraButton.primary(
-                  label: appLocalizations.agree,
-                  onPressed: () => Navigator.of(context).pop<bool>(true),
-                ),
-              ],
-            ),
-          ),
-        ) ??
-        false;
-  }
-
   // Declined, the app leaves and the next launch asks again.
   Future<bool> _disclaimerAccepted() async {
     if (_ref.read(
@@ -160,7 +136,7 @@ class AppController {
     )) {
       return true;
     }
-    if (!await showDisclaimer()) {
+    if (!await _ui.showDisclaimer()) {
       await handleExit();
       return false;
     }

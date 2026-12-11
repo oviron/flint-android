@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flint/controllers/run_controller.dart';
+import 'package:flint/providers/profile_update_errors.dart';
 import 'package:flint/common/active_polling.dart';
 import 'package:flint/ui/ui_host.dart';
 import 'package:flint/common/common.dart';
@@ -32,7 +33,6 @@ import 'home_state.dart';
 import 'home_text.dart';
 import 'onboarding_controller.dart';
 import 'onboarding_view.dart';
-import 'profile_actions.dart';
 import 'server_sheet.dart';
 import 'tunnel_control.dart';
 

@@ -18,7 +18,7 @@ import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/read_settled.dart';
 import 'package:flint/services/profile_queue.dart';
 import 'package:flint/services/profile_write.dart';
-import 'package:flint/ui/screens/home/profile_actions.dart';
+import 'package:flint/providers/profile_update_errors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final profileWriteControllerProvider = Provider<ProfileWriteController>(

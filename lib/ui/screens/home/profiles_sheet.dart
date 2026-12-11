@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flint/controllers/profiles_controller.dart';
+import 'package:flint/providers/profile_update_errors.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/ui/ui_host.dart';
 import 'package:flint/controller.dart';

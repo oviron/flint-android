@@ -1,4 +1,5 @@
 import 'package:flint/common/common.dart';
+import 'package:flint/providers/profile_update_errors.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
@@ -8,7 +9,6 @@ import 'package:flint/providers/providers.dart';
 import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
-import 'package:flint/ui/screens/home/profile_actions.dart';
 import 'package:flint/ui/screens/editor/common/labels.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
