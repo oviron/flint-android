@@ -716,6 +716,18 @@ void main() {
   });
 
   group('after the launch', () {
+    test('an apply leaves the port claim to the coordinator, and hears from '
+        'it whether the port is taken', () async {
+      final h = harness(vpn: const VpnProps(enable: false));
+      h.transactions.portTaken = true;
+
+      await h.controller.launch();
+
+      expect(calls, contains('apply 1'));
+      expect(claimRecords, isEmpty);
+      expect(h.read(portTakenProvider), 7890);
+    });
+
     test('a start opens the listeners, then the service', () async {
       final h = harness();
       await h.controller.launch();

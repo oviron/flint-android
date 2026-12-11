@@ -508,4 +508,61 @@ class ConfigCoordinatorTest {
         assertTrue(claim.free)
         assertEquals(PortStart(7890, ours = true, at = claim.at, verify = true), portStartOf(claim.at, claim.free, vpn = false))
     }
+
+    @Test
+    fun `an apply retried after one that ran late keeps the port its core holds, and «Port only» starts on it`() =
+        runTest {
+            val owned = mutableSetOf<Int>()
+            var busy = false
+            val ports = object : CorePorts {
+                override fun owned() = owned.toSet()
+
+                override fun record(ports: Set<Int>) {
+                    owned.clear()
+                    owned += ports
+                }
+
+                override suspend fun free(port: Int, lan: Boolean, bindAddress: String, tries: Int) = !busy
+            }
+            val applier = CoreConfigApplier({ config.file.readText() }, ports, log = {}, io = EmptyCoroutineContext)
+            val coordinator = ConfigCoordinator(config, backgroundScope, record = ports::record) { core.fence(it) }
+            val yes = """{"code":0,"data":""}"""
+            var late: (() -> Unit)? = null
+
+            // The app's apply as ConfigCalls asks it: the port tried within the
+            // turn, after a doubt is settled, with the candidate in place.
+            suspend fun appApply(reply: (generation: Long, onReply: (String) -> Unit) -> Unit) = coordinator.turn {
+                tryCandidate(snapshot(7), { it.writeText("mixed-port: 7891\n") }) { generation ->
+                    val claim = applier.claim(tries = 1)
+                    val setup = CoreAsk("setupConfig app-$generation", { onReply ->
+                        reply(generation, onReply)
+                        Delivery.SENT
+                    }, ::setupConfigRefusal)
+                    applier.apply(setup, claim, this)
+                }
+            }
+
+            // Answered only after the turn gave up on it: the core opens 7891.
+            val first = appApply { generation, onReply ->
+                late = {
+                    core.apply(generation, "mixed-port: 7891\n")
+                    busy = true
+                    onReply(yes)
+                }
+            }
+            assertTrue(first is ConfigOutcome.Unknown)
+            late!!()
+
+            // Applied again: its turn settles the first, so 7891 is our core's.
+            val retried = appApply { generation, onReply ->
+                core.apply(generation, "mixed-port: 7891\n")
+                onReply(yes)
+            }
+            val claim = coordinator.turn { applier.claim() }
+
+            assertTrue(retried is ConfigOutcome.Accepted)
+            assertEquals(setOf(7891), owned)
+            assertTrue(claim.free)
+            assertEquals(PortStart(7891, ours = true, at = claim.at, verify = true), portStartOf(claim.at, claim.free, vpn = false))
+        }
 }

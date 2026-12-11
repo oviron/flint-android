@@ -43,7 +43,6 @@ class _Coordinator implements ConfigTransactions {
   AcceptedSnapshot? snapshot = _snapshot;
   final answers = <ConfigOutcome>[];
   final applies = <String>[];
-  final portsIfRan = <Set<int>?>[];
   final updates = <({int base, String? yaml, AcceptedSnapshot? snapshot})>[];
   var reads = 0;
 
@@ -62,15 +61,13 @@ class _Coordinator implements ConfigTransactions {
   }
 
   @override
-  Future<({ConfigOutcome outcome, int? previousProfileId})> apply({
+  Future<({ConfigOutcome outcome, int? previousProfileId, bool taken})> apply({
     required String yaml,
     required AcceptedSnapshot snapshot,
     required SetupParams setup,
-    Set<int>? portsIfRan,
   }) async {
     applies.add(yaml);
-    this.portsIfRan.add(portsIfRan);
-    return (outcome: _next(), previousProfileId: 3);
+    return (outcome: _next(), previousProfileId: 3, taken: false);
   }
 
   @override
@@ -102,69 +99,6 @@ void main() {
   setUp(() {
     coordinator = _Coordinator();
     corePort = _Claim();
-  });
-
-  group('an apply is one transaction with one outcome', () {
-    Future<({ConfigOutcome outcome, int? previousProfileId, bool taken})>
-    apply() => applyBuiltConfig(
-      coordinator,
-      yaml: 'mixed-port: 0\n',
-      snapshot: _snapshot,
-      setup: const SetupParams(selectedMap: {}, testUrl: ''),
-      port: const PortUse(0),
-    );
-
-    test('a core that does not answer is asked once, and what runs is '
-        'unknown', () async {
-      coordinator.answers.add(const ConfigUnknown(42));
-
-      final result = await apply();
-
-      expect(result.outcome, const ConfigUnknown(42));
-      expect(coordinator.applies, hasLength(1));
-    });
-
-    test('a refusal leaves the core on the port it held, still ours', () async {
-      final claim = corePort as _Claim..ports = {7890};
-      coordinator.answers.add(const ConfigRefused('proxy group missing'));
-
-      await applyBuiltConfig(
-        coordinator,
-        yaml: 'mixed-port: 7890\n',
-        snapshot: _snapshot,
-        setup: const SetupParams(selectedMap: {}, testUrl: ''),
-        port: const PortUse(7890),
-      );
-
-      expect(claim.ports, {7890});
-    });
-
-    test(
-      'the coordinator hears the claim the apply leaves should it run',
-      () async {
-        coordinator.answers.add(const ConfigUnknown(42));
-
-        await applyBuiltConfig(
-          coordinator,
-          yaml: 'mixed-port: 7890\n',
-          snapshot: _snapshot,
-          setup: const SetupParams(selectedMap: {}, testUrl: ''),
-          port: const PortUse(7890),
-        );
-
-        // Free, the core opens it; the claim follows once the fence says so.
-        expect(coordinator.portsIfRan, [
-          {7890},
-        ]);
-      },
-    );
-
-    test('a yes says which profile ran before', () async {
-      final result = await apply();
-
-      expect(result.outcome, isA<ConfigAccepted>());
-      expect(result.previousProfileId, 3);
-    });
   });
 
   group('a hot update is built on the accepted config its owner holds', () {

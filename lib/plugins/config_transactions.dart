@@ -134,19 +134,21 @@ class AcceptedConfig {
 abstract interface class ConfigTransactions {
   /// A profile's built config ([yaml]) in place while the core decides on
   /// it with [setup], kept with [snapshot] once it takes it. Says which
-  /// profile the core ran before, when that was known. [portsIfRan]: the
-  /// port claim it leaves ([throughPortGate]), recorded should the core turn
-  /// out to have taken it after its answer was lost.
-  Future<({ConfigOutcome outcome, int? previousProfileId})> apply({
+  /// profile the core ran before, when that was known, and whether another
+  /// program holds the port it opens ([taken]): the coordinator tries it in
+  /// the turn, after an apply in doubt is settled, and keeps the claim on
+  /// it, for an answer that comes and for one the fence finds ran.
+  Future<({ConfigOutcome outcome, int? previousProfileId, bool taken})> apply({
     required String yaml,
     required AcceptedSnapshot snapshot,
     required SetupParams setup,
-    Set<int>? portsIfRan,
   });
 
   /// A hot update built on generation [base]: the core takes [params], and
   /// the config it then runs ([yaml]) is kept with [snapshot]; without them
-  /// nothing is kept. [portsIfRan] as for [apply].
+  /// nothing is kept. [portsIfRan]: the port claim it leaves
+  /// ([throughPortGate]), recorded should the core turn out to have taken
+  /// it after its answer was lost.
   Future<ConfigOutcome> update({
     required int base,
     required UpdateParams params,
@@ -168,37 +170,6 @@ abstract interface class ConfigTransactions {
   /// Deletes the network rules' bundles not in [keep], in a turn of its own
   /// so no switch reads one meanwhile.
   Future<void> pruneNetworkRulesBundles(Set<String> keep);
-}
-
-/// One apply of a built config: through the port gate, one transaction and
-/// its one outcome. The gate tries the port first and keeps the claim the
-/// outcome leaves.
-Future<({ConfigOutcome outcome, int? previousProfileId, bool taken})>
-applyBuiltConfig(
-  ConfigTransactions transactions, {
-  required String yaml,
-  required AcceptedSnapshot snapshot,
-  required SetupParams setup,
-  required PortUse port,
-}) async {
-  final (:result, :taken, lost: _) = await throughPortGate(
-    port,
-    call: (portsIfRan) => transactions.apply(
-      yaml: yaml,
-      snapshot: snapshot,
-      setup: setup,
-      portsIfRan: portsIfRan,
-    ),
-    ok: (applied) => applied.outcome is ConfigAccepted,
-    tries: 1,
-  );
-  // Never refused by the gate: an apply goes on with the port taken.
-  final applied = result!;
-  return (
-    outcome: applied.outcome,
-    previousProfileId: applied.previousProfileId,
-    taken: taken,
-  );
 }
 
 /// Runs [attempt] on the accepted config as its owner holds it now, and
