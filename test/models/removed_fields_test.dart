@@ -1,11 +1,13 @@
 import 'dart:convert';
 
+import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Preferences and backups written by earlier releases still carry fields
-// that are gone: desktop hotkeys, the transparent proxy ports, and the system
-// proxy and DNS switches of the network settings.
+// that are gone: desktop hotkeys, the transparent proxy ports, the system
+// proxy and DNS switches of the network settings, and the sort and filters
+// of the old apps screen.
 Map<String, Object?> _savedByEarlierRelease() => {
   'version': 3,
   'currentProfileId': 7,
@@ -32,6 +34,18 @@ Map<String, Object?> _savedByEarlierRelease() => {
   },
 };
 
+// An app set as the old apps screen saved it, as a database row before
+// schema v13 still holds it.
+const _oldAppSet = {
+  'enable': true,
+  'mode': 'acceptSelected',
+  'acceptList': ['org.example.bank'],
+  'rejectList': ['org.example.game'],
+  'sort': 'name',
+  'isFilterSystemApp': false,
+  'isFilterNonInternetApp': true,
+};
+
 void main() {
   test('a config with removed fields still loads', () {
     final config = Config.realFromJson(_savedByEarlierRelease());
@@ -55,5 +69,20 @@ void main() {
     expect(network.containsKey('systemProxy'), isFalse);
     expect(network.containsKey('autoSetSystemDns'), isFalse);
     expect(network['appendSystemDns'], isTrue);
+  });
+
+  test('an app set of the old apps screen reads its apps and mode', () {
+    final acl = AccessControlProps.fromJson(_oldAppSet);
+
+    expect(acl.enable, isTrue);
+    expect(acl.mode, AccessControlMode.acceptSelected);
+    expect(acl.acceptList, ['org.example.bank']);
+    expect(acl.rejectList, ['org.example.game']);
+    expect(jsonDecode(jsonEncode(acl)), {
+      'enable': true,
+      'mode': 'acceptSelected',
+      'acceptList': ['org.example.bank'],
+      'rejectList': ['org.example.game'],
+    });
   });
 }

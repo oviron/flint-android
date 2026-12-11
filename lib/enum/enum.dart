@@ -88,8 +88,6 @@ extension GeoUpdateIntervalExt on GeoUpdateInterval {
 // state had it at.
 enum DefaultNetworkAction { turnOn, turnOff, leaveAsIs }
 
-enum AccessSortType { none, name, time }
-
 enum ProfileType { file, url }
 
 /// How the answer of an IP check came, with the VPN on.

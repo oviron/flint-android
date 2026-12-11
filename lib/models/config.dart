@@ -81,9 +81,6 @@ abstract class AccessControlProps with _$AccessControlProps {
     @Default(AccessControlMode.rejectSelected) AccessControlMode mode,
     @Default([]) List<String> acceptList,
     @Default([]) List<String> rejectList,
-    @Default(AccessSortType.none) AccessSortType sort,
-    @Default(true) bool isFilterSystemApp,
-    @Default(true) bool isFilterNonInternetApp,
   }) = _AccessControlProps;
 
   factory AccessControlProps.fromJson(Map<String, Object?> json) =>
@@ -96,7 +93,7 @@ extension AccessControlPropsExt on AccessControlProps {
     AccessControlMode.rejectSelected => rejectList,
   };
 
-  // Only these reach VpnService.Builder; order, sort and filters are UI-only.
+  // Only these reach VpnService.Builder, and the order of a list does not.
   bool sameTunnelApps(AccessControlProps other) {
     if (enable != other.enable) return false;
     if (!enable) return true;
