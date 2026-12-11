@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flint/providers/plugins.dart';
 import 'package:flint/controllers/run_controller.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/common/own_probe.dart';
@@ -29,7 +30,14 @@ class DiagSource {
     this.edits = _noEdits,
     this.controller = _noController,
     this.run = _noRun,
+    this.core = _noCore,
   });
+
+  /// The core Diagnostics reads.
+  final CoreController Function() core;
+
+  static CoreController _noCore() =>
+      throw StateError('Diagnostics has no core here');
 
   final ProfileEditRepo Function() edits;
 
@@ -48,21 +56,21 @@ class DiagSource {
   static RunController _noRun() =>
       throw StateError('Diagnostics has no run controller here');
 
-  Future<List<TrackerInfo>> connections() => coreController.getConnections();
+  Future<List<TrackerInfo>> connections() => core().getConnections();
 
-  void closeConnection(String id) => coreController.closeConnection(id);
+  void closeConnection(String id) => core().closeConnection(id);
 
-  void closeAllConnections() => coreController.closeAllConnections();
+  void closeAllConnections() => core().closeAllConnections();
 
-  Future<List<DnsQuery>> dnsQueries() => coreController.getDnsQueries();
+  Future<List<DnsQuery>> dnsQueries() => core().getDnsQueries();
 
-  Future<void> clearDnsQueries() => coreController.clearDnsQueries();
+  Future<void> clearDnsQueries() => core().clearDnsQueries();
 
   /// The app's own memory plus the core's.
   Future<int> memory() async {
     final rss = ProcessInfo.currentRss;
-    if (!coreController.isCompleted) return rss;
-    return await coreController.getMemory() + rss;
+    if (!core().isCompleted) return rss;
+    return await core().getMemory() + rss;
   }
 
   Future<HealthStats?> healthStats() async => app?.getHealthStats();
@@ -108,14 +116,14 @@ class DiagSource {
           onTurn();
         },
       ),
-      connections: coreController.getConnections,
+      connections: core().getConnections,
     );
     // Without the app's own probe, the whole check from its turn.
     if (took == null && since.isRunning) took = since.elapsed;
     final (:result, :route) = check;
     var coreProbe = const <ChainExit?>[];
     if (route == CheckRoute.none && seen.isNotEmpty) {
-      final types = await coreController.getProxyTypes().catchError(
+      final types = await core().getProxyTypes().catchError(
         (Object _) => const <String, CoreProxy>{},
       );
       coreProbe = [for (final c in seen.values) chainExit(c, types)];
@@ -217,5 +225,6 @@ final diagSourceProvider = Provider<DiagSource>(
     edits: () => ref.read(profileEditRepoProvider),
     controller: () => ref.read(appControllerProvider),
     run: () => ref.read(runControllerProvider),
+    core: () => ref.read(coreControllerProvider),
   ),
 );

@@ -5,7 +5,6 @@ import 'dart:typed_data';
 import 'package:flint/common/common.dart';
 import 'package:flint/common/quickstart_repair.dart';
 import 'package:flint/ui/ui_host.dart';
-import 'package:flint/core/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/ingest/pipeline.dart';
 import 'package:flint/profile_routing/reapply.dart';
@@ -221,14 +220,17 @@ extension ProfileExtension on Profile {
 
   String get updatingKey => profileUpdatingKey(id);
 
-  /// [lane]: the lane of profile writes ([profileQueueProvider]).
-  Future<Profile?> checkAndUpdateAndCopy({required SerialQueue lane}) async {
+  /// [lane], [validate]: as for [update].
+  Future<Profile?> checkAndUpdateAndCopy({
+    required SerialQueue lane,
+    required Future<String> Function(String path) validate,
+  }) async {
     final mFile = await _getFile(false);
     final isExists = await mFile.exists();
     if (isExists || url.isEmpty) {
       return null;
     }
-    return update(lane: lane);
+    return update(lane: lane, validate: validate);
   }
 
   Future<File> _getFile([bool autoCreate = true]) async {
@@ -245,8 +247,12 @@ extension ProfileExtension on Profile {
     return _getFile();
   }
 
-  /// [lane]: the lane of profile writes ([profileQueueProvider]).
-  Future<Profile> update({required SerialQueue lane}) async {
+  /// [lane]: the lane of profile writes ([profileQueueProvider]);
+  /// [validate]: the core's check of a config file, '' when it takes it.
+  Future<Profile> update({
+    required SerialQueue lane,
+    required Future<String> Function(String path) validate,
+  }) async {
     // One ingestion path: resolve any wrapper, dual-fetch (honest + Happ, the
     // richer wins), and normalize. Convert to a self-contained config, or pass a
     // clash doc through so the native validateConfig surfaces an honest error.
@@ -270,7 +276,7 @@ extension ProfileExtension on Profile {
       autoUpdateDuration: meta.updateHours != null && meta.updateHours! > 0
           ? Duration(hours: meta.updateHours!)
           : autoUpdateDuration,
-    ).saveFile(bytes, lane: lane);
+    ).saveFile(bytes, lane: lane, validate: validate);
     await (await originalFile).safeWriteAsBytes(converted);
     return updated;
   }
@@ -349,18 +355,21 @@ extension ProfileExtension on Profile {
     }
   }
 
-  /// [lane]: the lane of profile writes ([profileQueueProvider]).
-  Future<Profile> saveFile(Uint8List bytes, {required SerialQueue lane}) async {
+  /// [lane]: the lane of profile writes ([profileQueueProvider]);
+  /// [validate]: the core's check of a config file, '' when it takes it.
+  Future<Profile> saveFile(
+    Uint8List bytes, {
+    required SerialQueue lane,
+    required Future<String> Function(String path) validate,
+  }) async {
     final path = await appPath.tempFilePath;
     final tempFile = File(path);
     await tempFile.safeWriteAsBytes(bytes);
     try {
-      final message = await coreController
-          .validateConfig(path)
-          .withTimeout(
-            timeout: profileValidationTimeoutDuration,
-            tag: 'validateConfig',
-          );
+      final message = await validate(path).withTimeout(
+        timeout: profileValidationTimeoutDuration,
+        tag: 'validateConfig',
+      );
       if (message.isNotEmpty) {
         throw message;
       }

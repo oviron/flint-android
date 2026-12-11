@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flint/providers/plugins.dart';
 import 'package:flint/controllers/run_controller.dart';
 import 'package:flint/common/app_localizations.dart';
 import 'package:flint/core/controller.dart';
@@ -19,6 +20,9 @@ class TileManager extends ConsumerStatefulWidget {
 }
 
 class _TileContainerState extends ConsumerState<TileManager> with TileListener {
+  // Read once: the core is the app's for as long as this lives.
+  late final CoreController _core = ref.read(coreControllerProvider);
+
   @override
   Widget build(BuildContext context) {
     return widget.child;
@@ -31,7 +35,7 @@ class _TileContainerState extends ConsumerState<TileManager> with TileListener {
     if (!restoring) ref.read(tunnelRecreateProvider.notifier).newConnection();
     if (showsStartTip(
       isStart: isStart,
-      coreReady: coreController.isCompleted,
+      coreReady: _core.isCompleted,
       restoring: restoring,
     )) {
       unawaited(app?.tip(appLocalizations.startVpn));

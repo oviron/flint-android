@@ -281,6 +281,7 @@ class ProfileApplier {
     onProfile?.call(profile?.id);
     final nextProfile = await profile?.checkAndUpdateAndCopy(
       lane: _profileQueue,
+      validate: _core.validateConfig,
     );
     if (nextProfile != null) {
       profile = nextProfile;
@@ -298,6 +299,7 @@ class ProfileApplier {
       // they run, rather than take another profile's set or every app.
       accessControl = await accessControlFor(
         profile,
+        core: _core,
         isGlobalMode: patchConfig.mode == Mode.global,
       );
     }

@@ -1,11 +1,11 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flint/providers/plugins.dart';
 import 'package:flint/controllers/proxies_controller.dart';
 import 'package:flint/controllers/profile_applier.dart';
 import 'package:flint/services/profile_queue.dart';
 import 'package:flint/common/common.dart';
-import 'package:flint/core/core.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
@@ -141,10 +141,10 @@ class _AppServersActions extends ServersActions {
   }
 
   Future<DateTime?> _loadedAt(ExternalProvider provider) async =>
-      (await coreController.getExternalProvider(
-        provider.name,
-        provider.type,
-      ))?.updateAt;
+      (await _ref
+              .read(coreControllerProvider)
+              .getExternalProvider(provider.name, provider.type))
+          ?.updateAt;
 
   // Every update goes through the lock and the confirmation rule.
   Future<String> _update(ExternalProvider provider) => _locked(
@@ -191,10 +191,9 @@ class _AppServersActions extends ServersActions {
         if (rules && _ref.read(currentProfileIdProvider) != pinned) {
           return false;
         }
-        final held = await coreController.getExternalProvider(
-          provider.name,
-          provider.type,
-        );
+        final held = await _ref
+            .read(coreControllerProvider)
+            .getExternalProvider(provider.name, provider.type);
         return held != null && held.path == provider.path;
       },
       load: (bytes, pinned) => rules
@@ -203,10 +202,12 @@ class _AppServersActions extends ServersActions {
               loadedAt: () => _loadedAt(provider),
               act: () => sideLoadProviderData(
                 bytes: bytes,
-                load: (data) => coreController.sideLoadExternalProvider(
-                  providerName: provider.name,
-                  data: data,
-                ),
+                load: (data) => _ref
+                    .read(coreControllerProvider)
+                    .sideLoadExternalProvider(
+                      providerName: provider.name,
+                      data: data,
+                    ),
               ),
               noAnswer: appLocalizations.srvProviderNoAnswer,
             ),
@@ -217,10 +218,9 @@ class _AppServersActions extends ServersActions {
       _ref
           .read(proxiesControllerProvider)
           .setProvider(
-            await coreController.getExternalProvider(
-              provider.name,
-              provider.type,
-            ),
+            await _ref
+                .read(coreControllerProvider)
+                .getExternalProvider(provider.name, provider.type),
           );
     }
     _ref.read(proxiesControllerProvider).updateGroupsDebounce();
@@ -248,10 +248,9 @@ class _AppServersActions extends ServersActions {
           .applyProfile(force: true, silence: true),
       held: () async {
         if (await loadAppliedProfileId() != pinned) return null;
-        final held = await coreController.getExternalProvider(
-          provider.name,
-          provider.type,
-        );
+        final held = await _ref
+            .read(coreControllerProvider)
+            .getExternalProvider(provider.name, provider.type);
         return held == null
             ? null
             : (count: held.count, updatedAt: held.updateAt);

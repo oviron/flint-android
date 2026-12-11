@@ -2,13 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:collection/collection.dart';
+import 'package:flint/providers/plugins.dart';
 import 'package:flint/controllers/proxies_controller.dart';
 import 'package:flint/controllers/profile_write_controller.dart';
 import 'package:flint/controllers/config_builder.dart';
 import 'package:flint/controllers/profiles_controller.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
-import 'package:flint/core/controller.dart';
 import 'package:flint/database/database.dart';
 import 'package:flint/ingest/pipeline.dart' as pipeline;
 import 'package:flint/models/models.dart';
@@ -605,12 +605,13 @@ class AppProfileEditRepo extends ProfileEditRepo {
       .buildProfileConfig(profileId, change: change, yaml: yaml);
 
   @override
-  Future<String> validateConfig(Map<dynamic, dynamic> config) async =>
-      coreController.validateConfigWithData(await encodeYamlTask(config));
+  Future<String> validateConfig(Map<dynamic, dynamic> config) async => _ref
+      .read(coreControllerProvider)
+      .validateConfigWithData(await encodeYamlTask(config));
 
   @override
   Future<String> validateFilter(String filter) =>
-      coreController.validateFilter(filter);
+      _ref.read(coreControllerProvider).validateFilter(filter);
 
   @override
   Future<String?> applyOverride(

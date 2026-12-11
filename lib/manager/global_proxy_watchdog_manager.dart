@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flint/core/controller.dart';
+import 'package:flint/providers/plugins.dart';
 import 'package:flint/providers/own_route.dart';
 import 'package:flint/controllers/proxies_controller.dart';
 import 'package:flint/common/common.dart';
@@ -23,6 +25,9 @@ class GlobalProxyWatchdogManager extends ConsumerStatefulWidget {
 class _GlobalProxyWatchdogManagerState
     extends ConsumerState<GlobalProxyWatchdogManager>
     with WidgetsBindingObserver {
+  // Read once: the core is the app's for as long as this lives.
+  late final CoreController _core = ref.read(coreControllerProvider);
+
   static const _checkInterval = Duration(seconds: 30);
   static const _probeTimeout = Duration(seconds: 8);
   static const _switchCooldown = Duration(minutes: 2);
@@ -106,10 +111,7 @@ class _GlobalProxyWatchdogManagerState
       );
       if (group == null || selected == null || selected.isEmpty) return;
       final ok = await answers(
-        () => coreController.getDelay(
-          group.testUrl.takeFirstValid([url]),
-          selected,
-        ),
+        () => _core.getDelay(group.testUrl.takeFirstValid([url]), selected),
         timeout: _probeTimeout,
       );
       // The VPN stopped or GLOBAL was left meanwhile: the probe says nothing.
@@ -142,8 +144,8 @@ class _GlobalProxyWatchdogManagerState
 
   Future<void> _resetProxyPath() async {
     _log('global watchdog resetting stale proxy connections');
-    coreController.resetConnections();
-    coreController.closeAllConnections();
+    _core.resetConnections();
+    _core.closeAllConnections();
   }
 
   Future<void> _trySwitchGlobalProxy(String defaultTestUrl) async {
@@ -202,7 +204,7 @@ class _GlobalProxyWatchdogManagerState
     try {
       final pending = Delay(url: testUrl, name: proxyName, value: 0);
       ref.read(proxiesControllerProvider).setDelay(pending);
-      final delay = await coreController
+      final delay = await _core
           .getDelay(testUrl, proxyName)
           .timeout(_probeTimeout);
       ref.read(proxiesControllerProvider).setDelay(delay);

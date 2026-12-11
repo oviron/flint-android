@@ -1,10 +1,10 @@
 import 'dart:async';
 
+import 'package:flint/providers/plugins.dart';
 import 'package:flint/controllers/backup_controller.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/dev/iskra_gallery.dart';
 import 'package:flint/controller.dart';
-import 'package:flint/core/controller.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/common.dart';
 import 'package:flint/providers/providers.dart';
@@ -80,7 +80,7 @@ class DeveloperView extends ConsumerWidget {
                     confirmLabel: l.crashTest,
                     danger: true,
                   );
-                  if (ok) unawaited(coreController.crash());
+                  if (ok) unawaited(ref.read(coreControllerProvider).crash());
                 },
               ),
             IskraRow(

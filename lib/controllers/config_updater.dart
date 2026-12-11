@@ -210,7 +210,11 @@ class ConfigUpdater {
     if (!isGlobalMode && profile?.revision != snapshot.revision) {
       return snapshot.vpnOptions?.accessControlProps;
     }
-    return accessControlFor(profile, isGlobalMode: isGlobalMode);
+    return accessControlFor(
+      profile,
+      isGlobalMode: isGlobalMode,
+      core: _ref.read(coreControllerProvider),
+    );
   }
 
   Future<bool> _profileSetsFindProcessMode() async {

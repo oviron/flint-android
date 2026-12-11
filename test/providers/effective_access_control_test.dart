@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flint/common/common.dart';
+import 'package:flint/core/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/database.dart';
@@ -103,12 +104,16 @@ rules:
     test('is read for the profile it applies, and a file that cannot be '
         'read refuses it rather than take a set read before', () async {
       await writeProfile('tun:\n  include-package:\n    - org.example.bank\n');
-      final first = await accessControlFor(profile, isGlobalMode: false);
+      final first = await accessControlFor(
+        profile,
+        isGlobalMode: false,
+        core: coreController,
+      );
       expect(first.acceptList, ['org.example.bank']);
 
       await writeProfile('tun: [not, a, map');
       await expectLater(
-        accessControlFor(profile, isGlobalMode: false),
+        accessControlFor(profile, isGlobalMode: false, core: coreController),
         throwsA(isA<StateError>()),
       );
     });
@@ -116,7 +121,11 @@ rules:
     test('global mode tunnels every app without reading the profile', () async {
       await writeProfile('tun: [not, a, map');
 
-      final acl = await accessControlFor(profile, isGlobalMode: true);
+      final acl = await accessControlFor(
+        profile,
+        isGlobalMode: true,
+        core: coreController,
+      );
 
       expect(acl.enable, isFalse);
     });

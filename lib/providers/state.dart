@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flint/providers/plugins.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/core/controller.dart';
 import 'package:flint/enum/enum.dart';
@@ -392,7 +393,9 @@ Future<DnsSource?> dnsSource(Ref ref) async {
   Map<String, dynamic>? profileConfig;
   if (!overrideDns && profile != null) {
     try {
-      profileConfig = await coreController.getConfig(profile.id);
+      profileConfig = await ref
+          .read(coreControllerProvider)
+          .getConfig(profile.id);
     } catch (e) {
       commonPrint.log('dnsSource: yaml read failed: ${errorText(e)}');
     }
@@ -420,7 +423,10 @@ Future<AccessControlProps> effectiveAccessControl(Ref ref) async {
   }
   Map<String, dynamic>? profileConfig;
   if (!isGlobalMode && profile != null) {
-    profileConfig = await readProfileTunPackages(profile.id);
+    profileConfig = await readProfileTunPackages(
+      profile.id,
+      core: ref.read(coreControllerProvider),
+    );
   }
 
   return resolveEffectiveAccessControl(
@@ -436,20 +442,24 @@ Future<AccessControlProps> effectiveAccessControl(Ref ref) async {
 Future<AccessControlProps> accessControlFor(
   Profile? profile, {
   required bool isGlobalMode,
+  required CoreController core,
 }) async => resolveEffectiveAccessControl(
   isGlobalMode: isGlobalMode,
   profileConfig: isGlobalMode || profile == null
       ? null
-      : await readProfileTunPackages(profile.id),
+      : await readProfileTunPackages(profile.id, core: core),
 );
 
 // The profile's tun keys: from the core, as it reads the file it runs, or
 // from the file itself when the core does not answer (restarting, busy).
 // Throws a [StateError] when neither can read it: an error is not retried,
 // so a start waiting on the app set is not held up by retries.
-Future<Map<String, dynamic>?> readProfileTunPackages(int profileId) async {
+Future<Map<String, dynamic>?> readProfileTunPackages(
+  int profileId, {
+  required CoreController core,
+}) async {
   try {
-    return await coreController.getConfig(profileId);
+    return await core.getConfig(profileId);
   } catch (e) {
     commonPrint.log(
       'effectiveAccessControl: core read failed, reading the file: '

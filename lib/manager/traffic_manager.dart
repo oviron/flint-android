@@ -1,3 +1,4 @@
+import 'package:flint/providers/plugins.dart';
 import 'package:flint/common/active_polling.dart';
 import 'package:flint/core/controller.dart';
 import 'package:flint/models/models.dart';
@@ -15,13 +16,15 @@ abstract class TrafficSource {
 }
 
 class _CoreTraffic implements TrafficSource {
-  const _CoreTraffic();
+  final CoreController _core;
+
+  const _CoreTraffic(this._core);
 
   @override
-  Future<Traffic> traffic() => coreController.getTraffic();
+  Future<Traffic> traffic() => _core.getTraffic();
 
   @override
-  Future<Traffic> total() => coreController.getTotalTraffic();
+  Future<Traffic> total() => _core.getTotalTraffic();
 }
 
 /// Reads the traffic Home's graph and totals show: every second while
@@ -29,14 +32,10 @@ class _CoreTraffic implements TrafficSource {
 class TrafficManager extends ConsumerStatefulWidget {
   final Widget child;
 
-  /// The core's counters outside tests.
-  final TrafficSource source;
+  /// The counters read; none is the core's.
+  final TrafficSource? source;
 
-  const TrafficManager({
-    super.key,
-    required this.child,
-    this.source = const _CoreTraffic(),
-  });
+  const TrafficManager({super.key, required this.child, this.source});
 
   @override
   ConsumerState<TrafficManager> createState() => _TrafficManagerState();
@@ -44,6 +43,9 @@ class TrafficManager extends ConsumerStatefulWidget {
 
 class _TrafficManagerState extends ConsumerState<TrafficManager>
     with WidgetsBindingObserver, ActivePollingMixin<TrafficManager> {
+  late final TrafficSource _source =
+      widget.source ?? _CoreTraffic(ref.read(coreControllerProvider));
+
   @override
   void initState() {
     super.initState();
@@ -73,10 +75,10 @@ class _TrafficManagerState extends ConsumerState<TrafficManager>
     // reconnect it would draw the last run's speed over the next one.
     final run = _run;
     bool current() => mounted && _run == run;
-    final traffic = await widget.source.traffic();
+    final traffic = await _source.traffic();
     if (!current()) return;
     ref.read(trafficsProvider.notifier).addTraffic(traffic);
-    final total = await widget.source.total();
+    final total = await _source.total();
     if (!current()) return;
     ref.read(totalTrafficProvider.notifier).value = total;
   }

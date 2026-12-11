@@ -134,7 +134,9 @@ class NetworkRulesCacheController {
     try {
       return resolveEffectiveAccessControl(
         isGlobalMode: isGlobalMode,
-        profileConfig: isGlobalMode ? null : await readProfileTunPackages(id),
+        profileConfig: isGlobalMode
+            ? null
+            : await readProfileTunPackages(id, core: _core),
       );
     } catch (e) {
       commonPrint.log(

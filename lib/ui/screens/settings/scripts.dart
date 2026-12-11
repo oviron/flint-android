@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flint/providers/plugins.dart';
 import 'package:flint/common/common.dart';
-import 'package:flint/core/core.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
@@ -89,7 +89,9 @@ Future<String?> checkScriptForProfiles(
 }) async {
   for (final profileId in scriptUsers(container, script.id)) {
     try {
-      final raw = await (loadConfig ?? coreController.getConfig)(profileId);
+      final raw =
+          await (loadConfig ??
+              container.read(coreControllerProvider).getConfig)(profileId);
       final built =
           await (evaluate ?? container.read(scriptEvaluatorProvider).evaluate)(
             content,
@@ -100,8 +102,9 @@ Future<String?> checkScriptForProfiles(
         before: raw,
         validate:
             validate ??
-            (c) async =>
-                coreController.validateConfigWithData(await encodeYamlTask(c)),
+            (c) async => container
+                .read(coreControllerProvider)
+                .validateConfigWithData(await encodeYamlTask(c)),
       );
       if (problem != null) return problem;
     } catch (e) {

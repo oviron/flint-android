@@ -144,7 +144,10 @@ class ProfileWriteController {
         put: _profiles.putProfile,
         download: (profile) async {
           try {
-            return await profile.update(lane: _profileQueue);
+            return await profile.update(
+              lane: _profileQueue,
+              validate: _core.validateConfig,
+            );
           } catch (e) {
             failure = e;
             rethrow;

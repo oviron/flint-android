@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:collection';
 
+import 'package:flint/providers/plugins.dart';
 import 'package:flint/controllers/proxies_controller.dart';
 import 'package:flint/controllers/config_updater.dart';
 import 'package:flint/controllers/profile_applier.dart';
@@ -34,6 +35,9 @@ class CoreManager extends ConsumerStatefulWidget {
 
 class _CoreContainerState extends ConsumerState<CoreManager>
     with CoreEventListener {
+  // Read once: the core is the app's for as long as this lives.
+  late final CoreController _core = ref.read(coreControllerProvider);
+
   static const _seenIdsCapacity = 10000;
   final LinkedHashSet<String> _seenIds = LinkedHashSet<String>();
   late final ColdApplyQueue _coldQueue;
@@ -88,7 +92,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     ref.listenManual(
       appSettingProvider.select((state) => state.inAppLogsEnabled),
       (prev, next) {
-        next ? coreController.startLog() : coreController.stopLog();
+        next ? _core.startLog() : _core.stopLog();
       },
       fireImmediately: true,
     );
@@ -112,9 +116,9 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     ref.listenManual(coreStatusProvider, (prev, next) {
       if (next == CoreStatus.connected) {
         unawaited(_applyLogSettings());
-        coreController.subscribeConnections();
+        _core.subscribeConnections();
       } else {
-        coreController.unsubscribeConnections();
+        _core.unsubscribeConnections();
         _seenIds.clear();
       }
     }, fireImmediately: true);
@@ -126,9 +130,9 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     await _initLogFilePath();
     final s = ref.read(appSettingProvider);
     final core = ref.read(patchClashConfigProvider).logLevel;
-    coreController.setLogcatLevel(s.logcatLevel.cappedBy(core));
-    coreController.setFileLevel(s.fileLogLevel.cappedBy(core));
-    coreController.setFileEnabled(s.fileLogEnabled);
+    _core.setLogcatLevel(s.logcatLevel.cappedBy(core));
+    _core.setFileLevel(s.fileLogLevel.cappedBy(core));
+    _core.setFileEnabled(s.fileLogEnabled);
   }
 
   Future<void> _bootLogging() async {
@@ -138,15 +142,15 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     // them every event, whatever its own level.
     ref.listenManual(
       _logcatLevelProvider,
-      (prev, next) => coreController.setLogcatLevel(next),
+      (prev, next) => _core.setLogcatLevel(next),
     );
     ref.listenManual(
       _fileLogLevelProvider,
-      (prev, next) => coreController.setFileLevel(next),
+      (prev, next) => _core.setFileLevel(next),
     );
     ref.listenManual(
       appSettingProvider.select((state) => state.fileLogEnabled),
-      (prev, next) => coreController.setFileEnabled(next),
+      (prev, next) => _core.setFileEnabled(next),
     );
   }
 
@@ -176,7 +180,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
   void dispose() {
     coreEventManager.removeListener(this);
     _coldQueue.dispose();
-    unawaited(coreController.unsubscribeConnections());
+    unawaited(_core.unsubscribeConnections());
     super.dispose();
   }
 
@@ -185,7 +189,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     try {
       final dir = await app!.getLogDirectory();
       if (dir == null || dir.isEmpty) return;
-      coreController.setLogFilePath(join(dir, 'debug.log'));
+      _core.setLogFilePath(join(dir, 'debug.log'));
     } catch (e) {
       commonPrint.log(
         'log file path init failed: ${errorText(e)}',
@@ -212,16 +216,12 @@ class _CoreContainerState extends ConsumerState<CoreManager>
   Future<void> _checkListsAfterConnect() async {
     if (!ref.read(patchClashConfigProvider).onDemandLists) return;
     try {
-      final providers = await coreController.getExternalProviders();
-      final empty = await retryEmptyLists(
-        [
-          for (final p in providers)
-            if (p.type == 'Rule')
-              (name: p.name, vehicleType: p.vehicleType, count: p.count),
-        ],
-        (name) =>
-            coreController.updateExternalProvider(name: name, type: 'Rule'),
-      );
+      final providers = await _core.getExternalProviders();
+      final empty = await retryEmptyLists([
+        for (final p in providers)
+          if (p.type == 'Rule')
+            (name: p.name, vehicleType: p.vehicleType, count: p.count),
+      ], (name) => _core.updateExternalProvider(name: name, type: 'Rule'));
       if (empty.isEmpty || !mounted) return;
       uiHost.showNotifier(
         [
@@ -256,7 +256,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     // At once, before the recovery start the service sends next: that start
     // must find the core gone and connect the restarted one, not ask the
     // dead one (and its binding must stay for the new process).
-    coreController.markLost();
+    _core.markLost();
   }
 }
 

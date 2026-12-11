@@ -4,6 +4,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flint/common/common.dart';
+import 'package:flint/providers/plugins.dart';
+import 'package:flint/core/controller.dart';
 import 'package:flint/controllers/config_builder.dart';
 import 'package:flint/controllers/profile_applier.dart';
 import 'package:flint/controllers/profile_write_controller.dart';
@@ -34,6 +36,8 @@ class ProfilesController {
   static const autoUpdateEvery = Duration(minutes: 20);
 
   Timer? _autoUpdates;
+
+  CoreController get _core => _ref.read(coreControllerProvider);
 
   SerialQueue get _profileQueue => _ref.read(profileQueueProvider);
 
@@ -216,7 +220,7 @@ class ProfilesController {
         return await Profile.normal(
           url: url,
           label: _getLabelFromURL(url),
-        ).update(lane: _profileQueue);
+        ).update(lane: _profileQueue, validate: _core.validateConfig);
       },
       title: appLocalizations.addProfile,
     );
@@ -246,7 +250,7 @@ class ProfilesController {
         }
         return await Profile.normal(
           label: _quickStartLabel(text),
-        ).saveFile(bytes, lane: _profileQueue);
+        ).saveFile(bytes, lane: _profileQueue, validate: _core.validateConfig);
       },
       title: appLocalizations.addProfile,
     );
@@ -266,7 +270,7 @@ class ProfilesController {
         return await Profile.normal(
           url: text,
           label: _getLabelFromURL(text),
-        ).update(lane: _profileQueue);
+        ).update(lane: _profileQueue, validate: _core.validateConfig);
       }
       final bytes = await _quickStartBytes(text);
       if (bytes == null) {
@@ -274,7 +278,7 @@ class ProfilesController {
       }
       return await Profile.normal(
         label: _quickStartLabel(text),
-      ).saveFile(bytes, lane: _profileQueue);
+      ).saveFile(bytes, lane: _profileQueue, validate: _core.validateConfig);
     } on ProfileImportError {
       rethrow;
     } on NetworkFailure catch (e) {
@@ -290,7 +294,7 @@ class ProfilesController {
     try {
       return await Profile.normal(
         label: name,
-      ).saveFile(bytes, lane: _profileQueue);
+      ).saveFile(bytes, lane: _profileQueue, validate: _core.validateConfig);
     } catch (e) {
       throw ProfileImportError(errorText(e));
     }
@@ -305,6 +309,7 @@ class ProfilesController {
         return await Profile.normal(label: label).saveFile(
           Uint8List.fromList(utf8.encode('proxies: []\n')),
           lane: _profileQueue,
+          validate: _core.validateConfig,
         );
       },
       title: appLocalizations.addProfile,
@@ -359,9 +364,11 @@ class ProfilesController {
     final profile = await _ui.loadingRun(
       loading: _loading(LoadingTag.profiles),
       () async {
-        return await Profile.normal(
-          label: file.name,
-        ).saveFile(file.bytes, lane: _profileQueue);
+        return await Profile.normal(label: file.name).saveFile(
+          file.bytes,
+          lane: _profileQueue,
+          validate: _core.validateConfig,
+        );
       },
       title: appLocalizations.addProfile,
     );
