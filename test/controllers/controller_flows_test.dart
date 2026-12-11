@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flint/ui/screens/home/tunnel_control.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/own_route.dart';
 import 'package:flint/providers/profile_refusal.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flutter/foundation.dart' show FlutterError;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -66,6 +68,22 @@ void main() {
       expect(h.read(isStartProvider), isTrue);
     });
   });
+
+  test(
+    'the error handlers the launch puts in go when its graph does',
+    () async {
+      final flutter = FlutterError.onError;
+      final platform = PlatformDispatcher.instance.onError;
+      final h = harness();
+      await h.controller.launch();
+      expect(FlutterError.onError, isNot(same(flutter)));
+
+      h.container.dispose();
+
+      expect(FlutterError.onError, same(flutter));
+      expect(PlatformDispatcher.instance.onError, same(platform));
+    },
+  );
 
   group('while the launch runs', () {
     test('a rebuild of a tunnel that was up runs after the launch, '

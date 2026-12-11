@@ -73,31 +73,7 @@ class AppController {
   /// False when the app leaves instead: settings it cannot read, or the
   /// disclaimer declined. Nothing connects or starts then.
   Future<bool> _init() async {
-    // Chained, not replaced: crash reports (Sentry) may have hooked these
-    // already, or hook them later around ours; either way each error is
-    // logged once and reported once.
-    final previousFlutterError = FlutterError.onError;
-    FlutterError.onError = (details) {
-      commonPrint.log(
-        'exception: ${errorText(details.exception)} stack: ${details.stack}',
-        logLevel: LogLevel.warning,
-      );
-      // The default handler only prints the whole text to the system log.
-      if (previousFlutterError != null &&
-          !identical(previousFlutterError, FlutterError.presentError)) {
-        previousFlutterError(details);
-      }
-    };
-    // Left unhandled, the engine writes the whole text to the system log.
-    final previousOnError = PlatformDispatcher.instance.onError;
-    PlatformDispatcher.instance.onError = (error, stack) {
-      commonPrint.log(
-        'exception: ${errorText(error)} stack: $stack',
-        logLevel: LogLevel.warning,
-      );
-      previousOnError?.call(error, stack);
-      return true;
-    };
+    _hookErrors();
     if (!await _settingsReadable()) return false;
     if (!await _disclaimerAccepted()) return false;
     _profiles.scheduleAutoUpdates();
@@ -109,6 +85,47 @@ class AppController {
     // the settings say, so the check goes the way the app's requests go.
     unawaited(_ref.read(appUpdateProvider.notifier).maybeAutoCheck());
     return true;
+  }
+
+  // Chained, not replaced: crash reports (Sentry) may have hooked these
+  // already, or hook them later around ours; either way each error is
+  // logged once and reported once. They go with this graph, unless another
+  // hook went in around them since.
+  void _hookErrors() {
+    final previousFlutterError = FlutterError.onError;
+    void onFlutterError(FlutterErrorDetails details) {
+      commonPrint.log(
+        'exception: ${errorText(details.exception)} stack: ${details.stack}',
+        logLevel: LogLevel.warning,
+      );
+      // The default handler only prints the whole text to the system log.
+      if (previousFlutterError != null &&
+          !identical(previousFlutterError, FlutterError.presentError)) {
+        previousFlutterError(details);
+      }
+    }
+
+    // Left unhandled, the engine writes the whole text to the system log.
+    final previousOnError = PlatformDispatcher.instance.onError;
+    bool onError(Object error, StackTrace stack) {
+      commonPrint.log(
+        'exception: ${errorText(error)} stack: $stack',
+        logLevel: LogLevel.warning,
+      );
+      previousOnError?.call(error, stack);
+      return true;
+    }
+
+    FlutterError.onError = onFlutterError;
+    PlatformDispatcher.instance.onError = onError;
+    _ref.onDispose(() {
+      if (identical(FlutterError.onError, onFlutterError)) {
+        FlutterError.onError = previousFlutterError;
+      }
+      if (identical(PlatformDispatcher.instance.onError, onError)) {
+        PlatformDispatcher.instance.onError = previousOnError;
+      }
+    });
   }
 
   // Settings that cannot be read end the launch whatever the answer: clearing
