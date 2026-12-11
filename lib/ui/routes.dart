@@ -11,6 +11,7 @@ import 'package:flint/ui/screens/editor/routing/rules_page.dart';
 import 'package:flint/ui/screens/editor/profile/editor_more_screen.dart';
 import 'package:flint/ui/screens/editor/profile/groups_screen.dart';
 import 'package:flint/ui/screens/editor/profile/list_form_screen.dart';
+import 'package:flint/ui/screens/editor/profile/node_form_screen.dart';
 import 'package:flint/ui/screens/editor/profile/nodes_screen.dart';
 import 'package:flint/ui/screens/editor/profile/override_screen.dart';
 import 'package:flint/ui/screens/editor/profile/yaml_screen.dart';
@@ -114,6 +115,16 @@ abstract final class IskraRoutes {
   /// The profile's nodes («Узлы»).
   static Future<void> openNodes(BuildContext context, int profileId) =>
       BaseNavigator.push(context, NodesScreen(profileId: profileId));
+
+  /// The form of node [nodeName] of the profile.
+  static Future<void> openNodeForm(
+    BuildContext context,
+    int profileId,
+    String nodeName,
+  ) => BaseNavigator.push(
+    context,
+    NodeFormScreen(profileId: profileId, nodeName: nodeName),
+  );
 
   /// The profile's groups.
   static Future<void> openGroups(BuildContext context, int profileId) =>

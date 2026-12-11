@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flint/common/navigator.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/override_targets.dart';
@@ -10,7 +9,6 @@ import 'package:flint/profile_routing/yaml_guard.dart';
 import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
-import 'package:flint/ui/screens/editor/profile/node_form_screen.dart';
 import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/ui/yaml_refusal.dart';
@@ -153,10 +151,7 @@ void showBlockingUse(BuildContext context, int profileId, BlockingUse use) {
   if (!context.mounted) return;
   switch (use) {
     case ChainUse(:final node):
-      BaseNavigator.push(
-        context,
-        NodeFormScreen(profileId: profileId, nodeName: node),
-      );
+      IskraRoutes.openNodeForm(context, profileId, node);
     case RuleUse(:final number):
       IskraRoutes.openRulesEditor(context, profileId, rule: number);
     case ScenarioUse(:final scenario):

@@ -1,6 +1,7 @@
 import 'package:flint/common/error_text.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/profile_routing/profile_edit.dart';
@@ -166,4 +167,32 @@ Map<String, String> appLabels(WidgetRef ref, {bool listen = true}) {
     for (final p in installed.value?.apps ?? const <Package>[])
       p.packageName: p.label,
   };
+}
+
+// The app's own icon once the phone hands it over; its first letter on a
+// plate until then, or when there is none.
+class AppIcon extends StatelessWidget {
+  final Package package;
+
+  const AppIcon({super.key, required this.package});
+
+  @override
+  Widget build(BuildContext context) {
+    final letter = package.label.isEmpty
+        ? '?'
+        : package.label.characters.first.toUpperCase();
+    final plate = IskraIconPlate(glyph: letter);
+    final icons = app;
+    if (icons == null) return plate;
+    return FutureBuilder<ImageProvider?>(
+      future: icons.getPackageIcon(package.packageName),
+      builder: (_, snap) => switch (snap.data) {
+        final image? => SizedBox.square(
+          dimension: 40,
+          child: Image(image: image, gaplessPlayback: true),
+        ),
+        null => plate,
+      },
+    );
+  }
 }
