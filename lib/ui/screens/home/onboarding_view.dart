@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'add_sheet.dart';
-import 'home_view.dart';
+import 'home_notices.dart';
 import 'onboarding_controller.dart';
 
 /// Home without a profile: add one, then watch the first connection get
