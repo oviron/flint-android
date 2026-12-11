@@ -316,7 +316,15 @@ class RunController {
     _listenersUp = true;
     // The first start asks for the VPN in Android's own dialog.
     if (starter != null && id != null) {
-      await overFlint(() => starter.start(id));
+      try {
+        await overFlint(() => starter.start(id));
+      } catch (_) {
+        // The listeners are open and the service did not take the start:
+        // the same end as any start that did not run. A rebuild ends its
+        // own.
+        if (!_rebuilding) await _finalStop(request, since: since);
+        rethrow;
+      }
     }
     runState.publish();
     return true;

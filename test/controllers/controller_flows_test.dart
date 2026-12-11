@@ -376,6 +376,27 @@ void main() {
       expect(h.read(isStartProvider), isFalse);
     });
 
+    test('a start whose service start throws after the listeners opened '
+        'ends as a final stop too', () async {
+      final h = harness();
+      await h.controller.launch();
+      calls.clear();
+      h.service.startThrows = StateError('binder gone');
+
+      await expectLater(
+        h.run.updateStatus(true).timeout(const Duration(seconds: 5)),
+        throwsA(isA<StateError>()),
+      );
+
+      final opened = calls.indexOf('core.startListener');
+      final closed = calls.indexOf('core.stopListener');
+      expect(closed, greaterThan(opened));
+      expect(closed, lessThan(calls.lastIndexOf('service.stop')));
+      expect(calls.where((c) => c == 'core.stopListener'), hasLength(1));
+      expect(h.service.stops, [false]);
+      expect(h.read(isStartProvider), isFalse);
+    });
+
     test('a crash of the core while the final stop waits for Android is '
         'not a tunnel lost to bring back', () async {
       final h = await runningAutoRun();
