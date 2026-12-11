@@ -147,7 +147,12 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> with FormSave {
         final now = current.servers.whereType<NodeSource>().where(
           (s) => s.name == original,
         );
-        if (original == null || now.isEmpty) {
+        // Gone since the form opened (a subscription update renamed or
+        // dropped it): saved as new, it would bring the old server back.
+        if (original != null && now.isEmpty) {
+          throw EditRefused(l10n.edBNodeChangedMeanwhile);
+        }
+        if (original == null) {
           return current.copyWith(
             servers: [
               ...current.servers,
