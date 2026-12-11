@@ -71,6 +71,32 @@ void main() {
       expect(done.refusal, isNull);
     });
 
+    test('a tunnel the core runs from an accepted config, started before the '
+        'app opened, is never stopped by a refusal', () {
+      // Started from the tile: the accepted snapshot names profile 1.
+      final opened = ProfileSwitchGuard()..knowAccepted(1);
+      expect(
+        opened.finish(attempted: 2, current: 2, failure: 'x', profileIds: ids),
+        isA<ApplyRollback>(),
+      );
+      final same = ProfileSwitchGuard()..knowAccepted(2);
+      expect(
+        same.finish(attempted: 2, current: 2, failure: 'x', profileIds: ids),
+        isA<ApplyKept>(),
+      );
+      // A snapshot that names no profile is still a config the core runs.
+      final nameless = ProfileSwitchGuard()..knowAccepted(null);
+      expect(
+        nameless.finish(
+          attempted: 2,
+          current: 2,
+          failure: 'x',
+          profileIds: ids,
+        ),
+        isA<ApplyKept>(),
+      );
+    });
+
     test('only a run in which nothing was accepted stops', () {
       final fresh = ProfileSwitchGuard();
       expect(

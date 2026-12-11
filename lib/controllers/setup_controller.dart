@@ -580,6 +580,13 @@ extension SetupControllerExt on AppController {
     }
     var noServers = false;
     var onApplied = onConfigApplied;
+    // A config accepted before this engine (the tile's start, a switch
+    // without the app) runs in the core: a refusal must not stop it. The
+    // Android side owns the snapshot that names it.
+    final accepted = await readAcceptedSnapshot(await appPath.homeDirPath);
+    if (accepted != null) {
+      _ref.read(profileSwitchGuardProvider).knowAccepted(accepted.profileId);
+    }
     // One turn of the lane for every try: a retry with the old scripts and
     // the fallback come before anything else queued meanwhile.
     final (:outcome, :fellBack) = await globalState.profileQueue.run(
