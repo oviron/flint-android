@@ -1,6 +1,6 @@
 import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 
 // Presets adapted from chen08209/FlClash (GPL-3.0, the same licence as this
 // project): REJECT for REJECT-DROP, no desktop PROCESS-NAME-REGEX, LAN as

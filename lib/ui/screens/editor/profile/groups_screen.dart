@@ -3,18 +3,18 @@ import 'package:flint/common/navigator.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/common.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flint/ui/screens/editor/profile/common.dart';
+import 'package:flint/ui/screens/editor/profile/profile_edits.dart';
 import 'package:flint/ui/screens/editor/profile/group_form_screen.dart';
-import 'package:flint/ui/screens/editor/profile/profile_edit_repo.dart';
+import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/ui/screens/editor/profile/yaml_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flint/ui/screens/editor/common/common.dart';
+import 'package:flint/ui/screens/editor/common/edit_feedback.dart';
 
-/// «Авто», «Резерв», «Вручную», or the raw mihomo type of a group the form
-/// does not model.
+/// «Auto», «Fallback», «Manual», or the raw mihomo type of a group the
+/// form does not model.
 String groupModeLabel(AppLocalizations l10n, ServerGroup g) => switch (g) {
   SmartGroup(:final behavior) => switch (behavior) {
     GroupBehavior.autoFastest => l10n.edBModeAuto,
@@ -24,8 +24,8 @@ String groupModeLabel(AppLocalizations l10n, ServerGroup g) => switch (g) {
   RawGroup(:final spec) => spec.type,
 };
 
-/// «3 узла · 1 группа», «из подписки blanc». [groups] are the profile's
-/// groups; [running] is what the core has in this one, the nodes of its
+/// «3 nodes · 1 group», «from subscription blanc». [groups] are the
+/// profile's groups; [running] is what the core has in this one, the nodes of its
 /// subscriptions too, when the profile is in use.
 String groupSourceLabel(
   AppLocalizations l10n,
@@ -47,7 +47,7 @@ String groupSourceLabel(
   ].join(' · ');
 }
 
-/// «Группы»: the profile's groups in file order, each with how it picks a
+/// «Groups»: the profile's groups in file order, each with how it picks a
 /// node and where the nodes come from. «+» opens an empty form.
 class GroupsScreen extends ConsumerStatefulWidget {
   final int profileId;

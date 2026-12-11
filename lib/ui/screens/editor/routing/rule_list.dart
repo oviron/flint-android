@@ -1,17 +1,17 @@
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
-import 'package:flint/services/routing_edits.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_edits.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/routing/app_route_sheet.dart';
-import 'package:flint/ui/screens/editor/routing/common.dart';
+import 'package:flint/ui/screens/editor/routing/routing_pieces.dart';
 import 'package:flint/ui/screens/editor/common/labels.dart';
 import 'package:flint/ui/screens/editor/routing/pick_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 
 // The rules of the profile's chain ([scenario] null) or of a scenario, top to
 // bottom. Dragging reorders, a swipe deletes, the pill or a tap opens the
-// rule's sheet; each applies at once with «Отменить».
+// rule's sheet; each applies at once with «Undo».
 class RuleList extends StatefulWidget {
   final int profileId;
   final String? scenario;
@@ -41,9 +41,10 @@ class RuleList extends StatefulWidget {
 }
 
 class _RuleListState extends State<RuleList> {
-  // Goes into the rows' keys: after a swipe the next row may hold an equal
-  // rule in the same place, and it must not pass for the swiped one.
-  int _swiped = 0;
+  // How often each row was swiped away. A swipe the change does not take
+  // out (a refused or no-op change) leaves its row in the list, and a
+  // dismissed row cannot stay: it is built anew under the next count.
+  final _swipes = <(int, ScenarioRule), int>{};
 
   final _scroll = ScrollController();
   final _focusKey = GlobalKey();
@@ -79,6 +80,12 @@ class _RuleListState extends State<RuleList> {
     }
   }
 
+  // A row is the line of the file its rule came from, so after a swipe an
+  // equal rule moving up into its place is not taken for the swiped one. A
+  // rule not in the file yet goes by its place.
+  static (int, ScenarioRule) _rowId(ScenarioRule rule, int index) =>
+      (rule.origin?.line ?? -1 - index, rule);
+
   void _move(int from, int to) {
     final drag = widget.model.ruleDrag(widget.scenario, from, to);
     if (drag == null) return;
@@ -94,20 +101,20 @@ class _RuleListState extends State<RuleList> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final locale = localeCode(context);
     final m = widget.model;
     final rules = m.rulesIn(widget.scenario);
     final q = widget.query.trim().toLowerCase();
     final shown = [
       for (var i = 0; i < rules.length; i++)
         if (q.isEmpty ||
-            _plainTitle(l10n, rules[i], m, locale).toLowerCase().contains(q))
+            _plainTitle(l10n, rules[i], m).toLowerCase().contains(q))
           i,
     ];
     Widget row(BuildContext _, int n) {
       final i = shown[n];
+      final id = _rowId(rules[i], i);
       return _RuleRow(
-        key: ValueKey<(int, int, ScenarioRule)>((_swiped, i, rules[i])),
+        key: ValueKey((id, _swipes[id] ?? 0)),
         profileId: widget.profileId,
         index: i,
         model: m,
@@ -116,7 +123,8 @@ class _RuleListState extends State<RuleList> {
         last: n == shown.length - 1,
         draggable: q.isEmpty,
         focusKey: i == widget.focus ? _focusKey : null,
-        onSwiped: () => setState(() => _swiped++),
+        onSwiped: () =>
+            setState(() => _swipes.update(id, (n) => n + 1, ifAbsent: () => 1)),
       );
     }
 
@@ -166,8 +174,7 @@ String _plainTitle(
   AppLocalizations l10n,
   ScenarioRule rule,
   RoutingModel model,
-  String locale,
-) => ruleTitle(l10n, rule, model, locale).replaceAll(wrapMark, '');
+) => ruleTitle(l10n, rule, model).replaceAll(wrapMark, '');
 
 class _RuleRow extends StatelessWidget {
   final int profileId;
@@ -224,7 +231,7 @@ class _RuleRow extends StatelessWidget {
       // which the file keeps first.
       undo: (m) => m.withRuleMoved(scenario, routed, spot, ref.rule),
       message: l10n.edARuleRouted(
-        _plainTitle(l10n, rule, model, localeCode(context)),
+        _plainTitle(l10n, rule, model),
         routeLabel(l10n, dest),
       ),
     );
@@ -258,7 +265,7 @@ class _RuleRow extends StatelessWidget {
       _ => null,
     };
     final row = IskraRow(
-      title: ruleTitle(l10n, rule, model, localeCode(context)),
+      title: ruleTitle(l10n, rule, model),
       subtitle: [
         ruleSubtitle(l10n, rule),
         if (scenario == null &&
@@ -391,7 +398,7 @@ Destination? _ruleRoute(ScenarioRule r) => ruleDestination(readableRule(r));
 
 const _mostGroups = 6;
 
-// The profile's groups a rule may be sent to. The exit group is «Через VPN»
+// The profile's groups a rule may be sent to. The exit group is «Via VPN»
 // already, and a hidden group is not for picking.
 List<String> _ruleGroups(RoutingModel m) => [
   for (final g in m.groups)
@@ -432,7 +439,7 @@ Future<_RuleSheetResult?> _showRuleSheet(
   );
   return showIskraSheet<_RuleSheetResult>(
     context: context,
-    title: _plainTitle(l10n, rule, model, localeCode(context)),
+    title: _plainTitle(l10n, rule, model),
     crumb: ruleSubtitle(l10n, rule),
     builder: (sheetContext) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

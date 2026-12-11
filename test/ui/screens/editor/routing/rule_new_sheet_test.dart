@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flint/enum/enum.dart';
-import 'package:flint/services/routing_edits.dart';
-import 'package:flint/services/routing_model.dart';
-import 'package:flint/services/routing_rule_presets.dart';
+import 'package:flint/profile_routing/routing_edits.dart';
+import 'package:flint/profile_routing/routing_model.dart';
+import 'package:flint/profile_routing/routing_rule_presets.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/routing/rule_new_sheet.dart';
 import 'package:flint/ui/screens/editor/routing/rules_page.dart';
@@ -106,7 +106,7 @@ void main() {
 
   testWidgets('a rule can go to a group of the profile', (tester) async {
     final yaml = _groupsYaml(['Auto', 'Media']);
-    final io = FakeEditorIo(RoutingModel.fromYaml(yaml))..yaml = yaml;
+    final io = FakeEditorIo.file(yaml);
     await pumpEditor(tester, const RulesPage(profileId: profileId), io: io);
     await tester.tap(find.text('Новое правило'));
     await tester.pumpAndSettle();
@@ -164,7 +164,7 @@ void main() {
 
   testWidgets('many groups are picked from a list', (tester) async {
     final yaml = _groupsYaml([for (var i = 1; i <= 8; i++) 'Group $i']);
-    final io = FakeEditorIo(RoutingModel.fromYaml(yaml))..yaml = yaml;
+    final io = FakeEditorIo.file(yaml);
     await pumpEditor(tester, const RulesPage(profileId: profileId), io: io);
     await tester.tap(find.text('Новое правило'));
     await tester.pumpAndSettle();
@@ -207,7 +207,7 @@ void main() {
     );
     await _tap(tester, find.text('Сохранить'));
     await tester.pumpAndSettle();
-    expect(io.writes, isEmpty);
+    expect(io.models, isEmpty);
   });
 
   testWidgets('«Точнее» adds a port and a network', (tester) async {
@@ -243,7 +243,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       io.model.globalRules.last,
-      const ListRule(listId: 'blocked', dest: toBlock),
+      const ListRule(listId: 'blocked-domains', dest: toBlock),
     );
   });
 
@@ -321,7 +321,7 @@ void main() {
     await _tap(tester, find.text('Не сохранять'));
     await tester.pumpAndSettle();
     expect(find.text('ГОТОВЫЕ'), findsNothing);
-    expect(io.writes, isEmpty);
+    expect(io.models, isEmpty);
   });
 
   testWidgets('an incomplete draft is never reported as saved', (tester) async {
@@ -341,7 +341,7 @@ void main() {
     await _tap(tester, find.text('Не сохранять'));
     await tester.pumpAndSettle();
     expect(find.text('Правило добавлено'), findsNothing);
-    expect(io.writes, isEmpty);
+    expect(io.models, isEmpty);
   });
 
   testWidgets('a swipe down with a draft asks, without one closes', (
@@ -369,7 +369,7 @@ void main() {
     await tester.pumpAndSettle();
     await swipe();
     expect(find.text('КУДА'), findsNothing);
-    expect(io.writes, isEmpty);
+    expect(io.models, isEmpty);
   });
 
   testWidgets('a preset over a draft asks about the draft first', (
@@ -383,15 +383,25 @@ void main() {
     expect(find.text('Сохранить изменения?'), findsOneWidget);
     await _tap(tester, find.text('Сохранить').last);
     await tester.pumpAndSettle();
-    expect(io.model.globalRules, [
-      ...sampleModel.globalRules,
-      const MatchRule(
-        action: RuleAction.DOMAIN_SUFFIX,
-        value: 'example.org',
-        dest: toVpn,
-      ),
-      ...RulePreset.lanDirect.rules,
-    ]);
+    const draft = MatchRule(
+      action: RuleAction.DOMAIN_SUFFIX,
+      value: 'example.org',
+      dest: toVpn,
+    );
+    // Both are kept, each where the file places it.
+    final rules = io.model.globalRules;
+    expect(
+      rules,
+      unorderedEquals([
+        ...sampleModel.globalRules,
+        draft,
+        ...RulePreset.lanDirect.rules,
+      ]),
+    );
+    expect(
+      rules.indexOf(draft),
+      greaterThan(rules.indexOf(sampleModel.globalRules.last)),
+    );
   });
 
   testWidgets('a pasted link becomes a rule for its host', (tester) async {
@@ -446,7 +456,7 @@ void main() {
     );
     await _tap(tester, find.text('Сохранить'));
     await tester.pumpAndSettle();
-    expect(io.writes, isEmpty);
+    expect(io.models, isEmpty);
 
     await tester.enterText(_field, '443');
     await tester.pumpAndSettle();

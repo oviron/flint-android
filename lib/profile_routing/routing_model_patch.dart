@@ -1,8 +1,93 @@
 part of 'routing_model.dart';
 
-// Writing what an edit changed of the routing into the profile, and nothing
-// else: the lines it adds, takes out or moves, and the tunnel apps it adds
-// or takes out.
+// Writing what an edit changed into the profile, and nothing else: the
+// servers, groups and lists it changed ([patchProfile]), then the lines of
+// the rules it adds, takes out or moves, and the tunnel apps it adds or
+// takes out ([patchRouting]).
+
+/// [yaml] with [change] made to its routing model, written as a patch of
+/// only what the change touched: the servers, groups and lists that changed
+/// ([patchProfile]), then the rules, scenarios and tunnel apps
+/// ([patchRouting]). Everything else stays byte for byte. Every edit of a
+/// profile is written this way. Null when [change] gives null.
+///
+/// [renamed] names the nodes or groups the change renamed and
+/// [renamedLists] the lists, so the rule lines that name them follow; a
+/// renamed list keeps its provider settings (headers, path, interval) under
+/// the new key.
+String? patchModel(
+  String yaml,
+  RoutingModel? Function(RoutingModel model) change, {
+  Map<String, String> renamed = const {},
+  Map<String, String> renamedLists = const {},
+}) {
+  final model = RoutingModel.fromYaml(yaml);
+  final next = change(model);
+  if (next == null) return null;
+  var base = yaml;
+  if (renamedLists.isNotEmpty) {
+    final doc = ProfileRulesDocument(yaml);
+    base = doc.withRuleProviders({
+      for (final e in doc.ruleProviders.entries)
+        renamedLists[e.key] ?? e.key: e.value,
+    });
+  }
+  final named = patchProfile(
+    yaml,
+    before: model.sectionsToYaml(yaml),
+    after: next.sectionsToYaml(base),
+    renamed: renamed,
+    renamedLists: renamedLists,
+  );
+  if (renamed.isEmpty && renamedLists.isEmpty) {
+    return patchRouting(named, was: model, now: next);
+  }
+  // The rule lines follow a rename by themselves. What else the change did
+  // to the routing is written on top, from the model the renamed file reads
+  // as; the lines the change kept as written are renamed in it too, so they
+  // are not taken for changes.
+  String rename(String line) => renamedRuleLine(line, renamed, renamedLists);
+  return patchRouting(
+    named,
+    was: RoutingModel.fromYaml(named),
+    now: _withLinesRenamed(next, rename),
+  );
+}
+
+// [m] with the rule lines it keeps as written passed through [rename].
+RoutingModel _withLinesRenamed(
+  RoutingModel m,
+  String Function(String line) rename,
+) {
+  RoutingRule line(RoutingRule r) => RoutingRule.parse(rename(r.serialize()));
+  ScenarioRule rule(ScenarioRule r) => r is RawScenarioRule
+      ? RawScenarioRule(line(r.raw), priority: r.priority, origin: r.origin)
+      : r;
+  return RoutingModel(
+    exitGroup: m.exitGroup,
+    lists: m.lists,
+    scenarios: [
+      for (final s in m.scenarios)
+        Scenario(
+          name: s.name,
+          rules: [for (final r in s.rules) rule(r)],
+          defaultDest: s.defaultDest,
+        ),
+    ],
+    apps: m.apps,
+    globalRules: [for (final r in m.globalRules) rule(r)],
+    defaultRoute: m.defaultRoute,
+    terminalRaw: switch (m.terminalRaw) {
+      final t? => line(t),
+      null => null,
+    },
+    afterMatch: [for (final r in m.afterMatch) PassthroughRule(rename(r.raw))],
+    servers: m.servers,
+    groups: m.groups,
+    tunnelMode: m.tunnelMode,
+    degenerateBoth: m.degenerateBoth,
+  );
+}
 
 /// [file], which reads as [was] but for its servers, groups and lists, with
 /// what [now] changes of its rules, scenarios and tunnel apps: the routing
@@ -172,10 +257,10 @@ String _patchRules(String yaml, RoutingModel was, RoutingModel now) {
         sameMatch ? kept((b) => b == _match) : null,
         first((b) => b == _match),
       ),
-      (#after, final int i) when now.afterMatch[i] == was.afterMatch[i] => (
-        kept((b) => b == (#after, i)),
-        null,
-      ),
+      (#after, final int i)
+          when i < was.afterMatch.length &&
+              now.afterMatch[i] == was.afterMatch[i] =>
+        (kept((b) => b == (#after, i)), null),
       _ => (null, null),
     };
     after.add((

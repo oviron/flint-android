@@ -7,7 +7,7 @@ import 'package:flint/common/yaml.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/exit_group.dart';
 import 'package:flint/profile_routing/group_spec.dart';
-import 'package:flint/profile_routing/profile_edit.dart';
+import 'package:flint/profile_routing/profile_patch.dart';
 import 'package:flint/profile_routing/provider_spec.dart';
 import 'package:flint/profile_routing/rule_input.dart';
 import 'package:flint/profile_routing/rule_codec.dart';

@@ -1,8 +1,8 @@
 import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
-import 'package:flint/services/routing_model.dart';
-import 'package:flint/services/routing_rule_presets.dart';
+import 'package:flint/profile_routing/routing_model.dart';
+import 'package:flint/profile_routing/routing_rule_presets.dart';
 
 // The edits the profile editor makes, each a pure step from one model to the
 // next. Quick actions undo by applying another edit to the model as it is
@@ -277,7 +277,7 @@ extension RoutingEdits on RoutingModel {
 
   // «Everything else» as another model of the profile has it: a destination,
   // a MATCH that names a group, or none at all; for undoing [withFallback].
-  // «Через VPN» comes back as the very group it went to: taking the MATCH
+  // «Via VPN» comes back as the very group it went to: taking the MATCH
   // away may have moved the exit (`exitGroupOf`), and the other rules keep
   // the groups they name now.
   RoutingModel withFallbackOf(RoutingModel other) {

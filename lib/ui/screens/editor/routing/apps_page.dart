@@ -1,21 +1,20 @@
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
-import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/profile_editor.dart';
-import 'package:flint/services/routing_edits.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_edits.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/routing/app_route_sheet.dart';
-import 'package:flint/ui/screens/editor/routing/common.dart';
+import 'package:flint/ui/screens/editor/routing/routing_pieces.dart';
 import 'package:flint/ui/screens/editor/common/labels.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flint/common/leave_app.dart';
-import 'package:flint/ui/screens/editor/common/common.dart';
+import 'package:flint/ui/screens/editor/common/edit_feedback.dart';
 
 enum _AppsMenu { system, reset }
 
-// Which apps enter the tunnel (Все / Выбранные / Кроме) and where each app
+// Which apps enter the tunnel (All / Selected / All except) and where each app
 // goes. A route applies at once and can be undone from the toast.
 class AppsRoutingPage extends ConsumerStatefulWidget {
   final int profileId;
@@ -93,14 +92,19 @@ class _AppsRoutingPageState extends ConsumerState<AppsRoutingPage>
     if (picked == null || !mounted) return;
     final dest = picked.dest;
     if (dest == shownAppRoute(m, own?.dest)) return;
+    RoutingModel routed(RoutingModel m) => dest == null
+        ? m.withoutAppRoute(p.packageName)
+        : m.withAppRoute(p.packageName, dest);
+    final left = routed(m).appAssignment(p.packageName);
     await applyWithUndo(
       context,
       widget.profileId,
-      change: (m) => dest == null
-          ? m.withoutAppRoute(p.packageName)
-          : m.withAppRoute(p.packageName, dest),
-      undo: (m) =>
-          m.withoutAppRoute(p.packageName).withAppRoutesRestored([?own]),
+      change: routed,
+      // Only while the app goes where this left it: a route changed since
+      // (in the YAML, say) is not undone over.
+      undo: (m) => m.appAssignment(p.packageName) == left
+          ? m.withoutAppRoute(p.packageName).withAppRoutesRestored([?own])
+          : null,
       message: l10n.edAAppRouted(p.label, appRouteLabel(l10n, m, dest)),
     );
   }
@@ -333,34 +337,6 @@ class _AppsRoutingPageState extends ConsumerState<AppsRoutingPage>
           ),
         ),
       ),
-    );
-  }
-}
-
-// The app's own icon once the phone hands it over; its first letter on a
-// plate until then, or when there is none.
-class AppIcon extends StatelessWidget {
-  final Package package;
-
-  const AppIcon({super.key, required this.package});
-
-  @override
-  Widget build(BuildContext context) {
-    final letter = package.label.isEmpty
-        ? '?'
-        : package.label.characters.first.toUpperCase();
-    final plate = IskraIconPlate(glyph: letter);
-    final icons = app;
-    if (icons == null) return plate;
-    return FutureBuilder<ImageProvider?>(
-      future: icons.getPackageIcon(package.packageName),
-      builder: (_, snap) => switch (snap.data) {
-        final image? => SizedBox.square(
-          dimension: 40,
-          child: Image(image: image, gaplessPlayback: true),
-        ),
-        null => plate,
-      },
     );
   }
 }

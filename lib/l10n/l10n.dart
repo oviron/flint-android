@@ -3413,16 +3413,6 @@ class AppLocalizations {
     );
   }
 
-  /// `The core did not apply the profile with this rule; the profile is back as it was. Open connections may have dropped.`
-  String get diagApplyFailed {
-    return Intl.message(
-      'The core did not apply the profile with this rule; the profile is back as it was. Open connections may have dropped.',
-      name: 'diagApplyFailed',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Could not undo: {error}`
   String diagUndoFailed(Object error) {
     return Intl.message(
@@ -6456,6 +6446,76 @@ class AppLocalizations {
       desc: '',
       args: [],
     );
+  }
+
+  /// `Russia`
+  String get edACountryRU {
+    return Intl.message('Russia', name: 'edACountryRU', desc: '', args: []);
+  }
+
+  /// `United States`
+  String get edACountryUS {
+    return Intl.message(
+      'United States',
+      name: 'edACountryUS',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Germany`
+  String get edACountryDE {
+    return Intl.message('Germany', name: 'edACountryDE', desc: '', args: []);
+  }
+
+  /// `Netherlands`
+  String get edACountryNL {
+    return Intl.message(
+      'Netherlands',
+      name: 'edACountryNL',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `United Kingdom`
+  String get edACountryGB {
+    return Intl.message(
+      'United Kingdom',
+      name: 'edACountryGB',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `France`
+  String get edACountryFR {
+    return Intl.message('France', name: 'edACountryFR', desc: '', args: []);
+  }
+
+  /// `Finland`
+  String get edACountryFI {
+    return Intl.message('Finland', name: 'edACountryFI', desc: '', args: []);
+  }
+
+  /// `Sweden`
+  String get edACountrySE {
+    return Intl.message('Sweden', name: 'edACountrySE', desc: '', args: []);
+  }
+
+  /// `Türkiye`
+  String get edACountryTR {
+    return Intl.message('Türkiye', name: 'edACountryTR', desc: '', args: []);
+  }
+
+  /// `Japan`
+  String get edACountryJP {
+    return Intl.message('Japan', name: 'edACountryJP', desc: '', args: []);
+  }
+
+  /// `Singapore`
+  String get edACountrySG {
+    return Intl.message('Singapore', name: 'edACountrySG', desc: '', args: []);
   }
 
   /// `1 to 65535`

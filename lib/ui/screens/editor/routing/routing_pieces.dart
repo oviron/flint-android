@@ -1,13 +1,15 @@
 import 'package:flint/common/error_text.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/profile_editor.dart';
-import 'package:flint/services/routing_model.dart';
-import 'package:flint/services/routing_undo.dart';
+import 'package:flint/profile_routing/routing_model.dart';
+import 'package:flint/profile_routing/profile_edit.dart';
+import 'package:flint/profile_routing/routing_undo.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flint/ui/screens/editor/common/common.dart';
+import 'package:flint/ui/screens/editor/common/edit_feedback.dart';
 
 // Pieces the routing pages share.
 
@@ -28,7 +30,7 @@ Widget routingBody(
 
 // Where the result of a quick action on a profile shows: the app's navigator.
 // The row that started it may be gone by the time the core answers, and the
-// page by the time someone taps «Отменить».
+// page by the time someone taps Undo.
 class UndoHost {
   final BuildContext _context;
   final ProviderContainer _container;
@@ -44,15 +46,16 @@ class UndoHost {
   }
 
   // Tells what was done and offers to take it back with [undo].
-  void offer(String message, Future<String?> Function(ProfileRouting) undo) {
+  void offer(
+    String message,
+    Future<ProfileEdit> Function(ProfileRouting) undo,
+  ) {
     if (!_context.mounted) return;
-    showUndoSnackBar(
+    offerUndo(
       _context,
+      _profileId,
       message: message,
-      onUndo: () async {
-        final error = await undo(routing);
-        if (error != null) showError(error);
-      },
+      undo: () => undo(routing),
     );
   }
 }
@@ -63,8 +66,8 @@ UndoHost undoHost(BuildContext context, int profileId) => UndoHost._(
   profileId,
 );
 
-// Applies a quick action to a profile and offers to undo it. «Отменить» puts
-// the file back as it was; if it changed since, [undo] is applied to it.
+// Applies a quick action to a profile and offers to undo it. Undo puts the
+// file back as it was; if it changed since, [undo] is applied to it.
 Future<void> applyWithUndo(
   BuildContext context,
   int profileId, {
@@ -73,9 +76,9 @@ Future<void> applyWithUndo(
   required String message,
 }) async {
   final host = undoHost(context, profileId);
-  final (:error, :written) = await host.routing.edit(change);
-  if (error != null) return host.showError(error);
-  host.offer(message, (routing) => routing.undo(undo, written));
+  final done = await host.routing.edit(change);
+  if (done.error case final error?) return host.showError(error);
+  host.offer(message, (routing) => routing.undo(undo, done));
 }
 
 // A row of a long lazy list drawn as part of one card: the first and last
@@ -164,4 +167,32 @@ Map<String, String> appLabels(WidgetRef ref, {bool listen = true}) {
     for (final p in installed.value?.apps ?? const <Package>[])
       p.packageName: p.label,
   };
+}
+
+// The app's own icon once the phone hands it over; its first letter on a
+// plate until then, or when there is none.
+class AppIcon extends StatelessWidget {
+  final Package package;
+
+  const AppIcon({super.key, required this.package});
+
+  @override
+  Widget build(BuildContext context) {
+    final letter = package.label.isEmpty
+        ? '?'
+        : package.label.characters.first.toUpperCase();
+    final plate = IskraIconPlate(glyph: letter);
+    final icons = app;
+    if (icons == null) return plate;
+    return FutureBuilder<ImageProvider?>(
+      future: icons.getPackageIcon(package.packageName),
+      builder: (_, snap) => switch (snap.data) {
+        final image? => SizedBox.square(
+          dimension: 40,
+          child: Image(image: image, gaplessPlayback: true),
+        ),
+        null => plate,
+      },
+    );
+  }
 }

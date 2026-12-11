@@ -5,29 +5,30 @@ import 'package:flint/l10n/l10n.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flint/services/routing_edits.dart';
-import 'package:flint/services/routing_model.dart';
-import 'package:flint/services/rule_place.dart';
+import 'package:flint/profile_routing/routing_edits.dart';
+import 'package:flint/profile_routing/routing_model.dart';
+import 'package:flint/profile_routing/rule_place.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
-import 'package:flint/ui/screens/editor/routing/common.dart';
+import 'package:flint/ui/screens/editor/routing/routing_pieces.dart';
 import 'package:flint/ui/screens/editor/common/labels.dart';
 import 'package:flint/ui/screens/editor/routing/rule_list.dart';
 import 'package:flint/ui/screens/editor/routing/rule_new_sheet.dart';
 import 'package:flint/ui/screens/editor/routing/scenario_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flint/ui/screens/editor/common/common.dart';
+import 'package:flint/ui/screens/editor/common/edit_feedback.dart';
+import 'package:flint/ui/screens/editor/common/text_sheet.dart';
 
 enum RulesSegment { rules, scenarios, lists }
 
 // The profile's rules, its scenarios and its lists, as three segments of one
-// screen. «Всё остальное» stays pinned under the rules.
+// screen. «Everything else» stays pinned under the rules.
 class RulesPage extends ConsumerStatefulWidget {
   final int profileId;
   final RulesSegment initial;
 
-  // What to bring into view and point out: a rule or «Всё остальное», or a
+  // What to bring into view and point out: a rule or «Everything else», or a
   // scenario.
   final RulePlace? focus;
   final String? focusScenario;
@@ -315,7 +316,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
   }
 }
 
-// «19 правил · используют Chrome, Edge».
+// «19 rules · used by Chrome, Edge».
 String _scenarioLine(
   AppLocalizations l10n,
   RoutingModel m,
@@ -333,7 +334,7 @@ String _scenarioLine(
   ].join(' · ');
 }
 
-// «Домены · 72946 правил» and «Своя ссылка · используется в browser-route».
+// «Domains · 72946 rules» and «Own link · used in browser-route».
 String listLines(
   AppLocalizations l10n,
   RoutingModel m,

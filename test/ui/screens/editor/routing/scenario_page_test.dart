@@ -1,5 +1,5 @@
-import 'package:flint/services/routing_edits.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_edits.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/screens/editor/routing/apps_page.dart';
 import 'package:flint/ui/screens/editor/routing/scenario_page.dart';
 import 'package:material_ui/material_ui.dart';

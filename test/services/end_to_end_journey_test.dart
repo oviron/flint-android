@@ -3,7 +3,7 @@ import 'package:flint/common/yaml.dart';
 import 'package:flint/ingest/synthesize.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/services/quickstart_config_service.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // The whole product thesis, proven at the config level with zero device and

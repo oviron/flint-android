@@ -6,7 +6,10 @@ extension NetworkRulesCacheControllerExt on AppController {
   // old scripts beside it, and the profile's name, picks and app set for the
   // mirror, which names the bundles and so switches to them in one rename.
   // A profile that fails to build (e.g. deleted), or whose app set cannot be
-  // read, gets no bundle: the resident does not switch to it. Nothing here
+  // read, gets no bundle: the resident does not switch to it, nor starts the
+  // VPN for it. One the build refuses (an Override rule via VPN with no
+  // group, a script error) has its refusal there instead, which the
+  // resident shows. Nothing here
   // deletes a bundle; the mirror's writer prunes the ones no mirror names.
   // Reuses the foreground generation path (getProfileWithId + _finishConfig),
   // so a cached profile is the one applied live, its subscriptions read from
@@ -33,16 +36,31 @@ extension NetworkRulesCacheControllerExt on AppController {
       // The service may switch to this profile with no app to catch a
       // refusal, so a script not yet proven with it is checked here, and
       // the build on the scripts it ran before is kept beside it.
-      final baked = await buildProvenProfile(
-        id,
-        build: (id, scripts) => getProfileWithId(id, scriptContents: scripts),
-        rollbacks: _ref.read(scriptRollbacksProvider.notifier),
-        check: (config) => scriptedConfigProblem(
-          config,
-          validate: (c) async =>
-              coreController.validateConfigWithData(await encodeYamlTask(c)),
-        ),
-      );
+      final BakedProfile baked;
+      try {
+        baked = await buildProvenProfile(
+          id,
+          build: (id, scripts) async => getProfile(
+            setupState: await _ref.read(setupStateProvider(id).future),
+            patchConfig: _ref.read(patchClashConfigProvider),
+            scriptContents: scripts,
+          ),
+          rollbacks: _ref.read(scriptRollbacksProvider.notifier),
+          check: (config) => scriptedConfigProblem(
+            config,
+            validate: (c) async =>
+                coreController.validateConfigWithData(await encodeYamlTask(c)),
+          ),
+        );
+      } catch (e) {
+        final reason = errorText(e);
+        commonPrint.log('network-rules: profile $id not built: $reason');
+        bundles[id] = NetworkRulesBundle.refused(
+          name: _ref.read(profileProvider(id))?.label ?? '$id',
+          reason: reason,
+        );
+        continue;
+      }
       if (baked.config.isEmpty) {
         continue;
       }

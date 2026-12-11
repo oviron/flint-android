@@ -8,21 +8,22 @@ import 'package:flint/ui/screens/scan/scan_screen.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/node_draft.dart';
 import 'package:flint/services/quickstart_config_service.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flint/ui/screens/editor/profile/common.dart';
+import 'package:flint/ui/screens/editor/profile/profile_edits.dart';
 import 'package:flint/ui/screens/editor/profile/node_add_sheet.dart';
 import 'package:flint/ui/screens/editor/profile/node_form_screen.dart';
-import 'package:flint/ui/screens/editor/profile/profile_edit_repo.dart';
+import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/ui/screens/editor/profile/yaml_screen.dart';
 import 'package:flint/ui/yaml_refusal.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flint/ui/screens/editor/common/common.dart';
+import 'package:flint/ui/screens/editor/common/edit_feedback.dart';
+import 'package:flint/ui/screens/editor/common/text_sheet.dart';
 
 enum _NodeAction { edit, yaml, delete }
 
-/// «Узлы»: the profile's own servers, with Дублировать and ⋮ on each row,
+/// «Nodes»: the profile's own servers, with Duplicate and ⋮ on each row,
 /// and the subscriptions that bring the rest.
 class NodesScreen extends ConsumerStatefulWidget {
   final int profileId;
@@ -175,7 +176,12 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
     final Normalized normalized;
     try {
       normalized = (await _repo.ingest(input)).normalized;
-    } catch (_) {
+    } catch (e) {
+      // The toast says only that it failed; Logs keep why, links hidden.
+      commonPrint.log(
+        'node import failed: ${errorText(e)}',
+        logLevel: LogLevel.warning,
+      );
       return l10n.routingImportFailed;
     }
     final nothing = normalized.proxies.isEmpty;

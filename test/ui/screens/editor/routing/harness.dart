@@ -6,13 +6,10 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/database.dart';
-import 'package:flint/common/future.dart';
 import 'package:flint/providers/profile_editor.dart';
-import 'package:flint/services/profile_queue.dart';
-import 'package:flint/services/routing_model.dart' as model_;
-import 'package:flint/services/routing_model.dart';
-import 'package:flint/services/rule_place.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
+import '../profile/fakes.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
@@ -22,22 +19,19 @@ import 'package:flutter_test/flutter_test.dart';
 
 const profileId = 7;
 
-// The profile file, the core and the phone, in memory.
-class FakeEditorIo implements ProfileEditorIo {
-  RoutingModel model;
+// The profile file, the core and the phone, in memory: the profile screens'
+// fake with the routing pages' controls on top.
+class FakeEditorIo extends FakeProfileEditRepo {
   List<Package> apps;
   bool restricted;
   bool warningSeen;
 
   // The next write is refused with this, once.
   String? refuseNext;
-  final writes = <RoutingModel>[];
-  final putProfiles = <Profile>[];
-  // The links updated from; null for the one the profile has.
-  final updated = <String?>[];
+
+  // The models written, one per write.
+  final models = <RoutingModel>[];
   final modeSwitches = <TunnelMode>[];
-  AppFilterStash? stash;
-  String? updateError;
 
   // Writes and the list of apps wait for these.
   Future<void>? writeGate;
@@ -47,86 +41,50 @@ class FakeEditorIo implements ProfileEditorIo {
   FileReplacement replacement = (replaced: false, error: null);
   List<String> categories = const [];
 
-  // The profile's text, when the model goes through a real file's format.
-  String? yaml;
-
   FakeEditorIo(
-    this.model, {
+    RoutingModel model, {
+    this.apps = const [],
+    this.restricted = false,
+    this.warningSeen = true,
+  }) : super('rules: []\n') {
+    this.model = model;
+  }
+
+  // A profile whose file is [yaml] as written.
+  FakeEditorIo.file(
+    super.yaml, {
     this.apps = const [],
     this.restricted = false,
     this.warningSeen = true,
   });
 
-  @override
-  Future<RoutingModel> readRouting(int id) async => model;
+  // The profile's file as it reads; set, the file is patched to read so.
+  set model(RoutingModel next) => yaml = next.patchOnto(yaml);
 
   @override
-  Future<RulePlace?> rulePlace(int id, int number) async =>
-      rulePlaceOf(yaml ?? '', number);
+  Future<String?> writeChecked(int profileId, String text) async {
+    if (writeGate case final gate?) await gate;
+    final refusal = refuseNext;
+    if (refusal != null) {
+      refuseNext = null;
+      return refusal;
+    }
+    yaml = text;
+    models.add(model);
+    return null;
+  }
+
+  @override
+  Future<({ModeSwitch? done, String? error})> switchTunnelMode(
+    int profileId,
+    TunnelMode mode,
+  ) {
+    modeSwitches.add(mode);
+    return super.switchTunnelMode(profileId, mode);
+  }
 
   @override
   Future<List<String>> geoCategories() async => categories;
-
-  @override
-  Future<String?> writeRouting(int id, RoutingModel next) async {
-    if (writeGate case final gate?) await gate;
-    final refusal = refuseNext;
-    if (refusal != null) {
-      refuseNext = null;
-      return refusal;
-    }
-    writes.add(next);
-    if (yaml case final base?) {
-      model = RoutingModel.fromYaml(yaml = next.patchOnto(base));
-    } else {
-      model = next;
-    }
-    return null;
-  }
-
-  @override
-  Future<String?> routingText(int id) async => yaml;
-
-  @override
-  Future<String?> writeRoutingText(int id, String text) async {
-    if (writeGate case final gate?) await gate;
-    final refusal = refuseNext;
-    if (refusal != null) {
-      refuseNext = null;
-      return refusal;
-    }
-    writes.add(model = RoutingModel.fromYaml(yaml = text));
-    return null;
-  }
-
-  @override
-  Future<String?> switchTunnelMode(int id, TunnelMode mode) async {
-    final read = model;
-    if (writeGate case final gate?) await gate;
-    modeSwitches.add(mode);
-    final result = model_.switchTunnelMode(
-      current: read,
-      stashInclude: stash?.include ?? const [],
-      stashExclude: stash?.exclude ?? const [],
-      newMode: mode,
-    );
-    if (yaml case final base?) {
-      model = RoutingModel.fromYaml(yaml = result.model.patchOnto(base));
-    } else {
-      model = result.model;
-    }
-    stash = AppFilterStash(
-      include: result.stashInclude,
-      exclude: result.stashExclude,
-    );
-    return null;
-  }
-
-  @override
-  AppFilterStash? appFilterStash(int id) => stash;
-
-  @override
-  void putAppFilterStash(int id, AppFilterStash? next) => stash = next;
 
   @override
   Future<List<Package>> installedApps() async {
@@ -137,29 +95,21 @@ class FakeEditorIo implements ProfileEditorIo {
   @override
   Future<bool> appListRestricted() async => restricted;
 
-  @override
-  void putProfile(Profile profile) => putProfiles.add(profile);
-
-  @override
-  Future<String?> updateProfile(int id, {String? url}) async {
-    if (updateError case final e?) return e;
-    updated.add(url);
-    return null;
-  }
-
   /// Holds the picker open until it completes, when set.
   Completer<void>? picking;
 
+  // A picked file is the profile as it is, so only a refusal changes
+  // anything.
   @override
-  Future<String?> pickProfileText() async {
+  Future<String?> pickTextFile() async {
     await picking?.future;
     final r = replacement;
-    return r.replaced || r.error != null ? 'proxies: []' : null;
+    if (r.error case final error?) {
+      refuseNext = error;
+      return '$yaml# picked\n';
+    }
+    return r.replaced ? yaml : null;
   }
-
-  @override
-  Future<String?> replaceProfileYaml(int profileId, String yaml) async =>
-      replacement.error;
 
   @override
   Future<bool> urlWarningSeen() async => warningSeen;
@@ -188,7 +138,7 @@ const sampleModel = RoutingModel(
   exitGroup: 'PROXY',
   lists: [
     RoutingList(
-      id: 'blocked',
+      id: 'blocked-domains',
       name: 'blocked-domains',
       kind: ListKind.url,
       url: 'https://lists.example.test/blocked.yaml',
@@ -199,7 +149,7 @@ const sampleModel = RoutingModel(
     Scenario(
       name: 'browser-route',
       rules: [
-        ListRule(listId: 'blocked', dest: toVpn),
+        ListRule(listId: 'blocked-domains', dest: toVpn),
         MatchRule(
           action: RuleAction.GEOSITE,
           value: 'category-bank',
@@ -275,9 +225,7 @@ Future<FakeEditorIo> pumpEditor(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        profileEditorIoProvider.overrideWithValue(fake),
-        // A lane of its own: the app's outlives the fake time of one test.
-        profileQueueProvider.overrideWithValue(SerialQueue()),
+        profileEditRepoProvider.overrideWithValue(fake),
         profilesProvider.overrideWithBuild((_, _) => [profile ?? urlProfile()]),
         ...overrides,
       ],

@@ -1,4 +1,4 @@
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/profile/node_form_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -336,6 +336,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Не сохранено'), findsOneWidget);
     expect(find.text('Ядро не приняло: bad port'), findsWidgets);
+  });
+
+  testWidgets('a node gone since the form opened is not saved as a new one', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const NodeFormScreen(profileId: sampleProfileId, nodeName: 'ru-up'),
+      repo: repo,
+    );
+    // A subscription update renamed the node meanwhile.
+    repo.yaml = repo.yaml.replaceAll('ru-up', 'ru-up-2');
+    final before = repo.yaml;
+    await tester.enterText(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('Порт'),
+          matching: find.byType(IskraTextField),
+        ),
+        matching: find.byType(TextField),
+      ),
+      '444',
+    );
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(repo.yaml, before);
+    expect(find.text('Не сохранено'), findsOneWidget);
+    expect(
+      find.text(
+        'Узел изменился, пока был открыт (обновилась подписка?). '
+        'Откройте его заново',
+      ),
+      findsWidgets,
+    );
   });
 
   testWidgets('a node form saves only its edits onto a node updated since', (

@@ -5,20 +5,20 @@ import 'package:flint/l10n/l10n.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/node_draft.dart';
 import 'package:flint/profile_routing/profile_edit.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flint/ui/screens/editor/profile/common.dart';
-import 'package:flint/ui/screens/editor/profile/profile_edit_repo.dart';
+import 'package:flint/ui/screens/editor/profile/profile_edits.dart';
+import 'package:flint/providers/profile_editor.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flint/ui/screens/editor/common/common.dart';
+import 'package:flint/ui/screens/editor/common/edit_feedback.dart';
 
 enum _GroupMenu { duplicate, delete }
 
 /// A group as a form: name, how it picks a node, where the nodes come from,
-/// the members, and «Точнее» (health check). ⋮ holds Дублировать and
-/// Удалить; a group something still points to is not deleted.
+/// the members, and «More precise» (health check). ⋮ holds Duplicate and
+/// Delete; a group something still points to is not deleted.
 class GroupFormScreen extends ConsumerStatefulWidget {
   final int profileId;
 
@@ -141,7 +141,7 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen>
   }
 
   /// The filter is saved and the core said it does not compile it. One it
-  /// did not answer about leaves «Сохранить» on: that asks it again.
+  /// did not answer about leaves «Save» on: that asks it again.
   bool get _badFilter =>
       _keepsFilter &&
       _filterVerdict != null &&

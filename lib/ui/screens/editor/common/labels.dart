@@ -1,9 +1,10 @@
+import 'package:collection/collection.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/rule_source.dart';
 import 'package:flint/services/country_codes.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/widgets.dart';
 
@@ -94,19 +95,27 @@ String breakAtDots(String value) => value.replaceAll('.', '.$wrapMark');
 
 const wrapMark = '\u200B';
 
-String localeCode(BuildContext context) {
-  final l = Localizations.localeOf(context);
-  final country = l.countryCode;
-  return country != null && country.isNotEmpty
-      ? '${l.languageCode}_$country'
-      : l.languageCode;
+/// The flag and the name of a country the editor offers; any other goes by
+/// its code.
+String countryLabel(AppLocalizations l10n, String code) {
+  final upper = code.toUpperCase();
+  final name = switch (upper) {
+    'RU' => l10n.edACountryRU,
+    'US' => l10n.edACountryUS,
+    'DE' => l10n.edACountryDE,
+    'NL' => l10n.edACountryNL,
+    'GB' => l10n.edACountryGB,
+    'FR' => l10n.edACountryFR,
+    'FI' => l10n.edACountryFI,
+    'SE' => l10n.edACountrySE,
+    'TR' => l10n.edACountryTR,
+    'JP' => l10n.edACountryJP,
+    'SG' => l10n.edACountrySG,
+    _ => null,
+  };
+  final flag = routingCountries.firstWhereOrNull((c) => c.code == upper)?.flag;
+  return name == null || flag == null ? code : '$flag $name';
 }
-
-String countryLabel(String code, String locale) =>
-    switch (countryEntry(code.toUpperCase())) {
-      final e? => '${e.flag} ${localeLabel(e.labels, locale)}',
-      null => code,
-    };
 
 String clauseLabel(AppLocalizations l10n, LogicalClause c) =>
     '${ruleTypeLabel(l10n, c.action)}: ${_clauseValue(c)}';
@@ -115,23 +124,19 @@ String clauseLabel(AppLocalizations l10n, LogicalClause c) =>
 String _clauseValue(LogicalClause c) => c.params.split(',no-resolve').first;
 
 // What a rule matches, as its row title.
-String ruleTitle(
-  AppLocalizations l10n,
-  ScenarioRule r,
-  RoutingModel model,
-  String locale,
-) => switch (r) {
-  ListRule(:final listId) => _listName(model, listId),
-  CountryRule(:final countryCode) => countryLabel(countryCode, locale),
-  MatchRule(:final value) => breakAtDots(value),
-  LogicRule(:final clauses) =>
-    clauses.map((c) => breakAtDots(_clauseValue(c))).join(' · '),
-  // A rule to a group: its row shows the group on its own.
-  RawScenarioRule(:final raw) => switch (readableRule(r)) {
-    RawScenarioRule() => raw.serialize(),
-    final row => ruleTitle(l10n, row, model, locale),
-  },
-};
+String ruleTitle(AppLocalizations l10n, ScenarioRule r, RoutingModel model) =>
+    switch (r) {
+      ListRule(:final listId) => _listName(model, listId),
+      CountryRule(:final countryCode) => countryLabel(l10n, countryCode),
+      MatchRule(:final value) => breakAtDots(value),
+      LogicRule(:final clauses) =>
+        clauses.map((c) => breakAtDots(_clauseValue(c))).join(' · '),
+      // A rule to a group: its row shows the group on its own.
+      RawScenarioRule(:final raw) => switch (readableRule(r)) {
+        RawScenarioRule() => raw.serialize(),
+        final row => ruleTitle(l10n, row, model),
+      },
+    };
 
 // The rule's type in words, as its row subtitle.
 String ruleSubtitle(AppLocalizations l10n, ScenarioRule r) => switch (r) {
@@ -153,7 +158,7 @@ String _listName(RoutingModel model, String id) {
   return id;
 }
 
-// «A и B», or «A, B и ещё 3» past [max] names.
+// «A and B», or «A, B and 3 more» past [max] names.
 String namesSummary(AppLocalizations l10n, List<String> names, {int max = 2}) {
   if (names.length <= 1) return names.join();
   if (names.length == 2) {

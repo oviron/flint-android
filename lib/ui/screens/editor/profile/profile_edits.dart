@@ -1,24 +1,21 @@
 import 'dart:async';
 
-import 'package:flint/common/navigator.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/override_targets.dart';
 import 'package:flint/profile_routing/profile_edit.dart';
 import 'package:flint/profile_routing/profile_problem.dart';
 import 'package:flint/profile_routing/yaml_guard.dart';
-import 'package:flint/state.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
-import 'package:flint/ui/screens/editor/profile/node_form_screen.dart';
-import 'package:flint/ui/screens/editor/profile/profile_edit_repo.dart';
+import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/ui/yaml_refusal.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flint/ui/screens/editor/common/common.dart';
+import 'package:flint/ui/screens/editor/common/edit_feedback.dart';
 
-/// «Через VPN», «Мимо VPN», «Блок» or the scenario's name.
+/// «Via VPN», «Bypass VPN», «Block» or the scenario's name.
 String destinationLabel(AppLocalizations l10n, Destination d) => switch (d) {
   ToVpn() => l10n.routeViaVpn,
   ToBypass() => l10n.routeDirect,
@@ -97,7 +94,7 @@ class EditorLoading extends StatelessWidget {
   }
 }
 
-/// Applies [change] to the profile as it is now and offers «Отменить».
+/// Applies [change] to the profile as it is now and offers to undo it ([offerUndo]).
 /// Undo puts the file back as it was before, but only while nothing else
 /// changed it since (a subscription update, another screen): otherwise it
 /// says so and keeps the newer file. [onUndone] runs after a successful
@@ -129,7 +126,6 @@ Future<bool> writeUndoableYaml(
   required String Function() message,
   VoidCallback? onUndone,
 }) async {
-  final l10n = AppLocalizations.of(context);
   final result = await repo.edit(profileId, change);
   if (result.error != null) {
     if (context.mounted) {
@@ -139,31 +135,12 @@ Future<bool> writeUndoableYaml(
   }
   if (!result.written) return false;
   if (!context.mounted) return true;
-  showUndoSnackBar(
+  offerUndo(
     context,
+    profileId,
     message: message(),
-    onUndo: () async {
-      final undone = await repo.restore(
-        profileId,
-        expected: result.after,
-        previous: result.before,
-      );
-      if (!undone.changed && undone.error == null) {
-        onUndone?.call();
-        return;
-      }
-      // The screen may be gone by now: the app's navigator tells instead.
-      final host = context.mounted
-          ? context
-          : globalState.navigatorKey.currentContext;
-      if (host == null || !host.mounted) return;
-      showEditError(
-        host,
-        profileId,
-        undone.error ?? l10n.edBUndoConflict,
-        byCore: !undone.changed,
-      );
-    },
+    undo: () => repo.undo(profileId, result),
+    onUndone: onUndone,
   );
   return true;
 }
@@ -174,10 +151,7 @@ void showBlockingUse(BuildContext context, int profileId, BlockingUse use) {
   if (!context.mounted) return;
   switch (use) {
     case ChainUse(:final node):
-      BaseNavigator.push(
-        context,
-        NodeFormScreen(profileId: profileId, nodeName: node),
-      );
+      IskraRoutes.openNodeForm(context, profileId, node);
     case RuleUse(:final number):
       IskraRoutes.openRulesEditor(context, profileId, rule: number);
     case ScenarioUse(:final scenario):
@@ -189,8 +163,8 @@ void showBlockingUse(BuildContext context, int profileId, BlockingUse use) {
   }
 }
 
-/// Deletes server or group [name] with «Отменить», unless something points
-/// to it (the toast says what, with «Показать») or the profile would be left
+/// Deletes server or group [name] with «Undo», unless something points
+/// to it (the toast says what, with «Show») or the profile would be left
 /// without nodes or groups. True when deleted.
 Future<bool> deleteFromProfile(
   BuildContext context,
@@ -215,7 +189,7 @@ Future<bool> deleteFromProfile(
     return false;
   }
   final next = group ? model.removeGroup(name) : model.removeServer(name);
-  // «Через VPN» override rules follow the exit group; deleting it would move
+  // «Via VPN» override rules follow the exit group; deleting it would move
   // them to another group without a word.
   final viaVpn = (await repo.storedOverrideRules(profileId)).any(
     (r) => ParsedRule.parseString(r.value).ruleTarget == overrideVpnTarget,

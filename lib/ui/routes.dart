@@ -2,7 +2,7 @@ import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flint/services/rule_place.dart';
+import 'package:flint/profile_routing/rule_place.dart';
 import 'package:flint/ui/screens/diag/diag_logic.dart';
 import 'package:flint/ui/screens/diag/diagnostics_view.dart';
 import 'package:flint/ui/screens/editor/routing/apps_page.dart';
@@ -11,6 +11,7 @@ import 'package:flint/ui/screens/editor/routing/rules_page.dart';
 import 'package:flint/ui/screens/editor/profile/editor_more_screen.dart';
 import 'package:flint/ui/screens/editor/profile/groups_screen.dart';
 import 'package:flint/ui/screens/editor/profile/list_form_screen.dart';
+import 'package:flint/ui/screens/editor/profile/node_form_screen.dart';
 import 'package:flint/ui/screens/editor/profile/nodes_screen.dart';
 import 'package:flint/ui/screens/editor/profile/override_screen.dart';
 import 'package:flint/ui/screens/editor/profile/yaml_screen.dart';
@@ -94,7 +95,7 @@ abstract final class IskraRoutes {
       place = await ProviderScope.containerOf(
         context,
         listen: false,
-      ).read(profileEditorIoProvider).rulePlace(profileId, rule);
+      ).read(profileEditRepoProvider).rulePlace(profileId, rule);
       if (!context.mounted) return;
     }
     await BaseNavigator.push(context, switch (place) {
@@ -114,6 +115,16 @@ abstract final class IskraRoutes {
   /// The profile's nodes («Узлы»).
   static Future<void> openNodes(BuildContext context, int profileId) =>
       BaseNavigator.push(context, NodesScreen(profileId: profileId));
+
+  /// The form of node [nodeName] of the profile.
+  static Future<void> openNodeForm(
+    BuildContext context,
+    int profileId,
+    String nodeName,
+  ) => BaseNavigator.push(
+    context,
+    NodeFormScreen(profileId: profileId, nodeName: nodeName),
+  );
 
   /// The profile's groups.
   static Future<void> openGroups(BuildContext context, int profileId) =>

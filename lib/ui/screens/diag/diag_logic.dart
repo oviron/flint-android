@@ -7,7 +7,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/rule_input.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 
 /// The four parts of Diagnostics.
@@ -229,28 +229,6 @@ AddressPlacement placeAddressRule(List<RoutingRule> rules, TypedRule line) {
     }
   }
   return (rules: List.of(rules)..insert(end, line), index: end, replaced: null);
-}
-
-/// Undoes [placeAddressRule]: where [line] still stands at its [index], what
-/// it [replaced] goes back there exactly (a copy of it elsewhere does not
-/// count); otherwise the first [line] found is undone the same way.
-List<RoutingRule> unplaceAddressRule(
-  List<RoutingRule> rules,
-  TypedRule line,
-  RoutingRule? replaced,
-  int index,
-) {
-  final at = index < rules.length && rules[index] == line
-      ? index
-      : rules.indexOf(line);
-  if (at == -1) return rules;
-  final next = List.of(rules);
-  if (replaced == null) {
-    next.removeAt(at);
-  } else {
-    next[at] = replaced;
-  }
-  return next;
 }
 
 /// Whether an address rule for [profile] goes into its Override: a

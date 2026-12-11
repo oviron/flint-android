@@ -7,16 +7,16 @@ import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
 import 'package:flint/ui/screens/editor/common/labels.dart';
 import 'package:flint/ui/screens/editor/profile/override_rule_sheet.dart';
-import 'package:flint/ui/screens/editor/profile/profile_edit_repo.dart';
+import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/ui/screens/editor/profile/yaml_screen.dart';
 import 'package:flint/common/navigator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flint/ui/screens/editor/common/common.dart';
+import 'package:flint/ui/screens/editor/common/edit_feedback.dart';
 
 enum _RuleMenu { edit, up, down, delete }
 
-/// «Переопределение»: rules of one's own that are added on top of the
+/// «Override»: rules of one's own that are added on top of the
 /// profile and survive a subscription update, or a script; with an honest
 /// card of what an update keeps and what it replaces.
 class OverrideScreen extends ConsumerStatefulWidget {
@@ -29,12 +29,12 @@ class OverrideScreen extends ConsumerStatefulWidget {
 }
 
 class _OverrideScreenState extends ConsumerState<OverrideScreen> {
-  /// Whether the profile has a group for «Через VPN»; null until read.
+  /// Whether the profile has a group for «Via VPN»; null until read.
   bool? _hasGroups;
   final _selected = <int>{};
   bool _selecting = false;
 
-  /// «Скрипт» was picked but the script chosen earlier does not work: the
+  /// «Script» was picked but the script chosen earlier does not work: the
   /// scripts are shown to pick another, which turns the mode on.
   bool _pickingScript = false;
   late final ProfileEditRepo _repo;
@@ -48,11 +48,26 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
     });
   }
 
-  /// Shows [message] with «Отменить», which runs [undo] through the repo,
-  /// so it works after the screen is gone.
-  void _offerUndo(String message, Future<void> Function(ProfileEditRepo) undo) {
+  /// Shows [message] with «Undo», which runs [undo] through the repo,
+  /// so it works after the screen is gone, and says why it took nothing
+  /// back, on the app's navigator.
+  void _offerUndo(
+    String message,
+    Future<String?> Function(ProfileEditRepo) undo,
+  ) {
     final repo = _repo;
-    showUndoSnackBar(context, message: message, onUndo: () => undo(repo));
+    final host = Navigator.of(context).context;
+    final profileId = widget.profileId;
+    showUndoSnackBar(
+      context,
+      message: message,
+      onUndo: () async {
+        final error = await undo(repo);
+        if (error != null && host.mounted) {
+          showEditError(host, profileId, error);
+        }
+      },
+    );
   }
 
   /// Changes the override setting through the core: checked first, kept
@@ -149,10 +164,10 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
     await _repo.placeOverrideRule(profileId, ruleId, to);
     if (!mounted) return;
     // Undo moves the same rule (by id) back to where it was.
-    _offerUndo(
-      AppLocalizations.of(context).edBRuleMoved,
-      (repo) => repo.placeOverrideRule(profileId, ruleId, from),
-    );
+    _offerUndo(AppLocalizations.of(context).edBRuleMoved, (repo) async {
+      await repo.placeOverrideRule(profileId, ruleId, from);
+      return null;
+    });
   }
 
   void _onRuleMenu(List<Rule> rules, int index, _RuleMenu item) {

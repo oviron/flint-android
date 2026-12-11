@@ -1,6 +1,6 @@
 import 'package:flint/profile_routing/yaml_rules_io.dart';
-import 'package:flint/services/routing_model.dart';
-import 'package:flint/services/routing_rule_presets.dart';
+import 'package:flint/profile_routing/routing_model.dart';
+import 'package:flint/profile_routing/routing_rule_presets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Minimal seed envelope: inline proxy + a single exit group, no routing yet.

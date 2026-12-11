@@ -4,7 +4,7 @@ import 'package:flint/profile_routing/rule_codec.dart';
 /// A proxy group as far as choosing the exit goes.
 typedef ExitCandidate = ({String name, String type, bool hidden});
 
-/// The exit group: where «Через VPN» sends traffic. One reading for the
+/// The exit group: where «Via VPN» sends traffic. One reading for the
 /// routing model and the config builder, in this order:
 /// 1. the group the first `MATCH` points to (lines below it are spares);
 /// 2. the group of the «all via VPN» scenario (a single `MATCH,<group>`);

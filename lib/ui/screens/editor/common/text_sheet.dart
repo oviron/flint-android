@@ -1,49 +1,10 @@
 import 'package:flint/l10n/l10n.dart';
-import 'package:flint/profile_routing/profile_edit.dart';
-import 'package:flint/models/models.dart';
-import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flint/ui/yaml_refusal.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-// What the editor's pages share, the routing and the profile ones alike.
-
-/// The profile's name for subtitles («Mobile.yaml»), or nothing once it is
-/// gone.
-String profileLabel(WidgetRef ref, int profileId) =>
-    ref.watch(profileProvider(profileId))?.realLabel ?? '';
-
-/// Tells why an edit of the profile was not kept, as every editor page
-/// does: what only its YAML can change comes with a way there; a refusal of
-/// the core ([byCore]) says it is one; any other reason, which the change
-/// itself gave, is told as it is.
-void showEditError(
-  BuildContext context,
-  int profileId,
-  String error, {
-  bool byCore = true,
-}) {
-  if (showYamlRefusal(context, profileId, error)) return;
-  showIskraToast(
-    context,
-    byCore ? AppLocalizations.of(context).edBCoreRefused(error) : error,
-    icon: byCore ? IskraIcons.error : IskraIcons.warning,
-    tone: byCore ? IskraTone.danger : IskraTone.warn,
-  );
-}
-
-/// [showEditError]'s text for an edit that was not written, for a form to
-/// keep on screen.
-String? editRefusalText(AppLocalizations l10n, ProfileEdit edit) {
-  final error = edit.error;
-  if (error == null) return null;
-  return edit.byCore ? l10n.edBCoreRefused(error) : error;
-}
 
 /// Asks for one line of text, or more with [maxLines], in a sheet with one
-/// button, [confirmLabel] or «Готово»; returns the text as typed, or null
+/// button, [confirmLabel] or «Done»; returns the text as typed, or null
 /// when the sheet was closed.
 Future<String?> showTextSheet(
   BuildContext context, {

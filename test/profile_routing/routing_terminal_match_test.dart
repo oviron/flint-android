@@ -1,4 +1,4 @@
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _twoGroupProfile = '''

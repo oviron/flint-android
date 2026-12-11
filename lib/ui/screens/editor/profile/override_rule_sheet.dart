@@ -6,11 +6,11 @@ import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/rule_input.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/common/labels.dart';
-import 'package:flint/ui/screens/editor/profile/common.dart';
+import 'package:flint/ui/screens/editor/profile/profile_edits.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Where an override rule sends traffic, in words: [overrideVpnTarget] is
-/// «Через VPN»; any other policy keeps its name.
+/// «Via VPN»; any other policy keeps its name.
 String overrideTargetLabel(AppLocalizations l10n, String target) =>
     switch (target) {
       overrideVpnTarget => l10n.routeViaVpn,
@@ -19,7 +19,7 @@ String overrideTargetLabel(AppLocalizations l10n, String target) =>
       _ => target,
     };
 
-/// A stored override rule as a line to read: «Через VPN» in place of the
+/// A stored override rule as a line to read: «Via VPN» in place of the
 /// `@VPN` it is stored with.
 String overrideRuleText(AppLocalizations l10n, String value) {
   final parsed = ParsedRule.parseString(value);
@@ -32,8 +32,8 @@ String overrideRuleText(AppLocalizations l10n, String value) {
   );
 }
 
-/// «Новое правило» for the override: the value picks its type, which can
-/// be changed; «Куда» is a chip. «Через VPN» is offered when the profile
+/// «New rule» for the override: the value picks its type, which can
+/// be changed; «Where» is a chip. «Via VPN» is offered when the profile
 /// has a group to resolve it to. [onSave] stores the rule and returns the
 /// core's refusal, shown in the sheet, or null; returns the saved rule.
 Future<Rule?> showOverrideRuleSheet(
@@ -63,7 +63,7 @@ class _RuleForm extends StatefulWidget {
   final bool hasGroups;
   final Future<String?> Function(Rule rule) onSave;
 
-  /// The target of a new rule; «Через VPN» when the profile has groups.
+  /// The target of a new rule; «Via VPN» when the profile has groups.
   final String? initialTarget;
 
   /// The app's own check before [onSave]; its answer is shown as it is.

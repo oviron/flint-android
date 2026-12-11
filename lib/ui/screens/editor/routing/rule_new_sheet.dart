@@ -9,11 +9,11 @@ import 'package:flint/profile_routing/rule_source.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/services/country_codes.dart';
-import 'package:flint/services/routing_model.dart';
-import 'package:flint/services/routing_rule_presets.dart';
-import 'package:flint/services/rule_draft.dart';
+import 'package:flint/profile_routing/routing_model.dart';
+import 'package:flint/profile_routing/routing_rule_presets.dart';
+import 'package:flint/profile_routing/rule_draft.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flint/ui/screens/editor/routing/common.dart';
+import 'package:flint/ui/screens/editor/routing/routing_pieces.dart';
 import 'package:flint/ui/screens/editor/common/labels.dart';
 import 'package:flint/ui/screens/editor/routing/pick_sheet.dart';
 import 'package:flint/ui/screens/editor/routing/rule_new_fields.dart';
@@ -23,8 +23,8 @@ import 'package:flint/ui/yaml_refusal.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-// «Новое правило»: one sheet for every kind of rule. The value field works
-// out what was typed; presets apply at once with «Отменить», the rest saves
+// «New rule»: one sheet for every kind of rule. The value field works
+// out what was typed; presets apply at once with «Undo», the rest saves
 // with its own button and stays open when the core refuses it.
 Future<void> showNewRuleSheet(
   BuildContext context, {
@@ -284,13 +284,15 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
   }
 
   Future<void> _pickCountry(RuleAction type) async {
-    final locale = localeCode(context);
     final picked = await showPickSheet(
       context,
       title: AppLocalizations.of(context).edAPickCountry,
       options: [
         for (final c in routingCountries)
-          (value: c.code, label: countryLabel(c.code, locale)),
+          (
+            value: c.code,
+            label: countryLabel(AppLocalizations.of(context), c.code),
+          ),
       ],
     );
     if (picked != null && mounted) _fill(picked, type);
@@ -562,7 +564,7 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
       case RuleAction.DOMAIN_KEYWORD:
         return l10n.edAHelpKeyword(value);
       case RuleAction.GEOIP || RuleAction.SRC_GEOIP:
-        return countryLabel(value, localeCode(context));
+        return countryLabel(AppLocalizations.of(context), value);
       case RuleAction.PROCESS_NAME:
         final labels = appLabels(ref);
         return labels[value];

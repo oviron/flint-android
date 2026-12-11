@@ -14,7 +14,7 @@ import io.github.oviron.flint.common.networkrules.NetworkResolution
 import io.github.oviron.flint.common.networkrules.NetworkRulesCodec
 import io.github.oviron.flint.common.networkrules.NetworkRulesEngine
 import io.github.oviron.flint.common.networkrules.NetworkRuleType
-import io.github.oviron.flint.common.networkrules.actuation
+import io.github.oviron.flint.common.networkrules.actuationOf
 import io.github.oviron.flint.common.networkrules.decideManualSwitch
 import io.github.oviron.flint.common.networkrules.engineDesire
 import io.github.oviron.flint.common.networkrules.engineProfileApplied
@@ -89,6 +89,12 @@ object NetworkRulesController {
 
     @Volatile
     var statusListener: ((NetworkRulesStatus) -> Unit)? = null
+
+    // A start the rules held back because the app could not build the
+    // profile they pick: its name and why, for the rules' notification.
+    @Volatile
+    var heldStart: String? = null
+        private set
 
     // Set while the Flutter engine is attached. When present, a profile switch
     // is routed through Dart (applyProfile) so the UI/providers stay coherent
@@ -217,7 +223,9 @@ object NetworkRulesController {
         // A profile target applies only when the core is, or is about to be, up.
         val profileTarget = resolution.profileId
             ?.takeIf { running || resolution.decision == NetworkDecision.START }
-        val act = actuation(resolution.decision, running, runState == RunState.PENDING)
+        val settling = runState == RunState.PENDING
+        val act = actuationOf(resolution, running, settling)
+        holdStart(resolution, wanted = actuationOf(resolution.copy(profileId = null), running, settling), act = act)
         // A start Dart runs once its switch has ended, not apart from it.
         val startWithSwitch = startGoesWithSwitch(profileTarget != null && foreground != null, act)
         if (profileTarget != null) {
@@ -286,11 +294,29 @@ object NetworkRulesController {
     private fun buildReason(snapshot: NetworkSnapshot, resolution: NetworkResolution): String {
         val where = describe(snapshot)
         val decision = resolution.decision.name
-        return if (resolution.ruleId != null) {
+        val reason = if (resolution.ruleId != null) {
             "rule ${resolution.ruleId} matched on $where -> $decision"
         } else {
             "no rule on $where -> default $decision"
         }
+        val profile = resolution.profileId
+        if (profile == null || resolution.bundle != null) return reason
+        return "$reason; profile $profile not built: ${resolution.refusal ?: "no bundle"}"
+    }
+
+    // Notes a start held back ([act] none where [wanted] would start) for the
+    // notification, and logs why, once per change.
+    private fun holdStart(resolution: NetworkResolution, wanted: NetworkDecision?, act: NetworkDecision?) {
+        val held = if (wanted == NetworkDecision.START && act == null) {
+            val why = resolution.refusal ?: "no config was built for it"
+            "${resolution.profileName ?: "profile ${resolution.profileId}"}: $why"
+        } else {
+            null
+        }
+        if (held == heldStart) return
+        heldStart = held
+        if (held != null) GlobalState.log("network-rules: VPN not turned on for $held")
+        NetworkRulesService.refreshNotification()
     }
 
     private fun describe(snapshot: NetworkSnapshot): String = when (snapshot.type) {

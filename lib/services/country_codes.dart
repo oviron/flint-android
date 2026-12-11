@@ -1,94 +1,15 @@
-class CountryEntry {
-  final String code;
-  final String flag;
-  final Map<String, String> labels;
-
-  const CountryEntry({
-    required this.code,
-    required this.flag,
-    required this.labels,
-  });
-}
-
-const List<CountryEntry> routingCountries = [
-  CountryEntry(
-    code: 'RU',
-    flag: '🇷🇺',
-    labels: {'en': 'Russia', 'ru': 'Россия', 'ja': 'ロシア', 'zh_CN': '俄罗斯'},
-  ),
-  CountryEntry(
-    code: 'US',
-    flag: '🇺🇸',
-    labels: {'en': 'United States', 'ru': 'США', 'ja': 'アメリカ', 'zh_CN': '美国'},
-  ),
-  CountryEntry(
-    code: 'DE',
-    flag: '🇩🇪',
-    labels: {'en': 'Germany', 'ru': 'Германия', 'ja': 'ドイツ', 'zh_CN': '德国'},
-  ),
-  CountryEntry(
-    code: 'NL',
-    flag: '🇳🇱',
-    labels: {
-      'en': 'Netherlands',
-      'ru': 'Нидерланды',
-      'ja': 'オランダ',
-      'zh_CN': '荷兰',
-    },
-  ),
-  CountryEntry(
-    code: 'GB',
-    flag: '🇬🇧',
-    labels: {
-      'en': 'United Kingdom',
-      'ru': 'Великобритания',
-      'ja': 'イギリス',
-      'zh_CN': '英国',
-    },
-  ),
-  CountryEntry(
-    code: 'FR',
-    flag: '🇫🇷',
-    labels: {'en': 'France', 'ru': 'Франция', 'ja': 'フランス', 'zh_CN': '法国'},
-  ),
-  CountryEntry(
-    code: 'FI',
-    flag: '🇫🇮',
-    labels: {'en': 'Finland', 'ru': 'Финляндия', 'ja': 'フィンランド', 'zh_CN': '芬兰'},
-  ),
-  CountryEntry(
-    code: 'SE',
-    flag: '🇸🇪',
-    labels: {'en': 'Sweden', 'ru': 'Швеция', 'ja': 'スウェーデン', 'zh_CN': '瑞典'},
-  ),
-  CountryEntry(
-    code: 'TR',
-    flag: '🇹🇷',
-    labels: {'en': 'Türkiye', 'ru': 'Турция', 'ja': 'トルコ', 'zh_CN': '土耳其'},
-  ),
-  CountryEntry(
-    code: 'JP',
-    flag: '🇯🇵',
-    labels: {'en': 'Japan', 'ru': 'Япония', 'ja': '日本', 'zh_CN': '日本'},
-  ),
-  CountryEntry(
-    code: 'SG',
-    flag: '🇸🇬',
-    labels: {
-      'en': 'Singapore',
-      'ru': 'Сингапур',
-      'ja': 'シンガポール',
-      'zh_CN': '新加坡',
-    },
-  ),
+// The countries the rules editor offers for a GEOIP rule, with their flags.
+// Their names are in the app's strings (edACountry and the code).
+const routingCountries = <({String code, String flag})>[
+  (code: 'RU', flag: '🇷🇺'),
+  (code: 'US', flag: '🇺🇸'),
+  (code: 'DE', flag: '🇩🇪'),
+  (code: 'NL', flag: '🇳🇱'),
+  (code: 'GB', flag: '🇬🇧'),
+  (code: 'FR', flag: '🇫🇷'),
+  (code: 'FI', flag: '🇫🇮'),
+  (code: 'SE', flag: '🇸🇪'),
+  (code: 'TR', flag: '🇹🇷'),
+  (code: 'JP', flag: '🇯🇵'),
+  (code: 'SG', flag: '🇸🇬'),
 ];
-
-CountryEntry? countryEntry(String code) {
-  for (final c in routingCountries) {
-    if (c.code == code) return c;
-  }
-  return null;
-}
-
-String localeLabel(Map<String, String> labels, String localeCode) =>
-    labels[localeCode] ?? labels['en'] ?? '';

@@ -5,6 +5,7 @@ import 'package:flint/common/provider_cache.dart';
 import 'package:flint/ingest/xray.dart';
 import 'package:flint/profile_routing/profile_references.dart';
 import 'package:flint/profile_routing/provider_spec.dart';
+import 'package:flint/profile_routing/reapply.dart';
 import 'package:flint/services/profile_write.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -127,6 +128,89 @@ void main() {
     },
   );
 
+  group('a text written as the profile', () {
+    const before =
+        'rules:\n'
+        '  - PROCESS-NAME,org.example.a,PROXY\n'
+        '  - PROCESS-NAME,org.example.b,PROXY\n';
+    const after = 'rules:\n  - PROCESS-NAME,org.example.a,PROXY\n';
+    late File released;
+    late List<String> changed;
+
+    setUp(() {
+      file.writeAsStringSync(before);
+      released = File('${dir.path}/released.json');
+      changed = [];
+    });
+
+    // The app's checked write of a profile, over a core that says
+    // [verdict] of the text and [refusal] once it runs it.
+    Future<String?> save({
+      String verdict = '',
+      bool active = false,
+      String? refusal,
+    }) => saveProfileText(
+      file: file,
+      releasedApps: released,
+      next: after,
+      validate: (text) async => verdict,
+      save: ({required write, required onWritten, required onPutBack}) =>
+          writeProfileFile(
+            files: [file],
+            cache: null,
+            write: write,
+            active: () => active,
+            checkBuilt: () async => const [],
+            apply: () async => refusal,
+            restore: () async {},
+            onWritten: onWritten,
+            onPutBack: onPutBack,
+          ),
+      onChanged: () => changed.add(file.readAsStringSync()),
+    );
+
+    test('the core refuses leaves the file and notes nothing', () async {
+      expect(await save(verdict: 'bad rule'), 'bad rule');
+      expect(file.readAsStringSync(), before);
+      expect(released.existsSync(), isFalse);
+      expect(changed, isEmpty);
+    });
+
+    test('a profile not in use is written; the apps it lets out are '
+        'noted', () async {
+      expect(await save(), isNull);
+      expect(file.readAsStringSync(), after);
+      expect(await decodeReleasedApps(released), {
+        'PROCESS-NAME\torg.example.b',
+      });
+      expect(changed, [after]);
+    });
+
+    test('the profile in use is written once the core runs it', () async {
+      expect(await save(active: true), isNull);
+      expect(file.readAsStringSync(), after);
+      expect(await decodeReleasedApps(released), {
+        'PROCESS-NAME\torg.example.b',
+      });
+    });
+
+    test('what the running core refuses is put back, noting nothing', () async {
+      expect(await save(active: true, refusal: 'no proxy'), 'no proxy');
+      expect(file.readAsStringSync(), before);
+      expect(released.existsSync(), isFalse);
+      expect(changed, [after, before]);
+    });
+
+    test('a file that starts with a byte order mark keeps it', () async {
+      // Read as text the mark is gone; written back, the file has it again,
+      // so an undo gives the file back byte for byte.
+      const bom = [0xEF, 0xBB, 0xBF];
+      file.writeAsBytesSync([...bom, ...utf8.encode(before)]);
+      expect(await save(), isNull);
+      expect(file.readAsBytesSync(), [...bom, ...utf8.encode(after)]);
+    });
+  });
+
   test('every file of the profile comes back', () async {
     final other = File('${dir.path}/originals.yaml')
       ..writeAsStringSync('old other');
@@ -246,12 +330,14 @@ void main() {
     Future<List<String>> missing(
       Map<String, dynamic> config, {
       List<RemarkGroup>? remarks,
-    }) => missingInConfig(
-      config,
-      encode: (c) async => jsonEncode(c),
-      splits: remarks != null,
-      convert: (c) async => injectRemarkGroups(c, 'sub', remarks!),
-    );
+    }) async {
+      await addRemarkGroups(
+        config,
+        splits: () async => remarks != null,
+        convert: (c) async => injectRemarkGroups(c, 'sub', remarks!),
+      );
+      return missingInConfig(config, encode: (c) async => jsonEncode(c));
+    }
 
     test(
       'a group, a list or a scenario rule that leads nowhere is named',
@@ -375,28 +461,31 @@ void main() {
         return null;
       },
       active: () => true,
-      checkBuilt: () => missingInConfig(
-        {
+      checkBuilt: () async {
+        final config = <String, dynamic>{
           'proxy-providers': {
             'sub': <String, dynamic>{'type': 'http', 'path': nodes.path},
           },
           'rules': [
             if (file.readAsStringSync() == 'new') 'RULE-SET,missing,DIRECT',
           ],
-        },
-        encode: (c) async => jsonEncode(c),
-        splits: true,
-        // The subscription has lost Paris since.
-        convert: (c) async {
-          final providers = c['proxy-providers'] as Map<String, dynamic>;
-          used = (providers['sub'] as Map<String, dynamic>)['path'] as String;
-          // What is cached is there to fall back on.
-          expect(File(used).readAsStringSync(), 'Paris nodes');
-          expect(File('$used.remarks.json').readAsStringSync(), 'Paris');
-          File(used).writeAsStringSync('Oslo nodes');
-          File('$used.remarks.json').writeAsStringSync('Oslo');
-        },
-      ),
+        };
+        await addRemarkGroups(
+          config,
+          splits: () async => true,
+          // The subscription has lost Paris since.
+          convert: (c) async {
+            final providers = c['proxy-providers'] as Map<String, dynamic>;
+            used = (providers['sub'] as Map<String, dynamic>)['path'] as String;
+            // What is cached is there to fall back on.
+            expect(File(used).readAsStringSync(), 'Paris nodes');
+            expect(File('$used.remarks.json').readAsStringSync(), 'Paris');
+            File(used).writeAsStringSync('Oslo nodes');
+            File('$used.remarks.json').writeAsStringSync('Oslo');
+          },
+        );
+        return missingInConfig(config, encode: (c) async => jsonEncode(c));
+      },
       apply: () => fail('refused before'),
       restore: () => fail('refused before'),
       onWritten: () => fail('refused before'),

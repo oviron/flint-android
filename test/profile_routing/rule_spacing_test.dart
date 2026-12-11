@@ -4,9 +4,9 @@ import 'package:flint/profile_routing/reapply.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/services/profile_write.dart';
-import 'package:flint/services/routing_edits.dart';
-import 'package:flint/services/routing_model.dart';
-import 'package:flint/services/rule_place.dart';
+import 'package:flint/profile_routing/routing_edits.dart';
+import 'package:flint/profile_routing/routing_model.dart';
+import 'package:flint/profile_routing/rule_place.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Every way a rule line may be spelled, next to the plain one: mihomo drops
@@ -77,8 +77,6 @@ List<String> _rules(String yaml) => ProfileRulesDocument(yaml).ruleLines;
 Future<List<String>> _missing(List<String> rules) => missingInConfig(
   jsonDecode(_file(rules)) as Map<String, dynamic>,
   encode: (c) async => jsonEncode(c),
-  splits: false,
-  convert: (_) async {},
 );
 
 void main() {

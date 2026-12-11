@@ -82,7 +82,7 @@ Future<RuleAction?> pickAnyRuleType(
   );
 }
 
-// «Точнее»: a port, a network and, for an address, how it is compared.
+// «More precise»: a port, a network and, for an address, how it is compared.
 // Folded, it still says what it adds to the rule.
 class RuleRefinement extends StatelessWidget {
   final bool expanded;

@@ -20,6 +20,7 @@ object NetworkRulesCodec {
                 rules = parseRules(root.getAsJsonArray("rules")),
                 activeProfileId = root.optLongOrNull("activeProfileId"),
                 bundles = parseBundles(root.getAsJsonObjectOrNull("profiles")),
+                refusals = parseRefusals(root.getAsJsonObjectOrNull("profiles")),
             )
         } catch (e: Exception) {
             onError(e)
@@ -66,6 +67,21 @@ object NetworkRulesCodec {
         for ((key, value) in obj.entrySet()) {
             val bundle = runCatching { parseBundle(value.asJsonObject) }.getOrNull() ?: continue
             key.toLongOrNull()?.let { out[it] = bundle }
+        }
+        return out
+    }
+
+    // The profiles the app could not build, with why: an entry with only a
+    // refusal in place of a bundle.
+    private fun parseRefusals(obj: JsonObject?): Map<Long, ProfileRefusal> {
+        if (obj == null) return emptyMap()
+        val out = LinkedHashMap<Long, ProfileRefusal>()
+        for ((key, value) in obj.entrySet()) {
+            val refusal = runCatching {
+                val entry = value.asJsonObject
+                entry.optString("refused")?.let { ProfileRefusal(it, entry.optString("name")) }
+            }.getOrNull() ?: continue
+            key.toLongOrNull()?.let { out[it] = refusal }
         }
         return out
     }

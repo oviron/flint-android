@@ -49,7 +49,10 @@ class NetworkRulesService : Service() {
         val open = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(AppIconHelper.statusIconRes(isPirateIconEnabled()))
             .setContentTitle("Flint")
-            .setContentText(getString(R.string.network_rules_notification))
+            .setContentText(
+                NetworkRulesController.heldStart?.let { getString(R.string.network_rules_held, it) }
+                    ?: getString(R.string.network_rules_notification),
+            )
             .setOngoing(true)
             .setShowWhen(false)
             .setPriority(NotificationCompat.PRIORITY_LOW)

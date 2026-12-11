@@ -1,6 +1,6 @@
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 
 // Where the editor shows a line of the profile's `rules:`.
 sealed class RulePlace {

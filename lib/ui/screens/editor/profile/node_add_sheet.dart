@@ -8,7 +8,7 @@ import 'package:flutter/services.dart';
 /// caller opens the QR scanner or the manual form.
 enum NodeAddChoice { added, qr, manual }
 
-/// «Добавить узел»: a link or subscription URL, a QR code or the manual
+/// «Add node»: a link or subscription URL, a QR code or the manual
 /// form. [onLink] imports a link and returns an error to show, or null.
 Future<NodeAddChoice?> showNodeAddSheet(
   BuildContext context, {

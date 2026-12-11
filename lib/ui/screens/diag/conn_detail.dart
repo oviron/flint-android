@@ -6,7 +6,7 @@ import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/override_targets.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/yaml_refusal.dart';
 import 'package:material_ui/material_ui.dart';
@@ -134,19 +134,13 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
           undo = () =>
               source.takeBackOverrideRule(profileId, added, replaced: replaces);
         } else {
-          AddressPlacement? placed;
-          error = await source.editRules(
+          final placed = await source.editRules(
             profileId,
-            (rules) => (placed = placeAddressRule(rules, line)).rules,
+            (rules) => placeAddressRule(rules, line).rules,
             check: check,
           );
-          final at = placed;
-          if (at != null) {
-            undo = () => source.editRules(
-              profileId,
-              (rules) => unplaceAddressRule(rules, line, at.replaced, at.index),
-            );
-          }
+          error = placed.error;
+          undo = placed.undo;
         }
         refused = error;
         final v = verdict;
@@ -155,7 +149,6 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
             shadow,
           ),
           (RuleVerdict(missing: true), _) => l10n.diagRuleMissing,
-          (_, final String e) when e == l10n.diagApplyFailed => e,
           (_, final String e) => l10n.diagRuleFailed(e),
           _ => null,
         };

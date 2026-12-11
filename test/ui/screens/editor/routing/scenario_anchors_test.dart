@@ -1,13 +1,10 @@
-import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/screens/editor/routing/rules_page.dart';
 import 'package:flint/ui/screens/editor/routing/scenario_page.dart';
-import 'package:flint/ui/screens/editor/profile/profile_edit_repo.dart';
 import 'package:flint/ui/screens/editor/profile/yaml_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 
-import '../profile/fakes.dart';
 import 'harness.dart';
 
 const _message =
@@ -32,14 +29,8 @@ final _lines = [
 final _file = _lines.join('\n');
 
 void main() {
-  Future<FakeEditorIo> pump(WidgetTester tester, Widget page) => pumpEditor(
-    tester,
-    page,
-    io: FakeEditorIo(RoutingModel.fromYaml(_file))..yaml = _file,
-    overrides: [
-      profileEditRepoProvider.overrideWithValue(FakeProfileEditRepo(_file)),
-    ],
-  );
+  Future<FakeEditorIo> pump(WidgetTester tester, Widget page) =>
+      pumpEditor(tester, page, io: FakeEditorIo.file(_file));
 
   // The YAML is open with «sub-rules» on screen.
   Future<void> expectYamlAtScenarios(WidgetTester tester) async {

@@ -5,9 +5,64 @@ import 'package:flint/common/error_text.dart';
 import 'package:flint/common/file.dart';
 import 'package:flint/common/provider_cache.dart';
 import 'package:flint/profile_routing/profile_references.dart';
+import 'package:flint/profile_routing/reapply.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/target_validation.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
+
+// How a change of a profile gets kept: it runs [write], and [onWritten] once
+// that holds or [onPutBack] once it was taken back ([writeProfileFile]).
+// Returns why it was, or null.
+typedef SaveProfile =
+    Future<String?> Function({
+      required Future<String?> Function() write,
+      required void Function() onWritten,
+      required void Function() onPutBack,
+    });
+
+// Writes [next] as the profile's [file] once the core's [validate] passes,
+// kept as [save] keeps any change of the profile; [onChanged] runs once it
+// holds and once it was put back. Once it holds, the apps it lets out of the
+// tunnel are noted in [releasedApps], so a subscription update does not
+// bring them back. Returns why it was refused, or null.
+Future<String?> saveProfileText({
+  required File file,
+  required File releasedApps,
+  required String next,
+  required Future<String> Function(String yaml) validate,
+  required SaveProfile save,
+  required void Function() onChanged,
+}) async {
+  final exists = await file.exists();
+  // Read as text a leading byte order mark is gone; it goes back with the
+  // write, so an edit keeps it and an undo gives the file back exactly.
+  final bom =
+      exists &&
+      _startsWithBom(
+        await file.openRead(0, 3).fold<List<int>>([], (a, b) => a..addAll(b)),
+      );
+  final before = exists ? await file.readAsString() : '';
+  final refusal = await save(
+    write: () async {
+      final message = await validate(next);
+      if (message.isNotEmpty) return message;
+      await file.safeWriteAsString(bom ? '﻿$next' : next);
+      return null;
+    },
+    onWritten: onChanged,
+    onPutBack: onChanged,
+  );
+  if (refusal == null) {
+    await recordReleasedApps(releasedApps, before: before, after: next);
+  }
+  return refusal;
+}
+
+bool _startsWithBom(List<int> bytes) =>
+    bytes.length >= 3 &&
+    bytes[0] == 0xEF &&
+    bytes[1] == 0xBB &&
+    bytes[2] == 0xBF;
 
 // Changes a profile's [files] with [write]. Returns why it was refused, or
 // null; after a refusal they are put back as they were.
@@ -111,23 +166,12 @@ Future<void> addRemarkGroups(
 
 // What the rules of [config] refer to and it does not define, as the core
 // would report it. The core itself looks only once it has let go of the
-// config it runs.
-//
-// A subscription split by its remarks brings groups of its own when it is
-// converted: with one in the profile ([splits]) what seems missing is looked
-// for again after [convert], which works on copies of the cached files: the
-// config may yet be refused.
+// config it runs. The groups a subscription split by remarks brings are
+// added before ([addRemarkGroups]).
 Future<List<String>> missingInConfig(
   Map<String, dynamic> config, {
   required Future<String> Function(Map<String, dynamic>) encode,
-  required bool splits,
-  required Future<void> Function(Map<String, dynamic>) convert,
-}) async {
-  final missing = _missingIn(await encode(config));
-  if (missing.isEmpty || !splits) return missing;
-  await withScratchProviders(config, () => convert(config));
-  return _missingIn(await encode(config));
-}
+}) async => _missingIn(await encode(config));
 
 List<String> _missingIn(String config) {
   final doc = ProfileRulesDocument(config);

@@ -667,9 +667,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "diagAppUnknownStrict": MessageLookupByLibrary.simpleMessage(
       "アプリ不明: プロセス検索はルールが必要とする場合のみ有効です",
     ),
-    "diagApplyFailed": MessageLookupByLibrary.simpleMessage(
-      "コアはこのルールを含むプロファイルを適用しませんでした。プロファイルは元に戻されました。開いていた接続は切断された可能性があります。",
-    ),
     "diagAutoScroll": MessageLookupByLibrary.simpleMessage("自動スクロール"),
     "diagBatteryText": MessageLookupByLibrary.simpleMessage(
       "システムはトンネル経由のトラフィックを発信元のアプリに計上し、Flint は画面が消えてから 20 秒後にウェイクロックを解放します。ここの数値はシステム自身のカウンターによるものです。",
@@ -834,6 +831,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "edACmpRegex": MessageLookupByLibrary.simpleMessage("正規表現"),
     "edACmpSuffix": MessageLookupByLibrary.simpleMessage("サブドメインを含む"),
     "edACompareAs": MessageLookupByLibrary.simpleMessage("アドレスの比較方法"),
+    "edACountryDE": MessageLookupByLibrary.simpleMessage("ドイツ"),
+    "edACountryFI": MessageLookupByLibrary.simpleMessage("フィンランド"),
+    "edACountryFR": MessageLookupByLibrary.simpleMessage("フランス"),
+    "edACountryGB": MessageLookupByLibrary.simpleMessage("イギリス"),
+    "edACountryJP": MessageLookupByLibrary.simpleMessage("日本"),
+    "edACountryNL": MessageLookupByLibrary.simpleMessage("オランダ"),
+    "edACountryRU": MessageLookupByLibrary.simpleMessage("ロシア"),
+    "edACountrySE": MessageLookupByLibrary.simpleMessage("スウェーデン"),
+    "edACountrySG": MessageLookupByLibrary.simpleMessage("シンガポール"),
+    "edACountryTR": MessageLookupByLibrary.simpleMessage("トルコ"),
+    "edACountryUS": MessageLookupByLibrary.simpleMessage("アメリカ"),
     "edACreate": MessageLookupByLibrary.simpleMessage("作成"),
     "edACustomInterval": MessageLookupByLibrary.simpleMessage("別の間隔…"),
     "edADeleteRule": MessageLookupByLibrary.simpleMessage("ルールを削除"),

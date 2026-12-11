@@ -158,6 +158,23 @@ void main() {
         {'kind': 'any_cellular'},
       ]);
     });
+
+    test('a profile the app could not build says why, with no bundle', () {
+      const refused = NetworkRulesBundle.refused(
+        name: 'Work',
+        reason: 'no proxy group',
+      );
+      expect(refused.dir, isNull);
+      final json = encodeNetworkRulesMirror(
+        enabled: true,
+        defaultAction: DefaultNetworkAction.leaveAsIs,
+        rules: const [],
+        bundles: const {7: refused},
+      );
+      expect((jsonDecode(json) as Map)['profiles'], {
+        '7': {'refused': 'no proxy group', 'name': 'Work'},
+      });
+    });
   });
 
   group('writeNetworkRulesMirror', () {

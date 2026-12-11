@@ -3,16 +3,17 @@ import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/node_draft.dart';
 import 'package:flint/profile_routing/profile_edit.dart';
 import 'package:flint/profile_routing/profile_problem.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flint/ui/screens/editor/profile/common.dart';
-import 'package:flint/ui/screens/editor/profile/profile_edit_repo.dart';
+import 'package:flint/ui/screens/editor/profile/profile_edits.dart';
+import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/ui/screens/editor/profile/yaml_screen.dart';
 import 'package:flint/common/navigator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flint/ui/screens/editor/common/common.dart';
+import 'package:flint/ui/screens/editor/common/edit_feedback.dart';
+import 'package:flint/ui/screens/editor/common/text_sheet.dart';
 
 /// The fields typed straight into the form; the rest open a sheet.
 const _inlineFields = {'name', 'server', 'port', 'uuid', 'password'};
@@ -146,7 +147,12 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> with FormSave {
         final now = current.servers.whereType<NodeSource>().where(
           (s) => s.name == original,
         );
-        if (original == null || now.isEmpty) {
+        // Gone since the form opened (a subscription update renamed or
+        // dropped it): saved as new, it would bring the old server back.
+        if (original != null && now.isEmpty) {
+          throw EditRefused(l10n.edBNodeChangedMeanwhile);
+        }
+        if (original == null) {
           return current.copyWith(
             servers: [
               ...current.servers,
@@ -591,7 +597,7 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> with FormSave {
   }
 }
 
-/// A form field that opens a picker instead of a keyboard («Тип ⇅»).
+/// A form field that opens a picker instead of a keyboard («Type ⇅»).
 class SelectField extends StatelessWidget {
   final String label;
   final String value;

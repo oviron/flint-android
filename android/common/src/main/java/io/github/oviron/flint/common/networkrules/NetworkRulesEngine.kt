@@ -57,14 +57,16 @@ object NetworkRulesEngine {
         val profileId = matched?.actionProfileId
         // The profile's settings come from its bundle alone, with its config.
         val bundle = profileId?.let { mirror.bundles[it] }
+        val refused = if (bundle == null) profileId?.let { mirror.refusals[it] } else null
         return NetworkResolution(
             decision = vpnDecision(matched?.action, mirror.defaultAction),
             profileId = profileId,
             selectedMap = bundle?.selectedMap ?: emptyMap(),
-            profileName = bundle?.name,
+            profileName = bundle?.name ?: refused?.name,
             accessControl = bundle?.accessControl,
             ruleId = matched?.id,
             bundle = bundle,
+            refusal = refused?.reason,
         )
     }
 
@@ -147,6 +149,15 @@ fun actuation(decision: NetworkDecision, up: Boolean, settling: Boolean): Networ
         NetworkDecision.STOP -> decision.takeIf { up || settling }
         NetworkDecision.LEAVE_AS_IS -> null
     }
+
+// What [resolution] does to the tunnel ([actuation]), but that a start for a
+// profile the app published no bundle for does not run: it would bring the
+// tunnel up on the profile that ran before.
+fun actuationOf(resolution: NetworkResolution, up: Boolean, settling: Boolean): NetworkDecision? {
+    val act = actuation(resolution.decision, up, settling)
+    val unbuilt = resolution.profileId != null && resolution.bundle == null
+    return if (act == NetworkDecision.START && unbuilt) null else act
+}
 
 // Whether the start [act] calls for goes to the app with the profile switch
 // handed to it, to run once the switch ends: a start of its own could bring

@@ -2,8 +2,8 @@ import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/models/models.dart';
-import 'package:flint/services/routing_edits.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_edits.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/screens/editor/routing/apps_page.dart';
 import 'package:flint/ui/screens/editor/common/labels.dart';
 import 'package:material_ui/material_ui.dart';
@@ -90,6 +90,23 @@ void main() {
     expect(io.model.appAssignment('org.example.claude'), isNull);
   });
 
+  testWidgets('undo leaves a route changed since and says so', (tester) async {
+    final io = await pumpEditor(
+      tester,
+      const AppsRoutingPage(profileId: profileId),
+    );
+    await tester.tap(find.text('Claude'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Через VPN').last);
+    await tester.pumpAndSettle();
+    // The YAML sends the app elsewhere before Undo is tapped.
+    io.model = io.model.withAppRoute('org.example.claude', toBlock);
+    await tester.tap(find.text('Отменить'));
+    await tester.pumpAndSettle();
+    expect(io.model.appRoute('org.example.claude'), toBlock);
+    expect(find.text('Отменить нельзя: профиль уже изменился'), findsOneWidget);
+  });
+
   testWidgets('a mode switch asks first', (tester) async {
     final io = await pumpEditor(
       tester,
@@ -111,8 +128,9 @@ void main() {
     final io = await pumpEditor(
       tester,
       const AppsRoutingPage(profileId: profileId),
-      model: sampleModel.copyWith(degenerateBoth: true),
-      restricted: true,
+      // Both lists of the tunnel are set.
+      io: FakeEditorIo(sampleModel, apps: sampleApps, restricted: true)
+        ..yaml += '  exclude-package:\n    - org.example.other\n',
     );
     expect(find.text('Часть приложений скрыта'), findsOneWidget);
     expect(find.text('Разрешить'), findsOneWidget);
@@ -176,9 +194,8 @@ void main() {
         '  - PROCESS-NAME,org.example.chrome,DIRECT\n'
         '  - MATCH,DIRECT\n';
     List<String> rules(FakeEditorIo io) =>
-        serializeRoutingRules(ProfileRulesDocument(io.yaml!).rules);
-    final io = FakeEditorIo(RoutingModel.fromYaml(file), apps: sampleApps)
-      ..yaml = file;
+        serializeRoutingRules(ProfileRulesDocument(io.yaml).rules);
+    final io = FakeEditorIo.file(file, apps: sampleApps);
     await pumpEditor(
       tester,
       const AppsRoutingPage(profileId: profileId),
@@ -246,7 +263,7 @@ void main() {
     expect(find.text('Через эту группу профиля'), findsOneWidget);
     await tester.tap(find.text('Work').last);
     await tester.pumpAndSettle();
-    expect(io.writes, isEmpty);
+    expect(io.models, isEmpty);
 
     await open();
     await tester.tap(find.text('Блокировать'));

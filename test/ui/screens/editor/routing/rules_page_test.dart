@@ -4,7 +4,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/routing/rules_page.dart';
 import 'package:flint/ui/screens/editor/routing/scenario_page.dart';
@@ -61,7 +61,7 @@ rules:
   -   "GEOIP, private, DIRECT, no-resolve, src"
   - MATCH,Proxy
 ''';
-      final io = FakeEditorIo(RoutingModel.fromYaml(file))..yaml = file;
+      final io = FakeEditorIo.file(file);
       await pumpEditor(tester, const RulesPage(profileId: profileId), io: io);
       await tester.drag(find.text('Домен и поддомены'), const Offset(-600, 0));
       await tester.pumpAndSettle();
@@ -77,7 +77,7 @@ rules:
       if (edited) {
         expect(io.yaml, startsWith(edit));
         expect(
-          ProfileRulesDocument(io.yaml!).ruleLines,
+          ProfileRulesDocument(io.yaml).ruleLines,
           ProfileRulesDocument(file).ruleLines,
         );
       } else {
@@ -123,13 +123,13 @@ rules:
         '  - MATCH,Proxy\n';
 
     Future<FakeEditorIo> open(WidgetTester tester, [String file = yaml]) async {
-      final io = FakeEditorIo(RoutingModel.fromYaml(file))..yaml = file;
+      final io = FakeEditorIo.file(file);
       await pumpEditor(tester, const RulesPage(profileId: profileId), io: io);
       return io;
     }
 
     List<String> rules(FakeEditorIo io) =>
-        serializeRoutingRules(ProfileRulesDocument(io.yaml!).rules);
+        serializeRoutingRules(ProfileRulesDocument(io.yaml).rules);
 
     for (final (label, line) in const [
       ('Через VPN', 'DOMAIN-SUFFIX,a.example,Proxy'),
@@ -320,7 +320,7 @@ rules:
     await tester.enterText(find.byType(EditableText), '   ');
     await tester.tap(find.text('Создать'));
     await tester.pumpAndSettle();
-    expect(io.writes, isEmpty);
+    expect(io.models, isEmpty);
     expect(io.model.scenarios, sampleModel.scenarios);
   });
 
@@ -331,7 +331,7 @@ rules:
       model: sampleModel.copyWith(
         globalRules: [
           ...sampleModel.globalRules,
-          const ListRule(listId: 'blocked', dest: toBlock),
+          const ListRule(listId: 'blocked-domains', dest: toBlock),
         ],
       ),
     );
@@ -464,7 +464,7 @@ rules:
   ) async {
     final io = FakeEditorIo(sampleModel);
     io.yaml = 'rules: []\n';
-    io.model = RoutingModel.fromYaml(io.yaml = sampleModel.patchOnto(io.yaml!));
+    io.model = RoutingModel.fromYaml(io.yaml = sampleModel.patchOnto(io.yaml));
     await pumpEditor(tester, const RulesPage(profileId: profileId), io: io);
     await tester.tap(find.text('Новое правило'));
     await tester.pumpAndSettle();
@@ -517,7 +517,7 @@ rules:
     }
 
     await blockAndUndo();
-    expect(io.writes.first.defaultRoute, toBlock);
+    expect(io.models.first.defaultRoute, toBlock);
     expect(io.model.defaultRoute, isNull);
 
     await pumpEditor(
@@ -526,7 +526,7 @@ rules:
       io: io,
     );
     await blockAndUndo();
-    expect(io.writes[2].scenarios.single.defaultDest, toBlock);
+    expect(io.models[2].scenarios.single.defaultDest, toBlock);
     expect(io.model.scenarios.single.defaultDest, isNull);
     expect(find.text('Дальше по общим правилам'), findsOneWidget);
   });
@@ -566,7 +566,10 @@ rules:
       model: sampleModel.copyWith(
         apps: const [],
         globalRules: const [
-          ListRule(listId: 'blocked', dest: ToScenario('browser-route')),
+          ListRule(
+            listId: 'blocked-domains',
+            dest: ToScenario('browser-route'),
+          ),
         ],
       ),
     );
@@ -621,7 +624,7 @@ rules:
         '  - DOMAIN-SUFFIX,b.example,DIRECT\n'
         '  - MATCH,PROXY\n';
     final semantics = tester.ensureSemantics();
-    final io = FakeEditorIo(RoutingModel.fromYaml(file))..yaml = file;
+    final io = FakeEditorIo.file(file);
     await pumpEditor(tester, const RulesPage(profileId: profileId), io: io);
     final before = io.model.globalRules;
     final row = tester.getSemantics(find.text('b.​example'));
@@ -652,7 +655,7 @@ rules:
         'rules:\n'
         '  - MATCH,PROXY\n'
         '  - MATCH,DIRECT\n';
-    final io = FakeEditorIo(RoutingModel.fromYaml(file))..yaml = file;
+    final io = FakeEditorIo.file(file);
     await pumpEditor(tester, const RulesPage(profileId: profileId), io: io);
     expect(
       find.text('Если ничего не подошло\nесть запасной MATCH: DIRECT'),

@@ -321,17 +321,18 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
 
     finalAddedRules = [];
     int droppedMatchPlaceholderCount = 0;
-    var droppedVpnCount = 0;
     final exitGroup = exitGroupOfConfig(rawConfig);
+    // A rule sent via VPN goes to the exit group of this config. Without
+    // one the build is refused: left out, the rule would let its traffic
+    // fall to the rules below, often straight past the VPN.
+    final viaVpn = parsedNewRules
+        .where((r) => r.ruleTarget == overrideVpnTarget)
+        .length;
+    if (viaVpn > 0 && exitGroup == null) throw NoExitGroupException(viaVpn);
     for (int i = 0; i < parsedNewRules.length; i++) {
       final parsed = parsedNewRules[i];
       if (parsed.ruleTarget == overrideVpnTarget) {
-        // «Через VPN»: the exit group of this config, or nothing to route to.
-        if (exitGroup != null) {
-          finalAddedRules.add(parsed.copyWith(ruleTarget: exitGroup).value);
-        } else {
-          droppedVpnCount++;
-        }
+        finalAddedRules.add(parsed.copyWith(ruleTarget: exitGroup).value);
         continue;
       }
       final isMatchPlaceholder = parsed.ruleTarget?.toUpperCase() == 'MATCH';
@@ -352,13 +353,6 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
         'Dropped $droppedMatchPlaceholderCount added rule(s) with target=MATCH: '
         'no concrete MATCH rule in base config to derive replacement target. '
         'These would have produced an invalid mihomo config.',
-        logLevel: LogLevel.warning,
-      );
-    }
-    if (droppedVpnCount > 0) {
-      commonPrint.log(
-        'Dropped $droppedVpnCount added rule(s) via VPN: the config has no '
-        'proxy group to send them to.',
         logLevel: LogLevel.warning,
       );
     }

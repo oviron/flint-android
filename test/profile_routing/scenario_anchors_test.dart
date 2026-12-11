@@ -1,9 +1,8 @@
 import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/model_edits.dart';
-import 'package:flint/profile_routing/profile_edit.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
-import 'package:flint/services/routing_edits.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_edits.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _scenarios = '''

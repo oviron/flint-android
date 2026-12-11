@@ -4,6 +4,10 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 
 ## [Unreleased]
 
+- **Renames keep the rest of an edit:** renaming a node, group or list in an edit that also changed rules, scenarios or app routes no longer drops those changes without a word.
+- **List renames keep the file's layout:** renaming a list changes only its key and the rules that name it; its comments stay, and the other lists are left as written instead of being rewritten on one line.
+- **Via-VPN Override rules need a group:** a profile with Override rules sent via VPN and no proxy group to send them to is refused with a message saying so, at start, on a subscription update and when a network rule switches to it, instead of starting without those rules and letting their traffic go direct.
+- **Diagnostics rules checked first:** an Override rule added from a connection in Diagnostics is checked by the core before it is stored, as the editor's are; when the running profile does not start with it, the rule is taken back and Diagnostics says «the profile did not start with this change; the previous one keeps running».
 - **VPN taken over:** when another VPN app starts or you tap Disconnect in Android's VPN dialog, Flint's tunnel now stops at once; before, it kept running until the app caught up.
 - **Downloaded cores run only as installed:** a core from Settings → Core version is loaded only from the folder Flint extracted it to and only while its files match what was checked at install; anything else falls back to the built-in core and says why. A core downloaded with an earlier version has no such record: it is removed from the list and offered for download again.
 - **Other apps can no longer turn the VPN on or off:** the hidden screen behind the tile, the widget, the notification and the launcher shortcut was open to any installed app, which could start or stop the tunnel without a word. Only Flint itself can open it now; the tile, the widget, the notification and the shortcut work as before.

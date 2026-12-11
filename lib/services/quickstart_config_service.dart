@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:flint/common/task.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/ingest/synthesize.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 
 // Subscription display name + provider key, derived without a second fetch:
 // profile-title (plain or `base64:`) -> Content-Disposition filename -> URL host

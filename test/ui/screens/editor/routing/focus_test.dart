@@ -1,16 +1,13 @@
-import 'package:flint/services/routing_model.dart';
-import 'package:flint/services/rule_place.dart';
+import 'package:flint/profile_routing/rule_place.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
 import 'package:flint/ui/screens/editor/routing/apps_page.dart';
-import 'package:flint/ui/screens/editor/routing/common.dart';
+import 'package:flint/ui/screens/editor/routing/routing_pieces.dart';
 import 'package:flint/ui/screens/editor/routing/rule_list.dart';
-import 'package:flint/ui/screens/editor/profile/common.dart';
-import 'package:flint/ui/screens/editor/profile/profile_edit_repo.dart';
+import 'package:flint/ui/screens/editor/profile/profile_edits.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../profile/fakes.dart' show FakeProfileEditRepo;
 import 'harness.dart';
 
 // Rule 1 is a safety rule, 2 and 3 are apps, 4..63 are the chain, 64 MATCH.
@@ -29,8 +26,7 @@ final _file = [
 ].join('\n');
 
 Future<void> _open(WidgetTester tester, {int? rule, String? scenario}) async {
-  final io = FakeEditorIo(RoutingModel.fromYaml(_file), apps: sampleApps)
-    ..yaml = _file;
+  final io = FakeEditorIo.file(_file, apps: sampleApps);
   await pumpEditor(
     tester,
     Builder(
@@ -138,9 +134,7 @@ void main() {
           '  - {name: VIDEO, type: select, proxies: [DIRECT]}\n  - {name: PROXY',
         )
         .replaceFirst('site58.example,DIRECT', 'site58.example,VIDEO');
-    final repo = FakeProfileEditRepo(file);
-    final io = FakeEditorIo(RoutingModel.fromYaml(file), apps: sampleApps)
-      ..yaml = file;
+    final io = FakeEditorIo.file(file, apps: sampleApps);
     await pumpEditor(
       tester,
       Scaffold(
@@ -148,7 +142,7 @@ void main() {
           builder: (context) => TextButton(
             onPressed: () => deleteFromProfile(
               context,
-              repo,
+              io,
               profileId,
               name: 'VIDEO',
               group: true,
@@ -158,11 +152,10 @@ void main() {
         ),
       ),
       io: io,
-      overrides: [profileEditRepoProvider.overrideWithValue(repo)],
     );
     await tester.tap(find.text('delete'));
     await tester.pumpAndSettle();
-    expect(repo.writes, 0);
+    expect(io.models, isEmpty);
     await tester.tap(find.text('Показать'));
     await tester.pumpAndSettle();
     expect(_lit(tester), ['site58.example']);

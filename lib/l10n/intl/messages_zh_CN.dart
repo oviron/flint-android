@@ -630,9 +630,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "diagAppUnknownStrict": MessageLookupByLibrary.simpleMessage(
       "应用未知：仅在规则需要时才查找进程",
     ),
-    "diagApplyFailed": MessageLookupByLibrary.simpleMessage(
-      "核心未应用含此规则的配置，配置已恢复原样。已打开的连接可能已中断。",
-    ),
     "diagAutoScroll": MessageLookupByLibrary.simpleMessage("自动滚动"),
     "diagBatteryText": MessageLookupByLibrary.simpleMessage(
       "系统把隧道流量计入发起它的应用，而 Flint 在屏幕熄灭 20 秒后释放唤醒锁。这里的数字来自系统自身的计数器。",
@@ -783,6 +780,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "edACmpRegex": MessageLookupByLibrary.simpleMessage("正则"),
     "edACmpSuffix": MessageLookupByLibrary.simpleMessage("包括子域名"),
     "edACompareAs": MessageLookupByLibrary.simpleMessage("地址比较方式"),
+    "edACountryDE": MessageLookupByLibrary.simpleMessage("德国"),
+    "edACountryFI": MessageLookupByLibrary.simpleMessage("芬兰"),
+    "edACountryFR": MessageLookupByLibrary.simpleMessage("法国"),
+    "edACountryGB": MessageLookupByLibrary.simpleMessage("英国"),
+    "edACountryJP": MessageLookupByLibrary.simpleMessage("日本"),
+    "edACountryNL": MessageLookupByLibrary.simpleMessage("荷兰"),
+    "edACountryRU": MessageLookupByLibrary.simpleMessage("俄罗斯"),
+    "edACountrySE": MessageLookupByLibrary.simpleMessage("瑞典"),
+    "edACountrySG": MessageLookupByLibrary.simpleMessage("新加坡"),
+    "edACountryTR": MessageLookupByLibrary.simpleMessage("土耳其"),
+    "edACountryUS": MessageLookupByLibrary.simpleMessage("美国"),
     "edACreate": MessageLookupByLibrary.simpleMessage("创建"),
     "edACustomInterval": MessageLookupByLibrary.simpleMessage("其他间隔…"),
     "edADeleteRule": MessageLookupByLibrary.simpleMessage("删除规则"),
