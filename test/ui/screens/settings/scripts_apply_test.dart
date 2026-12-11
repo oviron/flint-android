@@ -54,7 +54,11 @@ void main() {
     Future<ProviderContainer> container0(List<int> deleted) async {
       final fake = FakeScripts(scripts, deleted);
       final container = ProviderContainer(
-        overrides: [scriptsProvider.overrideWith(() => fake)],
+        overrides: [
+          scriptsProvider.overrideWith(() => fake),
+          // No database here: no profile uses the scripts.
+          profilesProvider.overrideWithBuild((_, _) => const []),
+        ],
       );
       addTearDown(container.dispose);
       final keep = container.listen(scriptsProvider, (_, _) {});
@@ -69,23 +73,32 @@ void main() {
         final cleared = <int>[];
         final container = await container0(deleted);
         final gate = Completer<void>();
+        // The refresh is at [stage]: what comes before it may wait on the
+        // platform, longer than a turn of the event loop under load.
+        final there = Completer<void>();
+        Future<void> hold(String at) async {
+          if (stage != at) return;
+          there.complete();
+          await gate.future;
+        }
+
         final refresh = refreshScript(
           container,
           scripts.first,
           urlOf: (_) async => 'https://scripts.example/a.js',
           download: (_) async {
-            if (stage == 'download') await gate.future;
+            await hold('download');
             return 'new';
           },
           contentOf: (_) async => 'old',
           check: (_, _) async => null,
           save: (s, _) async {
-            if (stage == 'save') await gate.future;
+            await hold('save');
             return s;
           },
           clearFiles: (id) async => cleared.add(id),
         );
-        await Future<void>.delayed(Duration.zero);
+        await there.future;
         await deleteScripts(container, scripts, clearFiles: (_) async {});
         gate.complete();
         expect((await refresh).outcome, ScriptRefresh.gone);

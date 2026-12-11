@@ -20,6 +20,11 @@ bool shouldRunVpnReestablish({
   );
 }
 
+/// A new tunnel to set up: for an app set that changed ([force]), for a
+/// tunnel set up again whatever the settings ([recreate]), or else for a
+/// new VPN state; [request] is the rule's switch it is for.
+typedef ReestablishPlan = ({bool force, bool recreate, int? request});
+
 /// What the next new tunnel is for, gathered from the changes since the
 /// last one: whether one is due, and what it carries. The manager hears the
 /// changes and runs the timer; the decision is here.
@@ -66,7 +71,7 @@ class ReestablishPlanner {
 
   /// Takes the new tunnel due now, or null when one is under way or none
   /// is due; what it carries is cleared. [finish] when it is done.
-  ({bool recreate, int? request})? begin({
+  ReestablishPlan? begin({
     required bool isStarted,
     required Object current,
     required Object? established,
@@ -82,10 +87,27 @@ class ReestablishPlanner {
       return null;
     }
     _running = true;
-    final plan = (recreate: _recreate, request: _request);
+    final plan = (force: _force, recreate: _recreate, request: _request);
     clear();
     return plan;
   }
 
   void finish() => _running = false;
+
+  /// Whether [plan], taken some time ago, is still due: one set up again
+  /// always is; one for an app set while the set still differs
+  /// ([appsChanged]); one for a new VPN state while it differs from the one
+  /// [established]. None is once stopped.
+  static bool stillDue(
+    ReestablishPlan plan, {
+    required bool isStarted,
+    required Object current,
+    required Object? established,
+    required bool Function() appsChanged,
+  }) => shouldRunVpnReestablish(
+    isStarted: isStarted,
+    forceReestablish: plan.recreate || (plan.force && appsChanged()),
+    currentVpnState: current,
+    lastVpnState: established,
+  );
 }

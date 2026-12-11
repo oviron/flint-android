@@ -16,8 +16,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// What a reconnect does to the tunnel.
 abstract class TunnelRebuild {
   /// The tunnel's stop and start as one step, after the launch; nothing
-  /// when it no longer runs by then.
-  Future<void> rebuild({int? request});
+  /// when it no longer runs by then, or [stillDue] says it is not due.
+  Future<void> rebuild({int? request, bool Function()? stillDue});
 
   void notice({required bool recreate});
 }
@@ -28,7 +28,8 @@ class _AppRebuild implements TunnelRebuild {
   const _AppRebuild(this._controller);
 
   @override
-  Future<void> rebuild({int? request}) => _controller.rebuild(request: request);
+  Future<void> rebuild({int? request, bool Function()? stillDue}) =>
+      _controller.rebuild(request: request, stillDue: stillDue);
 
   @override
   void notice({required bool recreate}) => uiHost.showNotifier(
@@ -125,7 +126,20 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
     if (plan == null) return;
     try {
       _rebuild.notice(recreate: plan.recreate);
-      await _rebuild.rebuild(request: plan.request);
+      await _rebuild.rebuild(
+        request: plan.request,
+        // Asked again in its turn: a change back meanwhile leaves the
+        // tunnel as it is.
+        stillDue: () =>
+            mounted &&
+            ReestablishPlanner.stillDue(
+              plan,
+              isStarted: ref.read(isStartProvider),
+              current: ref.read(vpnStateProvider),
+              established: ref.read(tunnelRunProvider).vpnState,
+              appsChanged: _appsChanged,
+            ),
+      );
     } finally {
       _planner.finish();
     }

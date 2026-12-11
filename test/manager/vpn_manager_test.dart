@@ -13,9 +13,16 @@ import 'package:flutter_test/flutter_test.dart';
 class _Rebuild implements TunnelRebuild {
   final calls = <(String, int?)>[];
 
+  /// Holds a rebuild in the lane, as a start or stop ahead of it would.
+  Completer<void>? queued;
+
   @override
-  Future<void> rebuild({int? request}) async =>
-      calls.addAll([('stop', request), ('start', request)]);
+  Future<void> rebuild({int? request, bool Function()? stillDue}) async {
+    await queued?.future;
+    // As RunController.rebuild: what is no longer due by its turn is not done.
+    if (stillDue != null && !stillDue()) return;
+    calls.addAll([('stop', request), ('start', request)]);
+  }
 
   @override
   void notice({required bool recreate}) {}
@@ -166,6 +173,36 @@ void main() {
       await tester.pump(const Duration(seconds: 3));
 
       expect(rebuild.calls, [('stop', 4), ('start', 4)]);
+    });
+
+    testWidgets('an apply that takes the tunnel\'s set back while the rebuild '
+        'waits its turn leaves the tunnel as it is', (tester) async {
+      await pump(tester);
+      await runningWith(
+        tester,
+        apps: onlyFlint,
+        accepted: everyApp,
+        shown: onlyFlint,
+      );
+      rebuild.queued = Completer();
+
+      container.read(vpnReestablishSignalProvider.notifier).bump();
+      await tester.pump(const Duration(seconds: 3));
+      // The set the tunnel runs is the one accepted again.
+      container
+          .read(appliedCoreProvider.notifier)
+          .accepted(
+            const {},
+            profileId: 1,
+            port: 7890,
+            lan: false,
+            setupState: _setup,
+            accessControl: onlyFlint,
+          );
+      rebuild.queued!.complete();
+      await tester.pump();
+
+      expect(rebuild.calls, isEmpty);
     });
 
     testWidgets('a later apply that took the tunnel\'s set back rebuilds '

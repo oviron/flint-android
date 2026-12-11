@@ -205,6 +205,18 @@ void main() {
       expect(h.read(isStartProvider), isTrue);
     });
 
+    test('a rebuild no longer due by its turn leaves the tunnel up', () async {
+      final h = harness();
+      await h.controller.launch();
+      await h.run.updateStatus(true);
+      calls.clear();
+
+      await h.run.rebuild(stillDue: () => false);
+
+      expect(calls, isEmpty);
+      expect(h.read(isStartProvider), isTrue);
+    });
+
     test('a stop closes the listeners and the service, then resets the '
         'traffic', () async {
       final h = harness();

@@ -9,8 +9,25 @@ void main() {
     bool started = true,
     Object current = 'same',
     bool apps = true,
-  }) => p.begin(
-    isStarted: started,
+  }) {
+    final plan = p.begin(
+      isStarted: started,
+      current: current,
+      established: 'same',
+      appsChanged: () => apps,
+    );
+    return plan == null
+        ? null
+        : (recreate: plan.recreate, request: plan.request);
+  }
+
+  bool stillDue(
+    ReestablishPlan plan, {
+    Object current = 'same',
+    bool apps = true,
+  }) => ReestablishPlanner.stillDue(
+    plan,
+    isStarted: true,
     current: current,
     established: 'same',
     appsChanged: () => apps,
@@ -61,5 +78,34 @@ void main() {
     expect(begin(p, started: false), isNull);
     p.clear();
     expect(begin(p), isNull);
+  });
+
+  group('still due by its turn', () {
+    test('for an app set: only while the set still differs', () {
+      const plan = (force: true, recreate: false, request: null);
+      expect(stillDue(plan), isTrue);
+      expect(stillDue(plan, apps: false), isFalse);
+    });
+
+    test('for a new VPN state: only while it differs from the tunnel\'s', () {
+      const plan = (force: false, recreate: false, request: null);
+      expect(stillDue(plan, current: 'other'), isTrue);
+      expect(stillDue(plan), isFalse);
+    });
+
+    test('a tunnel set up again always is, but not once stopped', () {
+      const plan = (force: false, recreate: true, request: null);
+      expect(stillDue(plan, apps: false), isTrue);
+      expect(
+        ReestablishPlanner.stillDue(
+          plan,
+          isStarted: false,
+          current: 'same',
+          established: 'same',
+          appsChanged: () => true,
+        ),
+        isFalse,
+      );
+    });
   });
 }

@@ -109,7 +109,8 @@ typedef StoredAccessControl = ({int profileId, AccessControlProps acl});
 /// clears it ([clear], with [edited] when the file changed). A set that was
 /// on won over the file's lists, so it replaces them; one that was off chose
 /// nothing and is only cleared; one whose file is missing stays for a later
-/// try. [writeProfile] puts the file on disk whole before it returns, so a
+/// try, as does one whose file does not read or write, which is logged.
+/// [writeProfile] puts the file on disk whole before it returns, so a
 /// crash at any point leaves the set to move again, and moving it again
 /// writes the same file. The global app filter never chose the tunnel's
 /// apps, only their sort and filters on screen, so nothing of it moves.
@@ -124,9 +125,19 @@ Future<void> moveStoredAccessControl(
       await clear(profileId, edited: false);
       continue;
     }
-    final yaml = await readProfile(profileId);
-    if (yaml == null) continue;
-    await writeProfile(profileId, profileYamlWithApps(yaml, acl));
+    // One profile that does not read or write never stops the launch: its
+    // set stays, and the next launch tries it again.
+    try {
+      final yaml = await readProfile(profileId);
+      if (yaml == null) continue;
+      await writeProfile(profileId, profileYamlWithApps(yaml, acl));
+    } on Exception catch (e) {
+      commonPrint.log(
+        'app set of profile $profileId not moved: ${errorText(e)}',
+        logLevel: LogLevel.warning,
+      );
+      continue;
+    }
     await clear(profileId, edited: true);
   }
 }
