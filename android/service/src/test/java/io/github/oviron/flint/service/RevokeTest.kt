@@ -25,14 +25,16 @@ class RevokeTest {
         val announced = AtomicInteger()
         val tearDowns = AtomicInteger()
         val modulesLoaded = AtomicInteger()
+        val revokes = AtomicInteger()
 
         @Volatile
         var tunUp = false
 
-        override fun handleDestroy(requested: Boolean) {
+        override fun handleDestroy(requested: Boolean, revoked: Boolean) {
             if (destroyed) return
             destroyed = true
             if (!requested) announced.incrementAndGet()
+            if (revoked) revokes.incrementAndGet()
         }
 
         // The VPN start: modules, then establish() (outside the gate: it waits),
@@ -64,6 +66,8 @@ class RevokeTest {
         assertFalse(service.tunUp)
         assertEquals(1, service.tearDowns.get())
         assertEquals(1, service.announced.get())
+        // As a revoke: the app takes it for the person's off (RunCause.Revoke).
+        assertEquals(1, service.revokes.get())
     }
 
     @Test

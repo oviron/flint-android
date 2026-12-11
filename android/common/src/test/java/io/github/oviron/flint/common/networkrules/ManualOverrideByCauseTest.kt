@@ -40,6 +40,17 @@ class ManualOverrideByCauseTest {
         )
     }
 
+    // Disconnect in Android's VPN dialog, or another VPN app taking over, is an
+    // explicit off: the rules do not bring the VPN back (and with the app open,
+    // Android's consent dialog with it) until the network changes.
+    @Test
+    fun `a revoke is an off by hand`() {
+        assertEquals(
+            ManualOverride.VPN_OFF,
+            overrideAfterTransition(null, running = false, desired = true, cause = RunCause.Revoke),
+        )
+    }
+
     @Test
     fun `a crash right after the engine's start overrides nothing`() {
         // :remote dies once the rule turned the VPN on: STOP, then a recovery START.

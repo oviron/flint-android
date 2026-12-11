@@ -1,7 +1,7 @@
 package io.github.oviron.flint.common
 
 // Who asked for a start or a stop; the run state it ends in carries it. Only
-// the person's own requests (the app, the tile) are a change by hand.
+// the person's own requests (the app, the tile) and a revoke are a change by hand.
 sealed interface RunCause {
     // A network rule, acting on the engine's decision number [decision].
     data class Engine(val decision: Long) : RunCause
@@ -11,8 +11,12 @@ sealed interface RunCause {
 
     data object Tile : RunCause
 
-    // Android or Flint itself: a boot, Always-on VPN, a revoke, a crash and its
-    // recovery, or the state read back from :remote.
+    // Disconnect in Android's VPN dialog, or another VPN app taking over: an
+    // explicit off, the person's (or that app's), not one to undo.
+    data object Revoke : RunCause
+
+    // Android or Flint itself: a boot, Always-on VPN, a service the system took
+    // down, a crash and its recovery, or the state read back from :remote.
     data object System : RunCause
 }
 
