@@ -52,13 +52,27 @@ object SyncedDisk : Disk {
     fun syncDir(dir: File?) {
         if (dir == null) return
         try {
-            FileChannel.open(dir.toPath(), StandardOpenOption.READ).use { it.force(true) }
+            forceDir(dir)
         } catch (_: IOException) {
             // Not a directory this JVM can open.
         }
     }
 
     // [paths], files and directories, on disk (the app's own files, such as the
-    // network rules' bundles before the mirror that names them).
-    fun sync(paths: List<File>) = paths.forEach { if (it.isDirectory) syncDir(it) else if (it.isFile) syncFile(it) }
+    // network rules' bundles before the mirror that names them, or a restore's
+    // before its journal goes). A path not there is passed over; one that
+    // cannot be synced throws, so the caller never takes it as on disk.
+    // [strict] off is for a desktop JVM, which cannot open a directory.
+    fun sync(paths: List<File>, strict: Boolean = onAndroid) = paths.forEach {
+        if (it.isDirectory) {
+            if (strict) forceDir(it) else syncDir(it)
+        } else if (it.isFile) {
+            syncFile(it)
+        }
+    }
+
+    private fun forceDir(dir: File) = FileChannel.open(dir.toPath(), StandardOpenOption.READ).use { it.force(true) }
+
+    // ART names itself Dalvik.
+    private val onAndroid = System.getProperty("java.vm.name") == "Dalvik"
 }
