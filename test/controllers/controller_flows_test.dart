@@ -199,6 +199,69 @@ void main() {
       expect(calls.sublist(up), isNot(contains('core.stopListener')));
       expect(h.read(isStartProvider), isTrue);
     });
+
+    test('a refusal while a start already asked for waits for the profile '
+        'lane leaves the start the last word: a later crash of the core '
+        'still brings the tunnel back', () async {
+      final h = harness();
+      h.read(runStateProvider.notifier).report(DateTime.now());
+      h.read(startupGateProvider).open();
+      h.transactions.refuse[first.id] = 'bad rule';
+      final edit = Completer<void>();
+      final editing = h.read(profileQueueProvider).run(() async {
+        await edit.future;
+        await h.applier.applyProfile(force: true);
+        // The start's own apply, after this turn, is taken.
+        h.transactions.refuse.clear();
+      });
+      // A start asked for now (a restart's, the launch's), whose apply
+      // waits for the edit's turn.
+      final start = h.run.startApplying();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      edit.complete();
+      await Future.wait([editing, start]).timeout(const Duration(seconds: 5));
+      await h
+          .read(statusQueueProvider)
+          .run(() async {})
+          .timeout(const Duration(seconds: 5));
+      expect(h.read(isStartProvider), isTrue);
+      calls.clear();
+
+      // The core's process dies with the tunnel; the service brings it back.
+      h.core.connected = false;
+      h.service.runTime = null;
+      await h.run.applyRunState(null);
+      await h.run
+          .ensureStatus(true, restoring: true)
+          .timeout(const Duration(seconds: 5));
+
+      expect(calls, contains('core.startListener'));
+      expect(calls, contains('service.start'));
+      expect(h.read(isStartProvider), isTrue);
+    });
+
+    test('a restart whose apply is taken but whose listeners do not start '
+        'shows off, not the tunnel it had', () async {
+      final h = harness(
+        settings: const AppSettingProps(
+          disclaimerAccepted: true,
+          crashReports: false,
+          usageStats: false,
+          autoRun: true,
+        ),
+      );
+      await h.controller.launch();
+      expect(h.read(isStartProvider), isTrue);
+      h.core.listenersStart = false;
+      calls.clear();
+
+      await h.run.restartCore().timeout(const Duration(seconds: 5));
+
+      expect(calls, contains('apply 1'));
+      expect(calls, contains('core.startListener'));
+      expect(h.read(isStartProvider), isFalse);
+      expect(calls, contains('service.stop'));
+    });
   });
 
   group('while the launch runs', () {
