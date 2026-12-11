@@ -2895,8 +2895,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateDownloading": MessageLookupByLibrary.simpleMessage(
       "アップデートをダウンロード中…",
     ),
+    "updateErrBusy": MessageLookupByLibrary.simpleMessage(
+      "アップデートはすでにインストール中です",
+    ),
     "updateErrDamaged": MessageLookupByLibrary.simpleMessage(
       "ダウンロードしたアップデートが破損しています。もう一度お試しください。",
+    ),
+    "updateErrNotThisApp": MessageLookupByLibrary.simpleMessage(
+      "ダウンロードしたファイルはこの Flint のアップデートではないため、インストールされませんでした",
+    ),
+    "updateErrPermission": MessageLookupByLibrary.simpleMessage(
+      "Flint にはアプリをインストールする権限がありません。設定で許可してから、もう一度お試しください。",
     ),
     "updateErrStorage": MessageLookupByLibrary.simpleMessage(
       "アップデートをこの端末に保存できませんでした",
@@ -2906,6 +2915,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "updateErrUntrusted": MessageLookupByLibrary.simpleMessage(
       "アップデートが Flint のリリースページから届きませんでした",
+    ),
+    "updateErrVerificationBlocked": MessageLookupByLibrary.simpleMessage(
+      "Android の開発者確認によってこのアップデートがブロックされました",
+    ),
+    "updateErrVerificationOffline": MessageLookupByLibrary.simpleMessage(
+      "アップデートの開発者を確認するには、Android がネットワークに接続している必要があります。接続してもう一度お試しください。",
     ),
     "updateInstall": MessageLookupByLibrary.simpleMessage("インストール"),
     "updateInstallFailed": MessageLookupByLibrary.simpleMessage(

@@ -177,6 +177,26 @@ class UpdatePlugin implements DirectHttpTransport {
     );
   }
 
+  /// The reason a refused install stands for, from the code the native
+  /// side (UpdatePlugin.kt, UpdateInstallReceiver.kt) answers with. Null
+  /// where there is nothing to say beyond that the install failed, and for
+  /// a release that needs a newer Android, which is told apart.
+  static UpdateException? mapInstallError(PlatformException e) {
+    final failure = switch (e.code) {
+      'verification_blocked' => switch (e.details) {
+        {'reason': 'network'} => UpdateFailure.verificationOffline,
+        _ => UpdateFailure.verificationBlocked,
+      },
+      'verification_failed' => UpdateFailure.notThisApp,
+      'permission_denied' => UpdateFailure.permission,
+      'already_installing' => UpdateFailure.busy,
+      _ => null,
+    };
+    return failure == null
+        ? null
+        : UpdateException(failure, '${e.code}: ${e.message}');
+  }
+
   /// The error a native download failure stands for. The native message
   /// stays in the exception for the logs; what the person reads comes from
   /// the reason.

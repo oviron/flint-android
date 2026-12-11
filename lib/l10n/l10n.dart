@@ -1878,6 +1878,56 @@ class AppLocalizations {
     );
   }
 
+  /// `Android needs a network connection to verify the update's developer. Connect and try again.`
+  String get updateErrVerificationOffline {
+    return Intl.message(
+      'Android needs a network connection to verify the update\'s developer. Connect and try again.',
+      name: 'updateErrVerificationOffline',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Android's developer verification blocked this update`
+  String get updateErrVerificationBlocked {
+    return Intl.message(
+      'Android\'s developer verification blocked this update',
+      name: 'updateErrVerificationBlocked',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The downloaded file is not an update of this Flint, so it was not installed`
+  String get updateErrNotThisApp {
+    return Intl.message(
+      'The downloaded file is not an update of this Flint, so it was not installed',
+      name: 'updateErrNotThisApp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Flint is not allowed to install apps. Allow it in Settings, then try again.`
+  String get updateErrPermission {
+    return Intl.message(
+      'Flint is not allowed to install apps. Allow it in Settings, then try again.',
+      name: 'updateErrPermission',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `An update is already being installed`
+  String get updateErrBusy {
+    return Intl.message(
+      'An update is already being installed',
+      name: 'updateErrBusy',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `This version needs Android {need}; your device has Android {have}. Flint keeps working on this version.`
   String updateNeedsNewerAndroid(Object need, Object have) {
     return Intl.message(

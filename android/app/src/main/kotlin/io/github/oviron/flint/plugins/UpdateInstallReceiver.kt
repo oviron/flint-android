@@ -55,21 +55,28 @@ class UpdateInstallReceiver : BroadcastReceiver() {
                 PackageInstaller.EXTRA_DEVELOPER_VERIFICATION_FAILURE_REASON,
                 PackageInstaller.DEVELOPER_VERIFICATION_FAILED_REASON_UNKNOWN,
             )
-            val fallback = when (reason) {
-                PackageInstaller.DEVELOPER_VERIFICATION_FAILED_REASON_NETWORK_UNAVAILABLE ->
-                    "Developer verification requires a network connection"
-                PackageInstaller.DEVELOPER_VERIFICATION_FAILED_REASON_DEVELOPER_BLOCKED ->
-                    "Install blocked by Android developer verification"
-                else -> "Android developer verification failed ($reason)"
-            }
+            val (kind, fallback) = verificationFailure(reason)
             val detail: String = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
                 ?.takeIf { it.isNotBlank() } ?: fallback
+            // The message is English and for the log; the app words the reason itself.
             InstallSessionRegistry.complete(
                 sessionId,
-                InstallOutcome.Failed("verification_blocked", detail),
+                InstallOutcome.Failed("verification_blocked", detail, mapOf("reason" to kind)),
             )
             return
         }
         InstallSessionRegistry.complete(sessionId, InstallOutcome.Cancelled)
+    }
+
+    companion object {
+        // Why developer verification failed, as the Dart side reads it
+        // (UpdatePlugin.mapInstallError), and the message for the log.
+        internal fun verificationFailure(reason: Int): Pair<String, String> = when (reason) {
+            PackageInstaller.DEVELOPER_VERIFICATION_FAILED_REASON_NETWORK_UNAVAILABLE ->
+                "network" to "Developer verification requires a network connection"
+            PackageInstaller.DEVELOPER_VERIFICATION_FAILED_REASON_DEVELOPER_BLOCKED ->
+                "blocked" to "Install blocked by Android developer verification"
+            else -> "unknown" to "Android developer verification failed ($reason)"
+        }
     }
 }

@@ -3426,8 +3426,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateDownloading": MessageLookupByLibrary.simpleMessage(
       "Downloading update…",
     ),
+    "updateErrBusy": MessageLookupByLibrary.simpleMessage(
+      "An update is already being installed",
+    ),
     "updateErrDamaged": MessageLookupByLibrary.simpleMessage(
       "The downloaded update is damaged. Try again.",
+    ),
+    "updateErrNotThisApp": MessageLookupByLibrary.simpleMessage(
+      "The downloaded file is not an update of this Flint, so it was not installed",
+    ),
+    "updateErrPermission": MessageLookupByLibrary.simpleMessage(
+      "Flint is not allowed to install apps. Allow it in Settings, then try again.",
     ),
     "updateErrStorage": MessageLookupByLibrary.simpleMessage(
       "Could not save the update on this device",
@@ -3437,6 +3446,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "updateErrUntrusted": MessageLookupByLibrary.simpleMessage(
       "The update did not come from Flint\'s release page",
+    ),
+    "updateErrVerificationBlocked": MessageLookupByLibrary.simpleMessage(
+      "Android\'s developer verification blocked this update",
+    ),
+    "updateErrVerificationOffline": MessageLookupByLibrary.simpleMessage(
+      "Android needs a network connection to verify the update\'s developer. Connect and try again.",
     ),
     "updateInstall": MessageLookupByLibrary.simpleMessage("Install"),
     "updateInstallFailed": MessageLookupByLibrary.simpleMessage(
