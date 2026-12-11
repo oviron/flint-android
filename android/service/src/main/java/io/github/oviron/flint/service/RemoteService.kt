@@ -94,8 +94,7 @@ class RemoteService : Service(),
                     call = { if (core) callCore(it) },
                     stopService = { session.delegate?.useService { service -> service.stop() } },
                 )
-                session.replace(null)
-                session.runTime = 0
+                session.end()
                 result.onResult(0)
             }
         }
@@ -146,18 +145,20 @@ class RemoteService : Service(),
                     return@withLock
                 }
                 session.options = options
-                session.replace(serviceDelegate(options))
+                val delegate = serviceDelegate(options)
+                session.replace(delegate)
                 session.starting = true
-                val error = startDelegate()
+                var error = startDelegate()
+                val started = if (runTime != 0L) runTime else System.currentTimeMillis()
+                // A service lost while it started ended the run already.
+                if (error == null && !session.started(delegate, started)) error = LOST_WHILE_STARTING
                 session.startError = error
                 if (error != null) {
-                    session.replace(null)
-                    session.runTime = 0
+                    session.end()
                     result.onResult(0)
                     return@withLock
                 }
-                session.runTime = if (runTime != 0L) runTime else System.currentTimeMillis()
-                result.onResult(session.runTime)
+                result.onResult(started)
             }
         }
     }
@@ -304,3 +305,5 @@ class RemoteService : Service(),
 private const val CORE_CALL_MS = 2_000L
 
 private const val NO_START = "the service did not start"
+
+private const val LOST_WHILE_STARTING = "the service went away while it started"
