@@ -16,6 +16,7 @@ import 'package:flint/providers/core_failure.dart';
 import 'package:flint/providers/plugins.dart';
 import 'package:flint/providers/port_taken.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flint/providers/vpn_reestablish_signal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -159,10 +160,15 @@ class RunController {
     });
   }
 
-  // A start marked, or a run the service reported, and no stop done since.
+  // Anything a final stop has to end: a start marked or a run the service
+  // reported, with no stop done since, or a start the service began itself
+  // (a restore, one waiting for Android's consent), which shows in Dart
+  // only as its phase until it is up.
   bool get _shown {
     final run = _ref.read(runStateProvider);
-    return run.startTime != null || run.runningSince != null;
+    return run.startTime != null ||
+        run.runningSince != null ||
+        _ref.read(tunnelPhaseProvider) != TunnelPhase.none;
   }
 
   // What actually runs from the app: shown, on a core that answers, with

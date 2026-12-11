@@ -9,7 +9,9 @@ import 'package:flint/services/profile_queue.dart';
 import 'package:flint/ui/screens/home/tunnel_control.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/own_route.dart';
+import 'package:flint/plugins/service.dart' show TunnelPhase;
 import 'package:flint/providers/profile_refusal.dart';
+import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flutter/foundation.dart' show FlutterError;
 import 'package:flutter_test/flutter_test.dart';
@@ -680,6 +682,36 @@ void main() {
 
       expect(calls, isEmpty);
       expect(h.read(isStartProvider), isFalse);
+    });
+  });
+
+  group('a start the service began itself, shown only by its phase', () {
+    test('Home\'s cancel during its restore stops it at the service: a '
+        'consent given later brings nothing up', () async {
+      final h = harness();
+      await h.controller.launch();
+      h.service.nativeStarting = true;
+      h.read(tunnelPhaseProvider.notifier).set(TunnelPhase.restoring);
+      calls.clear();
+
+      await h.read(tunnelControlProvider).stop();
+
+      expect(h.service.stops, [false]);
+      expect(h.service.consent(), isFalse);
+      expect(h.read(isStartProvider), isFalse);
+    });
+
+    test('a tile\'s stop while Android asks for consent stops it under the '
+        'tile\'s request', () async {
+      final h = harness();
+      await h.controller.launch();
+      h.service.nativeStarting = true;
+      h.read(tunnelPhaseProvider.notifier).set(TunnelPhase.consent);
+
+      await h.run.want(false, source: WishSource.service, request: 7);
+
+      expect(h.service.stopRequests, [7]);
+      expect(h.service.consent(), isFalse);
     });
   });
 

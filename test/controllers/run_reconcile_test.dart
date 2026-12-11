@@ -2,7 +2,9 @@ import 'dart:math';
 
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/plugins/service.dart' show TunnelPhase;
 import 'package:flint/providers/providers.dart';
+import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -38,11 +40,25 @@ Future<void> _interleaving(int seed) async {
   final steps = <String>[];
   final pending = <Future<void>>[];
   var request = 100;
+  // The service began a start of its own after the last wish: what runs is
+  // then the service's word, not a wish's.
+  var serviceLast = false;
 
   // A start that throws is the start's own error, told to its caller.
-  void ask(String step, Future<void> Function() run) {
+  void ask(String step, Future<void> Function() run, {bool wish = false}) {
     steps.add(step);
+    if (wish) serviceLast = false;
     pending.add(run().catchError((Object _) {}));
+  }
+
+  // Android's consent answered: the service's own start comes up unless a
+  // stop cancelled it.
+  Future<void> consent() async {
+    h.read(tunnelPhaseProvider.notifier).set(TunnelPhase.none);
+    if (!h.service.consent()) return;
+    steps.add('(it comes up)');
+    h.core.listening = true;
+    await h.run.applyRunState(h.service.runTime);
   }
 
   Future<void> settle() =>
@@ -59,22 +75,24 @@ Future<void> _interleaving(int seed) async {
         steps.add('(service throws)');
         h.service.startThrows = StateError('binder gone');
     }
-    switch (random.nextInt(9)) {
+    switch (random.nextInt(11)) {
       case 0 || 1:
-        ask('on', () => h.run.want(true));
+        ask('on', () => h.run.want(true), wish: true);
       case 2:
-        ask('off', () => h.run.want(false));
+        ask('off', () => h.run.want(false), wish: true);
       case 3:
         final r = request++;
         ask(
           'tile on $r',
           () => h.run.want(true, source: WishSource.service, request: r),
+          wish: true,
         );
       case 4:
         final r = request++;
         ask(
           'tile off $r',
           () => h.run.want(false, source: WishSource.service, request: r),
+          wish: true,
         );
       case 5:
         ask('recover', () => h.run.recover(request: request++));
@@ -87,6 +105,22 @@ Future<void> _interleaving(int seed) async {
         await settle();
         steps.add('crash');
         await _crash(h);
+      case 9:
+        // A restore, or the tile's start without the app, waiting for
+        // Android's consent: Dart sees only its phase.
+        await settle();
+        if (h.service.runTime != null || h.service.nativeStarting) break;
+        final phase = random.nextBool()
+            ? TunnelPhase.restoring
+            : TunnelPhase.consent;
+        steps.add('service starts (${phase.name})');
+        serviceLast = true;
+        h.service.nativeStarting = true;
+        h.read(tunnelPhaseProvider.notifier).set(phase);
+      case 10:
+        await settle();
+        steps.add('consent');
+        await consent();
     }
     for (var t = random.nextInt(4); t > 0; t--) {
       await Future<void>.delayed(Duration.zero);
@@ -94,6 +128,8 @@ Future<void> _interleaving(int seed) async {
   }
   await Future.wait(pending).timeout(_wait);
   await settle();
+  // The person answers a dialog still open.
+  await consent();
   // The service brings back a tunnel lost with the core, as it does.
   if (h.read(tunnelRunProvider).lostToCrash) {
     steps.add('recover');
@@ -101,8 +137,13 @@ Future<void> _interleaving(int seed) async {
   }
 
   final wish = h.read(statusQueueProvider).wish;
-  final on = wish?.on ?? false;
   final reason = '#$seed: ${steps.join(', ')} → $wish';
+  if (serviceLast) {
+    // Newer than any wish: Dart shows what the service runs.
+    expect(h.read(isStartProvider), h.service.runTime != null, reason: reason);
+    return;
+  }
+  final on = wish?.on ?? false;
   expect(h.read(isStartProvider), on, reason: reason);
   expect(h.service.runTime != null, on, reason: '$reason: the service');
   expect(h.core.listening, on, reason: '$reason: the listeners');

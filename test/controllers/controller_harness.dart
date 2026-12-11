@@ -189,12 +189,29 @@ class FakeService extends Fake implements Service {
       startThrows = null;
       throw error;
     }
+    nativeStarting = false;
+    runTime = DateTime.now();
+    return true;
+  }
+
+  /// A start the service began itself (a restore, the tile's without the
+  /// app), waiting for Android's consent: Dart sees only its phase. A stop
+  /// cancels it, as the service's start ticket is.
+  bool nativeStarting = false;
+
+  /// Android's consent given: true when the service's own start comes up.
+  bool consent() {
+    if (!nativeStarting) return false;
+    nativeStarting = false;
     runTime = DateTime.now();
     return true;
   }
 
   /// Whether each stop sent kept the service's recovery armed (a rebuild's).
   final stops = <bool>[];
+
+  /// The number each stop was sent with.
+  final stopRequests = <int>[];
 
   /// Holds a final stop (not a rebuild's) until it completes, as Android
   /// takes its time to answer.
@@ -204,6 +221,8 @@ class FakeService extends Fake implements Service {
   Future<bool> stop(int request, {bool rebuild = false}) async {
     calls.add('service.stop');
     stops.add(rebuild);
+    stopRequests.add(request);
+    nativeStarting = false;
     if (!rebuild) await holdFinalStop?.future;
     runTime = null;
     return true;
