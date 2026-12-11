@@ -39,12 +39,12 @@ class ConfigUpdater {
 
   RunController get _run => _ref.read(runControllerProvider);
 
-  void updateConfigDebounce() {
-    _update(() async {
-      // In turn with a profile's apply, which writes the same file.
-      await _ui.safeRun(() => _profileQueue.run(_updateConfig));
-    });
-  }
+  void updateConfigDebounce() => _update(updateConfigNow);
+
+  /// The hot update of what the settings changed, at once; in turn with a
+  /// profile's apply, which writes the same file. What fails is told.
+  Future<void> updateConfigNow() =>
+      _ui.safeRun(() => _profileQueue.run(_updateConfig));
 
   // The core's change and the config written for it are one transaction of
   // the coordinator, built on the accepted config it holds.
@@ -109,29 +109,23 @@ class ConfigUpdater {
         yaml: next.yaml,
         snapshot: next.snapshot,
       );
-      // With its listeners up, any update may open the port again (a new
-      // number, the LAN's bind address, or a port it could not take
-      // before): through the gate, tried unless ours. With them down, only a
-      // new port is tried, so a taken one is refused at once; the start
-      // opens it and tries it again then. Taken, «Только порт» keeps the
-      // port it has (the update that follows from it applies whatever else
-      // changed meanwhile); with the VPN it goes on.
-      if (!running && !changed) {
+      // Taken, «Только порт» keeps the port it has: the update that follows
+      // from it applies whatever else changed meanwhile.
+      final use = updatePortUse(
+        port: port,
+        changed: changed,
+        running: running,
+        vpn: vpn,
+        lan: sent.allowLan,
+        bindAddress: bindAddressOf(current),
+      );
+      if (use == null) {
         final outcome = await call();
         sentTo = (outcome: outcome, lost: false);
         return outcome;
       }
       final (:result, taken: _, :lost) = await throughPortGate(
-        PortUse(
-          port,
-          lan: sent.allowLan,
-          bindAddress: bindAddressOf(current),
-          refuse: changed && !vpn,
-          moves: running,
-          // While «Только порт» runs it is its port: the core must answer
-          // on it after the update (a new port or the LAN's).
-          verify: running && !vpn,
-        ),
+        use,
         call: call,
         ok: (outcome) => outcome is ConfigAccepted,
       );
@@ -252,4 +246,31 @@ class ConfigUpdater {
       return transactions.writeAccepted(next, base: base.generation);
     });
   });
+}
+
+/// How a hot update to [port] goes through the port gate; null when it is
+/// sent as it is. With the listeners up ([running]) any update may open the
+/// port again (a new number, the LAN's bind address, a port it could not
+/// take before): through the gate, tried unless ours. With them down only a
+/// new port is tried ([changed]), so a taken one is refused at once; the
+/// start opens it and tries it again then. «Только порт» (no [vpn]) keeps
+/// the port it has when the new one is taken, and while it runs the core
+/// must answer on the port after the update; with the VPN it goes on.
+PortUse? updatePortUse({
+  required int port,
+  required bool changed,
+  required bool running,
+  required bool vpn,
+  required bool lan,
+  required String bindAddress,
+}) {
+  if (!running && !changed) return null;
+  return PortUse(
+    port,
+    lan: lan,
+    bindAddress: bindAddress,
+    refuse: changed && !vpn,
+    moves: running,
+    verify: running && !vpn,
+  );
 }

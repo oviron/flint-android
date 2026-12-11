@@ -170,6 +170,12 @@ class FakeService extends Fake implements Service {
 class FakeTransactions implements ConfigTransactions {
   final refuse = <int, String>{};
   int? acceptedProfileId;
+
+  /// The accepted config, as the coordinator holds it now.
+  AcceptedConfig? acceptedNow;
+
+  /// The hot updates sent.
+  final updates = <UpdateParams>[];
   var _generation = 0;
 
   @override
@@ -197,15 +203,20 @@ class FakeTransactions implements ConfigTransactions {
     required UpdateParams params,
     String? yaml,
     AcceptedSnapshot? snapshot,
-  }) async => ConfigAccepted(++_generation);
+  }) async {
+    updates.add(params);
+    return ConfigAccepted(++_generation);
+  }
 
   @override
-  Future<AcceptedConfig> accepted() async => AcceptedConfig(
-    generation: _generation,
-    yaml: null,
-    snapshot: null,
-    unknownOp: null,
-  );
+  Future<AcceptedConfig> accepted() async =>
+      acceptedNow ??
+      AcceptedConfig(
+        generation: _generation,
+        yaml: null,
+        snapshot: null,
+        unknownOp: null,
+      );
 
   @override
   Future<ConfigOutcome> writeAccepted(
@@ -304,6 +315,8 @@ Harness harness({
   ),
   int? currentProfileId = 1,
   bool isInit = false,
+  VpnProps vpn = defaultVpnProps,
+  ClashConfig patch = defaultClashConfig,
   List<Override> overrides = const [],
 }) {
   final core = FakeCore();
@@ -328,6 +341,8 @@ Harness harness({
         Config(
           currentProfileId: currentProfileId,
           appSettingProps: settings,
+          vpnProps: vpn,
+          patchClashConfig: patch,
           themeProps: const ThemeProps(),
         ),
       ),

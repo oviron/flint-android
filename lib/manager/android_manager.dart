@@ -184,19 +184,22 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
   @override
   void onRunStateChanged(DateTime? startTime) {
     unawaited(ref.read(runControllerProvider).applyRunState(startTime));
-    final since = _runningSince;
-    if (startTime != null && since == null) {
-      // A start reported late, when the app opens over a running tunnel, is
-      // not a start.
-      if (DateTime.now().difference(startTime) < const Duration(minutes: 1)) {
+    switch (runReportFor(
+      startTime: startTime,
+      runningSince: _runningSince,
+      crashed: _crashed,
+      now: DateTime.now(),
+    )) {
+      case RunStarted():
         telemetry.track('vpn_start', {'result': 'ok', ..._connectionProps()});
-      }
-    } else if (startTime == null && since != null) {
-      telemetry.track('vpn_stop', {
-        'minutes': DateTime.now().difference(since).inMinutes,
-        'reason': _crashed ? 'crash' : 'stop',
-      });
-      _crashed = false;
+      case RunStopped(:final minutes, :final crashed):
+        telemetry.track('vpn_stop', {
+          'minutes': minutes,
+          'reason': crashed ? 'crash' : 'stop',
+        });
+        _crashed = false;
+      case null:
+        break;
     }
     _runningSince = startTime;
     super.onRunStateChanged(startTime);
@@ -206,4 +209,46 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
   Widget build(BuildContext context) {
     return widget.child;
   }
+}
+
+/// What a run state the service reports tells the usage statistics.
+sealed class RunReport {
+  const RunReport();
+}
+
+/// A tunnel that came up now.
+final class RunStarted extends RunReport {
+  const RunStarted();
+}
+
+/// A tunnel that went down after [minutes], by a crash of the core or not.
+final class RunStopped extends RunReport {
+  final int minutes;
+  final bool crashed;
+
+  const RunStopped({required this.minutes, required this.crashed});
+}
+
+/// The report of a run state with [startTime] (null: stopped) after one
+/// [runningSince]; [crashed] when the core crashed meanwhile. A start
+/// reported late, when the app opens over a running tunnel, is not a start;
+/// a state that repeats the last one reports nothing.
+RunReport? runReportFor({
+  required DateTime? startTime,
+  required DateTime? runningSince,
+  required bool crashed,
+  required DateTime now,
+}) {
+  if (startTime != null && runningSince == null) {
+    return now.difference(startTime) < const Duration(minutes: 1)
+        ? const RunStarted()
+        : null;
+  }
+  if (startTime == null && runningSince != null) {
+    return RunStopped(
+      minutes: now.difference(runningSince).inMinutes,
+      crashed: crashed,
+    );
+  }
+  return null;
 }
