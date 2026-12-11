@@ -6,6 +6,7 @@ import io.github.oviron.flint.common.HandedOver
 import io.github.oviron.flint.common.RebuildRecovery
 import io.github.oviron.flint.common.RemoteDeathStep
 import io.github.oviron.flint.common.RunCause
+import io.github.oviron.flint.common.revokeEnds
 import io.github.oviron.flint.common.stepAfterRemoteDeath
 import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.common.LifecycleSequencer
@@ -78,6 +79,15 @@ object State {
     // Written under runLock; ServicePlugin reads it without.
     @Volatile
     var runTime: Long = 0
+
+    // The run a sync with :remote last found gone; under runLock.
+    private var endedRunTime: Long = 0
+
+    // Hears a revoke of the person's run (NetworkRulesController), however the
+    // report and a sync with :remote fell; called under runLock, so it takes no
+    // lock of State's.
+    @Volatile
+    var revokeListener: (() -> Unit)? = null
 
     // A UI process restarted without Flutter still needs the tile's profile name and collapse choice.
     @Volatile
@@ -159,7 +169,10 @@ object State {
             if (runState == RunState.PENDING) return
             // Neither call throws; no answer reads as 0, a stopped tunnel.
             Service.bind()
+            val before = runTime
             runTime = Service.getRunTime()
+            // A revoke may be reported for it after this (revokeEnds).
+            if (before != 0L && runTime == 0L) endedRunTime = before
             emit(if (runTime == 0L) RunState.STOP else RunState.START, RunCause.System)
         }
     }
@@ -246,6 +259,9 @@ object State {
     suspend fun handleStopServiceAction(cause: RunCause, session: Long = 0L) {
         if (session == 0L) tunnelPhase.cancelRestore()
         runLock.withLock {
+            // The person's off holds whether this report or a sync that found
+            // the run gone came first; the stop below may find it stale.
+            if (cause == RunCause.Revoke && revokeEnds(session, runTime, endedRunTime)) revokeListener?.invoke()
             val stale = session != 0L && session != runTime
             // A revoke disarms recovery; a late report about an earlier tunnel must not
             // stop or disarm the one running now. A fresh UI process knows no tunnel.

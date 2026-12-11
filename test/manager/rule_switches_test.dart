@@ -164,6 +164,27 @@ void main() {
       heard(5, 'STOP');
       expect(stands(), isTrue);
     });
+
+    // A rule that leaves the VPN as it is, with profile 3, came while an
+    // older decision's rebuild had the tunnel down: the service restarts it
+    // with profile 3, handing the start over under decision 5's number. The
+    // decision does not want a start of its own, but this handover carries
+    // one, and the guard it gets lets it go.
+    test(
+      'a start the latest decision hands over stands, leave as is or not',
+      () {
+        heard(5, 'LEAVE', profileId: 3);
+        // Before it hands one over, a start of decision 5 does not stand.
+        expect(decisions.startStands(5, profileId: 3), isFalse);
+        final guard = ruleStartGuard(decisions, 5, profileId: 3);
+        expect(guard!(), isTrue);
+        // Turned off by hand meanwhile, or a later decision: it goes.
+        heard(5, 'LEAVE', profileId: 3, override: 'VPN_OFF');
+        expect(guard(), isFalse);
+        heard(6, 'LEAVE', profileId: 3);
+        expect(guard(), isFalse);
+      },
+    );
   });
 
   // The app's own start (the launch's auto-start) while the rules are on:

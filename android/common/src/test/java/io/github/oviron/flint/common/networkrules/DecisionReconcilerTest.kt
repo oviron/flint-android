@@ -147,6 +147,39 @@ class DecisionReconcilerTest {
         assertEquals(Replay(2, "B", ReplayMode.RESTART), stopped(by = 1))
     }
 
+    // A rule that turns the VPN off names profile B too; the person turns it
+    // on by hand (VPN_ON). On is theirs; the profile is still the rule's. A
+    // profile picked by hand would win over it.
+    @Test
+    fun `under an on by hand the decision's profile still applies`() {
+        reconciler.decided(1, wants = false, decision = "B", profile = 2)
+        reconciler.overridden(ManualOverride.VPN_ON)
+        assertEquals(
+            Replay(1, "B", ReplayMode.PROFILE),
+            reconciler.settled(RunPhase.RUNNING, SettledBy.Person, runningProfile = 1),
+        )
+        reconciler.overridden(ManualOverride.PROFILE)
+        assertNull(reconciler.settled(RunPhase.RUNNING, SettledBy.Person, runningProfile = 1))
+    }
+
+    // Replayed as a restart, a decision that leaves the VPN as it is acts as a
+    // start with its profile: with the app open, the switch to it carries the
+    // start under the decision's number, which the app's guard lets through.
+    @Test
+    fun `a restart acts as a start with the decision's profile`() {
+        val leave = NetworkResolution(NetworkDecision.LEAVE_AS_IS, 3, emptyMap(), null, bundle = bundle)
+        val acted = ReplayMode.RESTART.applyTo(leave)
+        assertEquals(NetworkDecision.START, acted.decision)
+        assertEquals(3L, acted.profileId)
+        assertEquals(NetworkDecision.START, actuationOf(acted, up = false))
+        assertTrue(startGoesWithSwitch(switchHandedToApp = true, act = actuationOf(acted, up = false)))
+        // Other modes act on the decision as it is.
+        assertEquals(leave, ReplayMode.FULL.applyTo(leave))
+        assertEquals(leave, ReplayMode.PROFILE.applyTo(leave))
+    }
+
+    private val bundle = ProfileBundle(dir = "3-1", accessControl = "{}", revision = 1, name = "B", selectedMap = emptyMap())
+
     // An older decision that turned the VPN off is no restart: leaving it as it
     // is, the latest keeps it off.
     @Test

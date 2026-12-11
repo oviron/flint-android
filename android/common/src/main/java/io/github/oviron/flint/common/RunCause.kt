@@ -20,6 +20,12 @@ sealed interface RunCause {
     data object System : RunCause
 }
 
+// Whether a revoke :remote reports for the run that started at [session] ends
+// the person's tunnel: the run up now ([runTime]), or the one a sync with
+// :remote just found gone ([ended]), as the sync can come first.
+fun revokeEnds(session: Long, runTime: Long, ended: Long): Boolean =
+    session != 0L && (session == runTime || session == ended)
+
 // Requests handed to Dart come back as Dart's own starts and stops. Each one
 // handed over has a number Dart echoes with its call, so the call carries that
 // request's cause and no other. A call without a number, or with one never

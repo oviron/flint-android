@@ -225,13 +225,18 @@ final engineDecisionsProvider = Provider<EngineDecisions>(
 /// too, which supersedes a start queued before it; a switch's start is asked
 /// for only once the switch ends, after such a stop, and this guard is what
 /// drops it then.
+///
+/// Asked for only when the service hands such a start over, so it also notes
+/// that the decision handed one ([EngineDecisions.handedStart]).
 bool Function()? ruleStartGuard(
   EngineDecisions decisions,
   int? decision, {
   int? profileId,
-}) => decision == null
-    ? null
-    : () => decisions.startStands(decision, profileId: profileId);
+}) {
+  if (decision == null) return null;
+  decisions.handedStart(decision);
+  return () => decisions.startStands(decision, profileId: profileId);
+}
 
 /// A network rule's profile switches with the app open, one at a time, and
 /// the mirror writes that wait for them. The mirror shows the active profile:
@@ -343,11 +348,31 @@ class EngineDecisions {
   /// phone may have moved to a network whose rule keeps the VPN off; with the
   /// tunnel down the service had nothing to stop, and the start must not
   /// bring it up there.
+  ///
+  /// A start the latest decision itself handed over ([handedStart]) stands
+  /// though the decision wants none of its own: a decision that leaves the
+  /// VPN as it is hands one over to restart a tunnel an older decision's
+  /// rebuild left down.
   bool startStands(int? number, {int? profileId}) {
     final latest = _latest;
     if (number == null || latest == null || latest < number) return true;
     final wanted = _profileId;
-    return _starts && (wanted == null || wanted == profileId);
+    final handed =
+        latest == number && _handed.contains(number) && _override == null;
+    return (_starts || handed) &&
+        !_held &&
+        (wanted == null || wanted == profileId);
+  }
+
+  // The decisions that handed a start over, the latest's among them.
+  final _handed = <int>{};
+
+  /// Decision [number] handed a start over (a switch that carries it, or
+  /// the tile's start the service sends for it).
+  void handedStart(int number) {
+    final latest = _latest;
+    if (latest != null) _handed.removeWhere((n) => n < latest);
+    _handed.add(number);
   }
 }
 
