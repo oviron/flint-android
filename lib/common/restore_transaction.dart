@@ -11,8 +11,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flint/common/app_localizations.dart';
 import 'package:flint/common/backup_task.dart';
 import 'package:flint/common/constant.dart';
+import 'package:flint/common/error_text.dart';
 import 'package:flint/common/file.dart';
 import 'package:flint/common/future.dart';
 import 'package:flint/common/geo.dart';
@@ -20,6 +22,7 @@ import 'package:flint/common/path.dart';
 import 'package:flint/common/preferences.dart';
 import 'package:flint/common/provider_cache.dart';
 import 'package:flint/common/task.dart';
+import 'package:flint/core/interface.dart' show coreNoReply;
 import 'package:flint/database/database.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
@@ -103,10 +106,35 @@ class RestoreNotFinished implements Exception {
 
   final Object cause;
 
+  // In the app's language once its strings are loaded; the launch that
+  // fails on it shows it before they are, in English.
   @override
-  String toString() =>
-      'A restore was cut off and could not be finished, so the data is '
-      'half restored: $cause. Start the app again to finish it.';
+  String toString() {
+    final reason = errorText(cause);
+    try {
+      return appLocalizations.restoreNotFinished(reason);
+    } catch (_) {
+      return 'A restore was cut off and could not be finished, so the data '
+          'is half restored: $reason. Start the app again to finish it.';
+    }
+  }
+}
+
+/// Applies what a restore committed through [apply], the usual apply, and
+/// throws what the person is told when the core did not take it: the
+/// reason it gave ([failure]), or that it did not answer. What was restored
+/// stays restored.
+Future<void> applyRestored({
+  required Future<bool> Function() apply,
+  required String? Function() failure,
+}) async {
+  if (await apply()) return;
+  final reason = failure();
+  throw appLocalizations.setRestoreNotApplied(
+    reason == null || reason == coreNoReply
+        ? appLocalizations.homeErrNoReplyTitle
+        : reason,
+  );
 }
 
 /// What a commit puts in place besides the staged rows and files.

@@ -8393,6 +8393,16 @@ class AppLocalizations {
     );
   }
 
+  /// `A restore was cut off and could not be finished, so the data is half restored: {reason}. Start the app again to finish it.`
+  String restoreNotFinished(Object reason) {
+    return Intl.message(
+      'A restore was cut off and could not be finished, so the data is half restored: $reason. Start the app again to finish it.',
+      name: 'restoreNotFinished',
+      desc: '',
+      args: [reason],
+    );
+  }
+
   /// `When restoring`
   String get setSectionRestore {
     return Intl.message(

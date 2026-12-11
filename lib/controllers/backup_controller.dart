@@ -124,12 +124,10 @@ extension BackupControllerExt on AppController {
       // Before the first launch apply, that one takes it.
       if (!_ref.read(initProvider)) return;
       // Applied here, awaited, so the person is told what the core did.
-      if (!await applyProfile(force: true)) {
-        throw appLocalizations.setRestoreNotApplied(
-          _ref.read(profileApplyResultProvider)?.failure ??
-              appLocalizations.homeErrNoReplyTitle,
-        );
-      }
+      await applyRestored(
+        apply: () => applyProfile(force: true),
+        failure: () => _ref.read(profileApplyResultProvider)?.failure,
+      );
     } finally {
       switching.value = null;
     }

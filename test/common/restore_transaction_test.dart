@@ -13,6 +13,8 @@ import 'package:flint/database/database.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/network_rules/model.dart';
+import 'package:flint/state.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
 
@@ -441,6 +443,49 @@ void main() {
     expect(sawSettings, restored);
     expect(savedHeld, isTrue);
     await expectRestored();
+  });
+
+  test('a script refresh in the background waits for the commit, then '
+      'lands', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    // Where the app keeps its files, for Script.save.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (_) async => home,
+        );
+    await writeDevice();
+    final zip = await writeArchive();
+    await stage(zip);
+    final db = openAt(home);
+    final midway = Completer<void>();
+    final release = Completer<void>();
+    final commit = commitRestore(
+      target(db),
+      journalOf(),
+      hold: globalState.profileQueue,
+      afterStep: (done) {
+        if (done != RestoreStep.files) return null;
+        midway.complete();
+        return release.future;
+      },
+    );
+    await midway.future;
+    final refresh = Script(
+      id: 8,
+      label: 'new-script',
+      lastUpdateTime: DateTime.utc(2026),
+    ).save('// refreshed');
+    await pumpEventQueue();
+
+    // Mid-commit the restored script is in place and the refresh waits.
+    expect(file(home, 'scripts/8.js').readAsStringSync(), '// new-script');
+    release.complete();
+    await commit;
+    await refresh;
+    await db.close();
+    expect(file(home, 'scripts/8.js').readAsStringSync(), '// refreshed');
+    expect(file(home, restoreJournalName).existsSync(), isFalse);
   });
 
   group('a step that fails within', () {

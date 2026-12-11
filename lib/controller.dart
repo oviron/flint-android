@@ -17,7 +17,7 @@ import 'package:flint/ingest/synthesize.dart';
 import 'package:flint/library/swap.dart';
 import 'package:flint/network_rules/mirror.dart';
 import 'package:flint/network_rules/model.dart' show NetworkRule;
-import 'package:flint/providers/network_rules.dart' show networkRuleProfileIds;
+import 'package:flint/providers/network_rules.dart' show bakeInTurn;
 import 'package:flint/plugins/app.dart';
 import 'package:flint/plugins/service.dart';
 import 'package:flint/plugins/transfer.dart';

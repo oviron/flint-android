@@ -1326,6 +1326,12 @@
       "reason": {}
     }
   },
+  "restoreNotFinished": "恢复被中断且未能完成，数据只恢复了一部分：{reason}。请重新启动应用以完成恢复。",
+  "@restoreNotFinished": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
   "setSectionRestore": "恢复时",
   "setRestoreMerge": "合并",
   "setRestoreReplace": "替换",

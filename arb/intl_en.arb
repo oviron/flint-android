@@ -1326,6 +1326,12 @@
       "reason": {}
     }
   },
+  "restoreNotFinished": "A restore was cut off and could not be finished, so the data is half restored: {reason}. Start the app again to finish it.",
+  "@restoreNotFinished": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
   "setSectionRestore": "When restoring",
   "setRestoreMerge": "Merge",
   "setRestoreReplace": "Replace",
