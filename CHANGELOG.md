@@ -57,6 +57,10 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 - **Removed:** the `hosts` DNS mode and the `keep-alive-interval` setting, which the core on Android never read.
 - **Toolchain:** built with Flutter 3.50, Android Gradle Plugin 9.3 and Gradle 9.5, with Dart and Android libraries updated.
 
+### Security
+
+- **Profiles no longer go to Android backup:** Android could copy Flint's data, including profiles with server passwords and keys, to a Google cloud backup or to a new phone during setup. Flint now opts out of both; use Flint's own encrypted backup to move your data.
+
 ## v0.2.8 - 2026-12-09
 
 - **Subscription updates with the VPN on:** Flint's own requests (subscriptions, providers, the connection check) no longer go through the core's local port, which requires a password the app did not send, so they stopped failing with HTTP 407. With the VPN on they enter the tunnel like any other app and follow the profile's rules; with it off they go direct. With the system proxy on, where the port needs no password, they still go through the port as before.

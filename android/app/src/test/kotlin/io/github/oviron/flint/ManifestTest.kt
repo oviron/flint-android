@@ -43,4 +43,50 @@ class ManifestTest {
         assertTrue(permissions.isNotEmpty())
         assertTrue("android.permission.CHANGE_NETWORK_STATE" !in permissions)
     }
+
+    private fun xml(path: String): Element = DocumentBuilderFactory.newInstance()
+        .newDocumentBuilder()
+        .parse(File("src/main/res/$path"))
+        .documentElement
+
+    private val application: Element get() = elements("application").single()
+
+    private fun resource(attribute: String): String {
+        val value = application.getAttributeNS(android, attribute)
+        assertTrue("no $attribute", value.startsWith("@xml/"))
+        return "xml/${value.removePrefix("@xml/")}.xml"
+    }
+
+    // The domains of the app's data: its files (profiles with server keys, the
+    // database), shared preferences, the rest of its folder, external storage.
+    private val domains = setOf("root", "file", "database", "sharedpref", "external")
+
+    private fun excluded(section: Element): Set<String> {
+        val includes = section.getElementsByTagName("include")
+        assertEquals("an include brings data back in", 0, includes.length)
+        val excludes = section.getElementsByTagName("exclude")
+        return (0 until excludes.length).map { excludes.item(it) as Element }
+            .filter { it.getAttribute("path") == "." }
+            .map { it.getAttribute("domain") }
+            .toSet()
+    }
+
+    // Profiles hold server credentials; Flint has its own encrypted backup.
+    // Nothing of the app's data goes to a cloud backup or to a new phone.
+    @Test
+    fun `no app data leaves the phone through Android backup`() {
+        assertEquals("false", application.getAttributeNS(android, "allowBackup"))
+
+        // Android 12+: the cloud and a device-to-device transfer, which
+        // allowBackup="false" alone no longer stops.
+        val rules = xml(resource("dataExtractionRules"))
+        for (section in listOf("cloud-backup", "device-transfer")) {
+            val nodes = rules.getElementsByTagName(section)
+            assertEquals(section, 1, nodes.length)
+            assertEquals(section, domains, excluded(nodes.item(0) as Element))
+        }
+
+        // Android 10 and 11.
+        assertEquals(domains, excluded(xml(resource("fullBackupContent"))))
+    }
 }
