@@ -247,41 +247,52 @@ class _CoreStatus extends _$CoreStatus with AutoDisposeNotifierMixin {
 
 @Riverpod(keepAlive: true)
 class Loading extends _$Loading with AutoDisposeNotifierMixin {
-  DateTime? _start;
-  Timer? _timer;
+  /// How long a load shows at least: one that ends sooner would flash the
+  /// spinner for a frame, which reads as a glitch.
+  static const minShown = Duration(seconds: 1);
+
+  Timer? _minimum;
+  bool _stopped = false;
 
   @override
   bool build(LoadingTag tag) {
+    ref.onDispose(() => _minimum?.cancel());
     return false;
   }
 
   void start() {
-    _timer?.cancel();
-    _timer = null;
-    _start = DateTime.now();
+    _minimum?.cancel();
+    _stopped = false;
+    _minimum = Timer(minShown, () {
+      _minimum = null;
+      if (_stopped) value = false;
+    });
     value = true;
   }
 
   Future<void> stop() async {
-    if (_start == null) {
-      value = false;
+    if (_minimum?.isActive ?? false) {
+      _stopped = true;
       return;
     }
-    final startedAt = _start!;
-    final elapsed = DateTime.now().difference(_start!).inMilliseconds;
-    const minDuration = 1000;
-    if (elapsed >= minDuration) {
-      value = false;
-      return;
-    }
-    _timer = Timer(Duration(milliseconds: minDuration - elapsed), () {
-      if (_start != startedAt) {
-        return;
-      }
-      value = false;
-    });
+    value = false;
   }
 }
+
+/// Where the app is in its lifecycle, as Flutter tells it; null before it
+/// has said. A provider, so what depends on it is tested without a binding.
+class AppLifecycle extends Notifier<AppLifecycleState?> {
+  @override
+  AppLifecycleState? build() {
+    final listener = AppLifecycleListener(onStateChange: (s) => state = s);
+    ref.onDispose(listener.dispose);
+    return WidgetsBinding.instance.lifecycleState;
+  }
+}
+
+final appLifecycleProvider = NotifierProvider<AppLifecycle, AppLifecycleState?>(
+  AppLifecycle.new,
+);
 
 @riverpod
 class IsUpdating extends _$IsUpdating with AutoDisposeNotifierMixin {
@@ -322,17 +333,14 @@ class NetworkDetection extends _$NetworkDetection
     // While the tunnel passes nothing, look again now and then, keeping
     // what is shown until the answer differs.
     listenSelf((_, next) => _followBroken(next));
-    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    final lifecycle = ref.read(appLifecycleProvider);
     _inFront = lifecycle == null || lifecycle == AppLifecycleState.resumed;
-    final listener = AppLifecycleListener(
-      onStateChange: (next) {
-        _inFront = next == AppLifecycleState.resumed;
-        _followBroken(state);
-      },
-    );
+    ref.listen(appLifecycleProvider, (_, next) {
+      _inFront = next == AppLifecycleState.resumed;
+      _followBroken(state);
+    });
     ref.onDispose(() {
       _check.cancel();
-      listener.dispose();
       _brokenRecheck?.cancel();
     });
     return const NetworkDetectionState(isLoading: true, ipInfo: null);
