@@ -374,6 +374,21 @@ void main() {
       expect(h.read(isStartProvider), isTrue);
     });
 
+    test('a rebuild whose own stop throws ends as a final stop all the '
+        'same', () async {
+      final h = await runningAutoRun();
+      h.core.stopListenerThrows = TimeoutException('core silent');
+
+      await expectLater(
+        h.run.rebuild().timeout(const Duration(seconds: 5)),
+        throwsA(isA<TimeoutException>()),
+      );
+
+      expect(h.service.stops, [false]);
+      expect(h.read(isStartProvider), isFalse);
+      expect(h.read(statusQueueProvider).wish?.on, isFalse);
+    });
+
     test('a rebuild whose service start throws after the listeners opened '
         'closes them itself before the final stop', () async {
       final h = await runningAutoRun();

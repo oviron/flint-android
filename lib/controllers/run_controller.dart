@@ -103,14 +103,7 @@ class RunController {
       if (wish?.on == false || !_ref.read(isStartProvider)) return;
       if (stillDue != null && !stillDue()) return;
       proceeding?.call();
-      await forRequest(request, () async {
-        _ref.read(runStateProvider.notifier).stop();
-        await _core.stopListener();
-        _listenersUp = false;
-        final id = _callNumber();
-        if (id != null) await _service?.stop(id, rebuild: true);
-        await _start(wish, applying: false, rebuilt: true);
-      });
+      await forRequest(request, () => _start(wish, rebuild: true));
     }),
   );
 
@@ -177,21 +170,29 @@ class RunController {
   bool get _running =>
       _ref.read(isStartProvider) && _core.isCompleted && _listenersUp;
 
-  // Brings what runs up for [wish]. One that does not come up, or throws,
-  // ends as a final stop on its behalf. One a core that did not come back
-  // kept from running leaves the wish to the restart Home offers, unless a
-  // rebuild's stop went out before it.
+  // Brings what runs up for [wish], after a stop of its own that keeps the
+  // service's recovery armed for a [rebuild]. One that does not come up,
+  // or throws, ends as a final stop on its behalf. One a core that did not
+  // come back kept from running leaves the wish to the restart Home
+  // offers, unless it is a rebuild's.
   Future<void> _start(
     RunWish? wish, {
-    required bool applying,
-    bool rebuilt = false,
+    bool applying = false,
+    bool rebuild = false,
   }) async {
     _served = wish?.seq;
     var ran = false;
     try {
-      ran = await _bringUp(applying: applying) ?? !rebuilt;
+      if (rebuild) {
+        _ref.read(runStateProvider.notifier).stop();
+        await _core.stopListener();
+        _listenersUp = false;
+        final id = _callNumber();
+        if (id != null) await _service?.stop(id, rebuild: true);
+      }
+      ran = await _bringUp(applying: applying) ?? !rebuild;
     } finally {
-      if (!ran) await _failed(wish, rebuilt: rebuilt);
+      if (!ran) await _failed(wish, rebuild: rebuild);
     }
   }
 
@@ -229,9 +230,9 @@ class RunController {
   // whatever is or may be up (open listeners, a run shown, the service's
   // recovery a rebuild's stop left armed). The reason (a port taken, a
   // refusal) stays as it was told.
-  Future<void> _failed(RunWish? wish, {required bool rebuilt}) async {
+  Future<void> _failed(RunWish? wish, {required bool rebuild}) async {
     _lane.failed(wish?.seq);
-    if (!_shown && !_listenersUp && !rebuilt) return;
+    if (!_shown && !_listenersUp && !rebuild) return;
     commonPrint.log('the start did not run: a final stop');
     await _stop(listeners: _listenersUp);
   }
