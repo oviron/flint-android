@@ -101,14 +101,13 @@ class _RuleListState extends State<RuleList> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final locale = localeCode(context);
     final m = widget.model;
     final rules = m.rulesIn(widget.scenario);
     final q = widget.query.trim().toLowerCase();
     final shown = [
       for (var i = 0; i < rules.length; i++)
         if (q.isEmpty ||
-            _plainTitle(l10n, rules[i], m, locale).toLowerCase().contains(q))
+            _plainTitle(l10n, rules[i], m).toLowerCase().contains(q))
           i,
     ];
     Widget row(BuildContext _, int n) {
@@ -175,8 +174,7 @@ String _plainTitle(
   AppLocalizations l10n,
   ScenarioRule rule,
   RoutingModel model,
-  String locale,
-) => ruleTitle(l10n, rule, model, locale).replaceAll(wrapMark, '');
+) => ruleTitle(l10n, rule, model).replaceAll(wrapMark, '');
 
 class _RuleRow extends StatelessWidget {
   final int profileId;
@@ -233,7 +231,7 @@ class _RuleRow extends StatelessWidget {
       // which the file keeps first.
       undo: (m) => m.withRuleMoved(scenario, routed, spot, ref.rule),
       message: l10n.edARuleRouted(
-        _plainTitle(l10n, rule, model, localeCode(context)),
+        _plainTitle(l10n, rule, model),
         routeLabel(l10n, dest),
       ),
     );
@@ -267,7 +265,7 @@ class _RuleRow extends StatelessWidget {
       _ => null,
     };
     final row = IskraRow(
-      title: ruleTitle(l10n, rule, model, localeCode(context)),
+      title: ruleTitle(l10n, rule, model),
       subtitle: [
         ruleSubtitle(l10n, rule),
         if (scenario == null &&
@@ -441,7 +439,7 @@ Future<_RuleSheetResult?> _showRuleSheet(
   );
   return showIskraSheet<_RuleSheetResult>(
     context: context,
-    title: _plainTitle(l10n, rule, model, localeCode(context)),
+    title: _plainTitle(l10n, rule, model),
     crumb: ruleSubtitle(l10n, rule),
     builder: (sheetContext) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

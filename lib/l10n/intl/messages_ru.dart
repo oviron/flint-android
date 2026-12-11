@@ -940,6 +940,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "edACompareAs": MessageLookupByLibrary.simpleMessage(
       "Как сравнивать адрес",
     ),
+    "edACountryDE": MessageLookupByLibrary.simpleMessage("Германия"),
+    "edACountryFI": MessageLookupByLibrary.simpleMessage("Финляндия"),
+    "edACountryFR": MessageLookupByLibrary.simpleMessage("Франция"),
+    "edACountryGB": MessageLookupByLibrary.simpleMessage("Великобритания"),
+    "edACountryJP": MessageLookupByLibrary.simpleMessage("Япония"),
+    "edACountryNL": MessageLookupByLibrary.simpleMessage("Нидерланды"),
+    "edACountryRU": MessageLookupByLibrary.simpleMessage("Россия"),
+    "edACountrySE": MessageLookupByLibrary.simpleMessage("Швеция"),
+    "edACountrySG": MessageLookupByLibrary.simpleMessage("Сингапур"),
+    "edACountryTR": MessageLookupByLibrary.simpleMessage("Турция"),
+    "edACountryUS": MessageLookupByLibrary.simpleMessage("США"),
     "edACreate": MessageLookupByLibrary.simpleMessage("Создать"),
     "edACustomInterval": MessageLookupByLibrary.simpleMessage(
       "Другой интервал…",

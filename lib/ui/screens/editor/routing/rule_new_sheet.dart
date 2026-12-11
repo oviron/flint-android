@@ -284,13 +284,15 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
   }
 
   Future<void> _pickCountry(RuleAction type) async {
-    final locale = localeCode(context);
     final picked = await showPickSheet(
       context,
       title: AppLocalizations.of(context).edAPickCountry,
       options: [
         for (final c in routingCountries)
-          (value: c.code, label: countryLabel(c.code, locale)),
+          (
+            value: c.code,
+            label: countryLabel(AppLocalizations.of(context), c.code),
+          ),
       ],
     );
     if (picked != null && mounted) _fill(picked, type);
@@ -562,7 +564,7 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
       case RuleAction.DOMAIN_KEYWORD:
         return l10n.edAHelpKeyword(value);
       case RuleAction.GEOIP || RuleAction.SRC_GEOIP:
-        return countryLabel(value, localeCode(context));
+        return countryLabel(AppLocalizations.of(context), value);
       case RuleAction.PROCESS_NAME:
         final labels = appLabels(ref);
         return labels[value];

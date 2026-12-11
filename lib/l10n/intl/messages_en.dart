@@ -920,6 +920,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "edACompareAs": MessageLookupByLibrary.simpleMessage(
       "How to compare the address",
     ),
+    "edACountryDE": MessageLookupByLibrary.simpleMessage("Germany"),
+    "edACountryFI": MessageLookupByLibrary.simpleMessage("Finland"),
+    "edACountryFR": MessageLookupByLibrary.simpleMessage("France"),
+    "edACountryGB": MessageLookupByLibrary.simpleMessage("United Kingdom"),
+    "edACountryJP": MessageLookupByLibrary.simpleMessage("Japan"),
+    "edACountryNL": MessageLookupByLibrary.simpleMessage("Netherlands"),
+    "edACountryRU": MessageLookupByLibrary.simpleMessage("Russia"),
+    "edACountrySE": MessageLookupByLibrary.simpleMessage("Sweden"),
+    "edACountrySG": MessageLookupByLibrary.simpleMessage("Singapore"),
+    "edACountryTR": MessageLookupByLibrary.simpleMessage("Türkiye"),
+    "edACountryUS": MessageLookupByLibrary.simpleMessage("United States"),
     "edACreate": MessageLookupByLibrary.simpleMessage("Create"),
     "edACustomInterval": MessageLookupByLibrary.simpleMessage(
       "Another interval…",
