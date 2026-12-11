@@ -396,20 +396,33 @@ abstract class ProfileEditRepo implements ProfileFileEditor {
       });
 
   /// Undoes [putOverrideRule]: [added] goes, [replaced] comes back in its
-  /// place.
-  Future<void> takeBackOverrideRule(
+  /// place, checked as any change of the Override ([changeOverride]).
+  /// Returns why it was not, or null.
+  Future<String?> takeBackOverrideRule(
     int profileId,
     Rule added, {
     Rule? replaced,
   }) => queue.run(() async {
     if (replaced == null) {
       await deleteRules([added.id]);
-    } else {
-      final own = await storedOverrideRules(profileId);
-      final at = own.indexWhere((r) => r.id == replaced.id);
-      await storeOverrideRuleAt(profileId, replaced, at == -1 ? 0 : at);
+      await applyOverride(profileId);
+      return null;
     }
-    await applyOverride(profileId);
+    final own = await storedOverrideRules(profileId);
+    final found = own.indexWhere((r) => r.id == replaced.id);
+    final at = found == -1 ? 0 : found;
+    return changeOverride(
+      profileId,
+      candidate: (state) => state.copyWith(
+        addedRules: [
+          for (final r in state.addedRules) r.id == replaced.id ? replaced : r,
+        ],
+      ),
+      store: () => storeOverrideRuleAt(profileId, replaced, at),
+      revert: () async {
+        if (found != -1) await storeOverrideRuleAt(profileId, own[found], at);
+      },
+    );
   });
 
   Future<void> deleteOverrideRules(int profileId, List<int> ruleIds) =>
@@ -418,16 +431,36 @@ abstract class ProfileEditRepo implements ProfileFileEditor {
         await applyOverride(profileId);
       });
 
-  /// Puts deleted rules back, each at its former place.
-  Future<void> restoreOverrideRules(
+  /// Puts deleted rules back, each at its former place, checked as any
+  /// change of the Override ([changeOverride]): the core may refuse them by
+  /// now. Returns why they stay deleted, or null.
+  Future<String?> restoreOverrideRules(
     int profileId,
     List<({Rule rule, int index})> rules,
   ) => queue.run(() async {
     final ordered = List.of(rules)..sort((a, b) => a.index - b.index);
+    final back = await storedOverrideRules(profileId);
     for (final r in ordered) {
-      await storeOverrideRuleAt(profileId, r.rule, r.index);
+      back.insert(r.index.clamp(0, back.length), r.rule);
     }
-    await applyOverride(profileId);
+    final ownIds = {for (final r in back) r.id};
+    return changeOverride(
+      profileId,
+      // The rules of every profile come before the profile's own.
+      candidate: (state) => state.copyWith(
+        addedRules: [
+          for (final r in state.addedRules)
+            if (!ownIds.contains(r.id)) r,
+          ...back,
+        ],
+      ),
+      store: () async {
+        for (final r in ordered) {
+          await storeOverrideRuleAt(profileId, r.rule, r.index);
+        }
+      },
+      revert: () => deleteRules([for (final r in ordered) r.rule.id]),
+    );
   });
 
   /// Moves rule [ruleId] to [index] of the profile's Override rules.

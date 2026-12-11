@@ -49,10 +49,25 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
   }
 
   /// Shows [message] with «Undo», which runs [undo] through the repo,
-  /// so it works after the screen is gone.
-  void _offerUndo(String message, Future<void> Function(ProfileEditRepo) undo) {
+  /// so it works after the screen is gone, and says why it took nothing
+  /// back, on the app's navigator.
+  void _offerUndo(
+    String message,
+    Future<String?> Function(ProfileEditRepo) undo,
+  ) {
     final repo = _repo;
-    showUndoSnackBar(context, message: message, onUndo: () => undo(repo));
+    final host = Navigator.of(context).context;
+    final profileId = widget.profileId;
+    showUndoSnackBar(
+      context,
+      message: message,
+      onUndo: () async {
+        final error = await undo(repo);
+        if (error != null && host.mounted) {
+          showEditError(host, profileId, error);
+        }
+      },
+    );
   }
 
   /// Changes the override setting through the core: checked first, kept
@@ -149,10 +164,10 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
     await _repo.placeOverrideRule(profileId, ruleId, to);
     if (!mounted) return;
     // Undo moves the same rule (by id) back to where it was.
-    _offerUndo(
-      AppLocalizations.of(context).edBRuleMoved,
-      (repo) => repo.placeOverrideRule(profileId, ruleId, from),
-    );
+    _offerUndo(AppLocalizations.of(context).edBRuleMoved, (repo) async {
+      await repo.placeOverrideRule(profileId, ruleId, from);
+      return null;
+    });
   }
 
   void _onRuleMenu(List<Rule> rules, int index, _RuleMenu item) {

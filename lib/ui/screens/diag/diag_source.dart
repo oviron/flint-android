@@ -168,10 +168,7 @@ class DiagSource {
     int profileId,
     Rule added, {
     Rule? replaced,
-  }) async {
-    await edits().takeBackOverrideRule(profileId, added, replaced: replaced);
-    return null;
-  }
+  }) => edits().takeBackOverrideRule(profileId, added, replaced: replaced);
 
   /// Edits the `rules:` of [profileId] in place, then validates, saves and
   /// applies it; null from [edit] leaves the file alone, and [check] reads

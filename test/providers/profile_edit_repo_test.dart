@@ -250,6 +250,70 @@ rules:
       await repo.takeBackOverrideRule(sampleProfileId, added);
       expect(repo.overrideRules, [own]);
     });
+
+    test('deleted comes back on undo at its place, checked first', () async {
+      repo.overrideRules = [added, own];
+      await repo.deleteOverrideRules(sampleProfileId, [added.id]);
+      expect(repo.overrideRules, [own]);
+      var seen = <String>[];
+      repo.overrideCheck = (config) =>
+          seen = [for (final r in config['rules'] as List) '$r'];
+      expect(
+        await repo.restoreOverrideRules(sampleProfileId, [
+          (rule: added, index: 0),
+        ]),
+        isNull,
+      );
+      expect(repo.overrideRules, [added, own]);
+      expect(seen.take(3), [global.value, added.value, own.value]);
+    });
+
+    test('a deleted one the core now refuses stays deleted on undo', () async {
+      repo.overrideRules = [added, own];
+      await repo.deleteOverrideRules(sampleProfileId, [added.id]);
+      repo.overrideRefusal = 'bad rule';
+      expect(
+        await repo.restoreOverrideRules(sampleProfileId, [
+          (rule: added, index: 0),
+        ]),
+        'bad rule',
+      );
+      expect(repo.overrideRules, [own]);
+    });
+
+    test(
+      'a deleted one the running core does not start is deleted again',
+      () async {
+        repo.overrideRules = [added, own];
+        await repo.deleteOverrideRules(sampleProfileId, [added.id]);
+        repo.startRefusal = 'did not start';
+        expect(
+          await repo.restoreOverrideRules(sampleProfileId, [
+            (rule: added, index: 0),
+          ]),
+          'did not start',
+        );
+        expect(repo.overrideRules, [own]);
+      },
+    );
+
+    test(
+      'taken back, the replaced one is checked before it is stored',
+      () async {
+        const edited = Rule(id: 2, value: 'DOMAIN,own.example,REJECT');
+        await repo.putOverrideRule(sampleProfileId, edited, replaces: own);
+        repo.overrideRefusal = 'bad rule';
+        expect(
+          await repo.takeBackOverrideRule(
+            sampleProfileId,
+            edited,
+            replaced: own,
+          ),
+          'bad rule',
+        );
+        expect(repo.overrideRules, [edited]);
+      },
+    );
   });
 
   group('an edit of the rules in place', () {

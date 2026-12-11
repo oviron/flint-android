@@ -272,9 +272,14 @@ class FakeProfileEditRepo extends ProfileEditRepo {
     return config;
   }
 
+  /// Sees each config the core is asked to check.
+  void Function(Map<dynamic, dynamic> config)? overrideCheck;
+
   @override
-  Future<String> validateConfig(Map<dynamic, dynamic> config) async =>
-      overrideRefusal ?? '';
+  Future<String> validateConfig(Map<dynamic, dynamic> config) async {
+    overrideCheck?.call(config);
+    return overrideRefusal ?? '';
+  }
 
   /// The core's verdict on a filter, as `validateFilter` gives it: '' or
   /// why not; null plays a core that does not answer.
