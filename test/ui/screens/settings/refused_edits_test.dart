@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flint/common/future.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/providers/cold_config.dart';
 import 'package:flint/models/models.dart';
@@ -244,6 +245,43 @@ void main() {
       expect(journal.take(rules: {7}), hasLength(1));
       expect(journal.take(script: 5), hasLength(1));
       expect(journal.take(), isEmpty);
+    });
+
+    test('a save made while a take-back waits for its write is not '
+        'overwritten by it', () async {
+      final lane = SerialQueue();
+      var stored = 'v2';
+      final journal = SettingsUndoJournal(
+        inUse: () => SetupState(
+          profileId: 1,
+          profileLastUpdateDate: 1,
+          overwriteType: OverwriteType.script,
+          addedRules: const [],
+          script: Script(id: 5, label: 's', lastUpdateTime: DateTime(2026)),
+          overrideDns: false,
+          dns: defaultDns,
+          dnsOverrideKeys: const {},
+        ),
+        lane: lane.run,
+      );
+      final command = journal.record(
+        () async {
+          // The old version's write takes a while.
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+          stored = 'v1';
+        },
+        script: 5,
+        written: () async => stored == 'v2',
+      );
+
+      final back = command.takeBack();
+      // The person saves a newer version meanwhile, as every save does, in
+      // the profile lane.
+      final save = lane.run(() async => stored = 'v3');
+      await Future.wait([back, save]);
+
+      expect(await back, isTrue);
+      expect(stored, 'v3');
     });
 
     test('a change of the setup names the rules and the script it moved', () {
