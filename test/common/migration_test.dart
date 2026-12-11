@@ -96,6 +96,8 @@ void main() {
       int? crashAfterWrite,
     }) => moveStoredAccessControl(
       stored,
+      // As at a launch.
+      passByFailures: true,
       readProfile: (id) async => files[id],
       writeProfile: (id, yaml) async {
         files[id] = yaml;
@@ -233,6 +235,7 @@ void main() {
 
       await moveStoredAccessControl(
         const [(profileId: 1, acl: acl), (profileId: 2, acl: acl)],
+        passByFailures: true,
         readProfile: (id) async => id == 1 ? broken.readAsString() : files[id],
         writeProfile: (id, yaml) async => files[id] = yaml,
         clear: (id, {required edited}) async => cleared.add(id),
@@ -242,6 +245,37 @@ void main() {
       expect(resolved(2)!.acceptList, ['org.example.bank']);
       expect(broken.readAsBytesSync(), [0xff, 0xfe, 0x00, 0xc3]);
       expect(lines.single, startsWith('app set of profile 1 not moved'));
+    });
+
+    group('a profile whose tun the editor will not change (an anchor)', () {
+      const acl = AccessControlProps(
+        enable: true,
+        mode: AccessControlMode.acceptSelected,
+        acceptList: ['org.example.bank'],
+      );
+      setUp(
+        () => files[1] =
+            'apps: &apps\n  - org.example.a\ntun:\n  include-package: *apps\n'
+            'rules:\n  - MATCH,DIRECT\n',
+      );
+
+      test('at a launch, is passed by and its set kept for the next', () async {
+        await move(const [(profileId: 1, acl: acl)]);
+        expect(cleared, isEmpty);
+      });
+
+      test('elsewhere (a restore), stops the move with its set kept', () async {
+        await expectLater(
+          moveStoredAccessControl(
+            const [(profileId: 1, acl: acl)],
+            readProfile: (id) async => files[id],
+            writeProfile: (id, yaml) async => files[id] = yaml,
+            clear: (id, {required edited}) async => cleared.add(id),
+          ),
+          throwsA(isA<Exception>()),
+        );
+        expect(cleared, isEmpty);
+      });
     });
 
     test('a file put in place whole or not at all: a failed write leaves the '

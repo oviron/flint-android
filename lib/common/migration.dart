@@ -109,7 +109,8 @@ typedef StoredAccessControl = ({int profileId, AccessControlProps acl});
 /// clears it ([clear], with [edited] when the file changed). A set that was
 /// on won over the file's lists, so it replaces them; one that was off chose
 /// nothing and is only cleared; one whose file is missing stays for a later
-/// try, as does one whose file does not read or write, which is logged.
+/// try. One whose file does not read or take its apps is logged and kept
+/// for the next launch with [passByFailures], and stops the move without.
 /// [writeProfile] puts the file on disk whole before it returns, so a
 /// crash at any point leaves the set to move again, and moving it again
 /// writes the same file. The global app filter never chose the tunnel's
@@ -119,19 +120,23 @@ Future<void> moveStoredAccessControl(
   required Future<String?> Function(int profileId) readProfile,
   required Future<void> Function(int profileId, String yaml) writeProfile,
   required Future<void> Function(int profileId, {required bool edited}) clear,
+  bool passByFailures = false,
 }) async {
   for (final (:profileId, :acl) in stored) {
     if (!acl.enable) {
       await clear(profileId, edited: false);
       continue;
     }
-    // One profile that does not read or write never stops the launch: its
-    // set stays, and the next launch tries it again.
+    // With [passByFailures] (a launch), one profile that does not read or
+    // take its apps never stops it: its set stays, and the next launch tries
+    // it again. Elsewhere (a restore) it stops the move, as nothing would
+    // try it again there.
     try {
       final yaml = await readProfile(profileId);
       if (yaml == null) continue;
       await writeProfile(profileId, profileYamlWithApps(yaml, acl));
     } on Exception catch (e) {
+      if (!passByFailures) rethrow;
       commonPrint.log(
         'app set of profile $profileId not moved: ${errorText(e)}',
         logLevel: LogLevel.warning,

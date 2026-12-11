@@ -459,6 +459,23 @@ void main() {
       await expectLater(restoreApart(zip), invalid);
     });
 
+    test('an app set that cannot move into its file (an anchor in tun) '
+        'refuses the backup: nothing staged, nothing lost', () async {
+      await Directory(join(home, 'profiles')).create(recursive: true);
+      await writeV12Profile(
+        1,
+        '{"enable":true,"mode":"rejectSelected","rejectList":["org.example.bank"]}',
+      );
+      await profileFile(home, '1.yaml').writeAsString(
+        'apps: &apps\n  - org.example.a\ntun:\n  include-package: *apps\n'
+        'rules:\n  - MATCH,DIRECT\n',
+      );
+      final zip = await backUp(['1.yaml'], configMap: const {'version': 3});
+
+      await expectLater(restoreApart(zip), invalid);
+      expect(Directory(join(root.path, 'restore')).existsSync(), isFalse);
+    });
+
     test('a config that is not JSON', () async {
       final zip = join(root.path, 'backup.zip');
       final archive = Archive()
