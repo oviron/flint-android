@@ -56,7 +56,10 @@ class RunController {
   /// one turn of the lane after the launch. A stop queued ahead wins, and
   /// what brought it may have changed back by its turn: then [stillDue]
   /// says so, and the tunnel stays. [proceeding] hears when it goes ahead.
-  /// [request]: the network rule's switch it is for.
+  /// [request]: the network rule's switch it is for. Once its stop is out,
+  /// it has one end other than a start that runs: a final stop, whatever
+  /// kept the start from running (a port taken, listeners that did not
+  /// open, an error).
   Future<void> rebuild({
     int? request,
     bool Function()? stillDue,
@@ -70,10 +73,14 @@ class RunController {
         proceeding?.call();
         await handleStop(request: request, rebuild: true);
         _rebuilding = true;
+        var running = false;
         try {
           await _updateStatus(true, request: request);
+          running =
+              _listenersUp && _ref.read(runStateProvider).startTime != null;
         } finally {
           _rebuilding = false;
+          if (!running) await _finalStop(request);
         }
       }),
     );
@@ -132,12 +139,18 @@ class RunController {
     bool restoring = false,
   }) {
     final lane = _ref.read(statusQueueProvider);
-    if (!lane.ask(isStart, restoring: restoring)) return Future.value();
+    // A restore asks nothing of its own: whether it still may run is
+    // weighed in its turn, after whatever came before it (a stop, the final
+    // stop of a rebuild that failed).
+    if (!restoring) lane.ask(isStart);
     if (!_startup.isOpen) {
       commonPrint.log('ensureStatus($isStart) waits for the launch');
     }
     return _startup.after(
       () => lane.run(() {
+        if (restoring && !lane.ask(true, restoring: true)) {
+          return Future.value();
+        }
         final current = _ref.read(isStartProvider);
         if (isStart ? current && _core.isCompleted : !current) {
           return Future.value();
@@ -290,23 +303,9 @@ class RunController {
       // stay down.
       await _core.stopListener();
       _listenersUp = false;
-      if (before == null && !_rebuilding) {
-        runState.revert(before);
-        return false;
-      }
-      // What ran before (or the tunnel a rebuild stopped to build again)
-      // went with the listeners: a final stop of the service, so its
-      // recovery brings nothing back, and shown off at once. The listeners
-      // are down already; the port's reason stays as it was told.
-      final tunnel = _ref.read(tunnelRunProvider.notifier)
-        ..lost(false)
-        ..down();
-      if (id != null) await _service?.stop(id);
-      runState.report(null);
-      tunnel.baseline(null);
-      _ref.read(trafficsProvider.notifier).clear();
-      _ref.read(totalTrafficProvider.notifier).value = const Traffic();
-      addCheckIp();
+      runState.revert(before);
+      // What ran before went with the listeners. A rebuild ends that itself.
+      if (before != null && !_rebuilding) await _finalStop(request);
       return false;
     }
     _listenersUp = true;
@@ -316,6 +315,28 @@ class RunController {
     }
     runState.publish();
     return true;
+  }
+
+  // The one end of a start that did not run after something ran, or after
+  // a rebuild's stop. Off first, so a crash of the core meanwhile is no
+  // tunnel lost to bring back; the last wish off, so a recovery waiting in
+  // the lane drops itself; the service stopped for good, so its recovery
+  // brings nothing back. The listeners are down already, and the reason
+  // (a port taken) stays as it was told.
+  Future<void> _finalStop(int? request) async {
+    final runState = _ref.read(runStateProvider.notifier)..stop();
+    _ref.read(statusQueueProvider).ask(false);
+    final tunnel = _ref.read(tunnelRunProvider.notifier)
+      ..lost(false)
+      ..down();
+    commonPrint.log('the start did not run: a final stop');
+    final id = _callNumber(request);
+    if (id != null) await _service?.stop(id);
+    runState.report(null);
+    tunnel.baseline(null);
+    _ref.read(trafficsProvider.notifier).clear();
+    _ref.read(totalTrafficProvider.notifier).value = const Traffic();
+    addCheckIp();
   }
 
   /// Whether "Port only" may listen on its port now: true with the VPN,
