@@ -133,7 +133,14 @@ Future<void> writeBackup(
 
 /// Why a backup is not restored. Thrown from the restore isolate, where the
 /// app's strings are not loaded; [restoreTask] turns it into the message.
-enum BackupRefusal { invalid, unsupported, fromNewerApp }
+enum BackupRefusal {
+  invalid,
+  unsupported,
+  fromNewerApp,
+
+  /// The backup is fine; this device could not write it out (no room).
+  storage,
+}
 
 class BackupRefusedException implements Exception {
   final BackupRefusal reason;
@@ -147,6 +154,7 @@ class BackupRefusedException implements Exception {
     BackupRefusal.invalid => appLocalizations.invalidBackupFile,
     BackupRefusal.unsupported => appLocalizations.backupUnsupported,
     BackupRefusal.fromNewerApp => appLocalizations.backupFromNewerApp,
+    BackupRefusal.storage => appLocalizations.backupNoRoom,
   };
 
   @override
@@ -226,6 +234,7 @@ Future<MigrationData> stageBackup(
   String backupFilePath, {
   required String stagingDirPath,
   Database Function(String dirPath) openDatabase = openStagedDatabase,
+  Future<void> Function(String path, String text) writeFile = _writeAtomically,
 }) async {
   final dir = Directory(stagingDirPath);
   if (await dir.exists()) await dir.delete(recursive: true);
@@ -236,6 +245,7 @@ Future<MigrationData> stageBackup(
         backupFilePath,
         stagingDirPath: stagingDirPath,
         openDatabase: openDatabase,
+        writeFile: writeFile,
       ),
     );
   } catch (_) {
@@ -262,13 +272,25 @@ Future<void> _refusingUnmoved(Future<void> Function() move) async {
     await move();
   } on BackupRefusedException {
     rethrow;
+  } on FileSystemException catch (e) {
+    // This device's storage, not the backup: no room, or a file of the
+    // restore folder that would not write.
+    throw BackupRefusedException(
+      BackupRefusal.storage,
+      detail: 'an app set does not write into its profile: ${errorText(e)}',
+    );
   } on Exception catch (e) {
+    // A profile file that does not read as one, or a tun the editor will
+    // not change: the backup's.
     throw BackupRefusedException(
       BackupRefusal.invalid,
       detail: 'an app set does not move into its profile: ${errorText(e)}',
     );
   }
 }
+
+Future<void> _writeAtomically(String path, String text) =>
+    File(path).writeAtomically(text);
 
 BackupRefusedException _invalid(Object error) =>
     BackupRefusedException(BackupRefusal.invalid, detail: errorText(error));
@@ -281,6 +303,7 @@ Future<MigrationData> _stageBackup(
   String backupFilePath, {
   required String stagingDirPath,
   required Database Function(String dirPath) openDatabase,
+  required Future<void> Function(String path, String text) writeFile,
 }) async {
   await _extract(backupFilePath, stagingDirPath);
   final restoreConfigFile = File(join(stagingDirPath, configJsonName));
@@ -339,7 +362,7 @@ Future<MigrationData> _stageBackup(
           return await file.exists() ? file.readAsString() : null;
         },
         writeProfile: (id, yaml) =>
-            File(profileFileUnder(stagingDirPath, id)).writeAtomically(yaml),
+            writeFile(profileFileUnder(stagingDirPath, id), yaml),
         clear: (id, {required edited}) => database.profilesDao
             .clearAccessControl(id, editedAt: edited ? DateTime.now() : null),
       ),

@@ -581,6 +581,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupFromNewerApp": MessageLookupByLibrary.simpleMessage(
       "该备份来自更新版本的应用，请先更新本应用",
     ),
+    "backupNoRoom": MessageLookupByLibrary.simpleMessage(
+      "无法在此设备上解压该备份。请释放存储空间后重试",
+    ),
     "backupUnsupported": MessageLookupByLibrary.simpleMessage(
       "该备份来自 FlClash 或 Flint 无法恢复的其他应用",
     ),
