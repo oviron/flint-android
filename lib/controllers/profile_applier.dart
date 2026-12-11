@@ -29,7 +29,11 @@ final profileApplierProvider = Provider<ProfileApplier>(ProfileApplier.new);
 class ProfileApplier {
   final Ref _ref;
 
-  ProfileApplier(this._ref);
+  ProfileApplier(this._ref) {
+    _ref.onDispose(_apply.cancel);
+  }
+
+  final _apply = Debouncer('applying the profile');
 
   CoreController get _core => _ref.read(coreControllerProvider);
 
@@ -74,9 +78,7 @@ class ProfileApplier {
   }
 
   void applyProfileDebounce({bool silence = false, bool force = false}) {
-    debouncer.call(FunctionTag.applyProfile, (silence, force) {
-      applyProfile(silence: silence, force: force);
-    }, args: [silence, force]);
+    _apply(() => applyProfile(silence: silence, force: force));
   }
 
   /// Builds and applies the current profile; true when the profile chosen

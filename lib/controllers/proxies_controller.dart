@@ -21,7 +21,15 @@ final proxiesControllerProvider = Provider<ProxiesController>(
 class ProxiesController {
   final Ref _ref;
 
-  ProxiesController(this._ref);
+  ProxiesController(this._ref) {
+    _ref.onDispose(() {
+      _readGroups.cancel();
+      _changeProxy.cancel();
+    });
+  }
+
+  final _readGroups = Debouncer('reading the groups');
+  final _changeProxy = Debouncer('switching the node');
 
   CoreController get _core => _ref.read(coreControllerProvider);
 
@@ -37,17 +45,14 @@ class ProxiesController {
   String _realTestUrl(String? url) => _ref.read(realTestUrlProvider(url));
 
   void updateGroupsDebounce([Duration? duration]) {
-    debouncer.call(FunctionTag.updateGroups, updateGroups, duration: duration);
+    _readGroups(updateGroups, delay: duration);
   }
 
   void changeProxyDebounce(String groupName, String proxyName) {
-    debouncer.call(FunctionTag.changeProxy, (
-      String groupName,
-      String proxyName,
-    ) async {
+    _changeProxy(() async {
       await changeProxy(groupName: groupName, proxyName: proxyName);
       await updateGroups();
-    }, args: [groupName, proxyName]);
+    });
   }
 
   /// Reads the groups from the core and shows them; returns what it read,

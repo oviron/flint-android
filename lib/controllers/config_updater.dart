@@ -24,7 +24,11 @@ final configUpdaterProvider = Provider<ConfigUpdater>(ConfigUpdater.new);
 class ConfigUpdater {
   final Ref _ref;
 
-  ConfigUpdater(this._ref);
+  ConfigUpdater(this._ref) {
+    _ref.onDispose(_update.cancel);
+  }
+
+  final _update = Debouncer('updating the config');
 
   ConfigTransactions? get _transactions =>
       _ref.read(configTransactionsProvider);
@@ -35,8 +39,8 @@ class ConfigUpdater {
 
   RunController get _run => _ref.read(runControllerProvider);
 
-  Future<void> updateConfigDebounce() async {
-    debouncer.call(FunctionTag.updateConfig, () async {
+  void updateConfigDebounce() {
+    _update(() async {
       // In turn with a profile's apply, which writes the same file.
       await _ui.safeRun(() => _profileQueue.run(_updateConfig));
     });

@@ -33,6 +33,10 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
   DateTime? _runningSince;
   bool _crashed = false;
   bool _opened = false;
+  final _saveShared = Debouncer(
+    'saving the shared state',
+    delay: const Duration(seconds: 1),
+  );
 
   // Labels only: never a server's name or address (PRIVACY.md).
   Map<String, Object?> _connectionProps() {
@@ -120,6 +124,7 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
   @override
   void dispose() {
     service?.removeListener(this);
+    _saveShared.cancel();
     super.dispose();
   }
 
@@ -133,14 +138,14 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
   // in the snapshot accepted with config.yaml: a change of them goes to that
   // snapshot, whose profile, picks and app set stay those of its config.
   void _saveSharedState() {
-    debouncer.call(FunctionTag.saveSharedFile, () async {
+    _saveShared(() async {
       await preferences.saveShareState(ref.read(sharedStateProvider));
       try {
         await ref.read(configUpdaterProvider).publishAcceptedSettings();
       } catch (e) {
         commonPrint.log('accepted settings: ${errorText(e)}');
       }
-    }, duration: const Duration(seconds: 1));
+    });
   }
 
   static String _bucket(int n) => switch (n) {

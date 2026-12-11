@@ -33,7 +33,11 @@ final appControllerProvider = Provider<AppController>(AppController.new);
 class AppController {
   final Ref _ref;
 
-  AppController(this._ref);
+  AppController(this._ref) {
+    _ref.onDispose(_save.cancel);
+  }
+
+  final _save = Debouncer('saving the settings');
 
   CoreController get _core => _ref.read(coreControllerProvider);
 
@@ -275,7 +279,7 @@ class AppController {
   }
 
   void savePreferencesDebounce() {
-    debouncer.call(FunctionTag.savePreferences, () async {
+    _save(() async {
       // Read once a restore holding the settings has published its own.
       await preferences.whenConfigFree();
       await preferences.saveConfig(_ref.read(configProvider));

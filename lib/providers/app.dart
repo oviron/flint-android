@@ -299,6 +299,7 @@ class NetworkDetection extends _$NetworkDetection
   int _generation = 0;
   Timer? _brokenRecheck;
   bool _inFront = true;
+  final _check = Debouncer('checking the IP', delay: commonDuration);
 
   /// How often a tunnel that passes nothing is checked again, so the state
   /// clears by itself once traffic goes through. Only while the app is in
@@ -330,6 +331,7 @@ class NetworkDetection extends _$NetworkDetection
       },
     );
     ref.onDispose(() {
+      _check.cancel();
       listener.dispose();
       _brokenRecheck?.cancel();
     });
@@ -366,9 +368,7 @@ class NetworkDetection extends _$NetworkDetection
   }
 
   void startCheck() {
-    debouncer.call(FunctionTag.checkIp, () {
-      _checkIp();
-    }, duration: commonDuration);
+    _check(_checkIp);
   }
 
   /// A [quiet] check keeps the last answer on screen until its own comes.
