@@ -147,6 +147,7 @@ object NetworkRulesController {
             State.runStateFlow.drop(1).collect { onRunStateChanged(it) }
         }
         State.revokeListener = { scope.launch { onRevoked() } }
+        State.engineStartCheck = { reconciler.startStands(it) }
     }
 
     // The person's off (a revoke) for a run a sync with :remote may already
@@ -173,6 +174,7 @@ object NetworkRulesController {
         runStateJob?.cancel()
         runStateJob = null
         State.revokeListener = null
+        State.engineStartCheck = null
         ProfileApplier.dropQueued()
         scope.launch(start = CoroutineStart.UNDISPATCHED) { mutex.withLock { resetLocked() } }
     }

@@ -89,6 +89,11 @@ object State {
     @Volatile
     var revokeListener: (() -> Unit)? = null
 
+    // Whether a start of the rules' decision numbered so still goes on, once
+    // Android's consent dialog returns (NetworkRulesController).
+    @Volatile
+    var engineStartCheck: ((Long) -> Boolean)? = null
+
     // A UI process restarted without Flutter still needs the tile's profile name and collapse choice.
     @Volatile
     var sharedState: SharedState = GlobalState.application.sharedState
@@ -394,7 +399,9 @@ object State {
                 val options = (if (pending) planned?.options else sharedState.vpnOptions) ?: return@launch
                 // The consent dialog stays open as long as the user leaves it, so it is awaited
                 // outside runLock; PENDING keeps other starts and stops out meanwhile.
-                if (options.enable && !prepareVpn()) return@launch
+                // A rule's start that waited on the dialog, open as long as the
+                // person leaves it, goes on only if the rules still want it.
+                if (options.enable && !prepareVpn() || engineStartCheck.refuses(cause)) return@launch
                 // The tunnel is built with [built] and its app set saved, the
                 // same options; commitStartLocked checks the ticket, so a stop
                 // that came while a start without the app waited for its turn
@@ -503,4 +510,12 @@ object State {
             }
         }
     }
+}
+
+// Whether this check (State.engineStartCheck) refuses a start of [cause]: a
+// rule's start the rules no longer want; any other start goes on.
+private fun ((Long) -> Boolean)?.refuses(cause: RunCause): Boolean {
+    if (cause !is RunCause.Engine || this?.invoke(cause.decision) != false) return false
+    GlobalState.log("network-rules: decision ${cause.decision} no longer wants its start")
+    return true
 }

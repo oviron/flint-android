@@ -166,6 +166,7 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
                         ),
                   )
                 : null,
+            stands: () => _decisions.switchStands(number),
           ),
         ),
       );
@@ -364,6 +365,15 @@ class EngineDecisions {
         (wanted == null || wanted == profileId);
   }
 
+  /// Whether the profile switch decision [number] handed over may still be
+  /// carried out when its turn comes: its decision is the latest and not
+  /// overridden by hand. A later decision hands over its own.
+  bool switchStands(int? number) {
+    final latest = _latest;
+    if (number == null || latest == null || latest < number) return true;
+    return latest == number && _override == null;
+  }
+
   // The decisions that handed a start over, the latest's among them.
   final _handed = <int>{};
 
@@ -394,7 +404,15 @@ Future<void> switchForNetworkRule(
   switchProfile,
   required Future<void> Function(int? profileId) settled,
   Future<void> Function(int request)? thenStart,
+  bool Function()? stands,
 }) async {
+  // Asked when its turn comes, as its start is: one whose decision a change
+  // by hand or a later decision superseded switches nothing and starts
+  // nothing, and is said to have ended nowhere.
+  if (stands?.call() == false) {
+    await settled(null);
+    return;
+  }
   int? fallback;
   try {
     if (current() == profileId) return;

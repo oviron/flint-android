@@ -87,6 +87,63 @@ void main() {
   // switch, then for its turn in the run lane. Whether it still stands is
   // asked when the turn comes (RunWish.stands), against the decisions the
   // service told meanwhile.
+  // A switch waits in the queue behind another; meanwhile the person turns
+  // the VPN off in Android's settings (a revoke: VPN_OFF), or a later
+  // decision comes. When its turn comes the switch is checked as the start
+  // it may carry is: overridden or superseded, it changes no profile.
+  group('a queued switch', () {
+    late EngineDecisions decisions;
+    late List<String> events;
+
+    void heard(int number, {String? override}) => decisions.heard(
+      NetworkRulesPlugin.parseStatus({
+        'decision': 'START',
+        'number': number,
+        'profileId': 2,
+        'override': ?override,
+      }),
+    );
+
+    Future<void> switchFor(int number) => switchForNetworkRule(
+      2,
+      request: 9,
+      current: () => 1,
+      lastApplied: () async => 1,
+      settled: (profileId) async => events.add('settled $profileId'),
+      switchProfile: (id, {fallbackProfileId}) async {
+        events.add('switch $id');
+        return true;
+      },
+      thenStart: (request) async => events.add('start'),
+      stands: () => decisions.switchStands(number),
+    );
+
+    setUp(() {
+      decisions = EngineDecisions();
+      events = [];
+      heard(4);
+    });
+
+    test('is carried out while its decision is the latest', () async {
+      await switchFor(4);
+      // The fake keeps profile 1 running: the one before, said as where it ended.
+      expect(events, ['switch 2', 'settled 1', 'start']);
+    });
+
+    test('is dropped once the VPN was turned off by hand', () async {
+      heard(4, override: 'VPN_OFF');
+      await switchFor(4);
+      // Said to have ended where it was, nothing switched, nothing started.
+      expect(events, ['settled null']);
+    });
+
+    test('is dropped once a later decision came', () async {
+      heard(5);
+      await switchFor(4);
+      expect(events, ['settled null']);
+    });
+  });
+
   group('the start a switch carries', () {
     late EngineDecisions decisions;
 
