@@ -397,7 +397,7 @@ object State {
         if (ready) {
             emit(RunState.PENDING, cause, request, byStart = true)
         } else if (pending && runState == RunState.PENDING) {
-            // Stopped meanwhile: the core's port closes and the state goes back.
+            // Stopped meanwhile: the core's listeners stop and the state goes back.
             closeCoreListeners("start-cancelled")
             emit(RunState.STOP, lifecycle.endedBy(ticket, cause), request, byStart = true)
         }
