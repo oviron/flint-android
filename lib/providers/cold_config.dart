@@ -403,7 +403,10 @@ class ColdApplyQueue {
   SetupState? _lastSetup;
   Timer? _timer;
   bool _running = false;
-  bool _tookBack = false;
+  // The settings a take-back left, when they differ from the ones before
+  // it: their change is heard next, and is not one of its own. Only a net
+  // change is heard, so only then is one waited for.
+  ColdSettings? _leftByTakeBack;
 
   ColdApplyQueue({
     required this.read,
@@ -430,10 +433,9 @@ class ColdApplyQueue {
     _lastSetup = setup;
     // A take-back moving the settings is not a change of its own: [run]
     // applies after it. A database change (rules, scripts) brings records.
-    if (_tookBack && commands.isEmpty && _sameFields(now, _last)) {
-      _tookBack = false;
-      return;
-    }
+    final left = _leftByTakeBack;
+    _leftByTakeBack = null;
+    if (left != null && commands.isEmpty && _sameFields(now, left)) return;
     _items.add(ColdChange(_last, now, commands));
     _last = now;
     _timer?.cancel();
@@ -492,6 +494,7 @@ class ColdApplyQueue {
     List<ColdChange> batch,
     List<ColdCommand> commands,
   ) async {
+    final sent = ColdSettings.read(read);
     // Back to the state before the batch for the settings kept in providers;
     // the database changes stay, as they can be undone but not redone.
     for (final item in batch.reversed) {
@@ -523,7 +526,7 @@ class ColdApplyQueue {
       onRolledBack();
     }
     _last = ColdSettings.read(read);
-    _tookBack = true;
+    _leftByTakeBack = _sameFields(sent, _last) ? null : _last;
     // The core must end on the state the settings now show; this apply may
     // stop the tunnel if even that is refused.
     if (last == ApplyVerdict.refused) last = await applyFinal();

@@ -98,6 +98,54 @@ void main() {
       },
     );
 
+    test('a take-back that moved nothing, then a profile edit: the edit is '
+        'applied', () async {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      var applies = 0;
+      var refuse = true;
+      final q = ColdApplyQueue(
+        read: c.read,
+        apply: () async {
+          applies++;
+          return refuse ? ApplyVerdict.refused : ApplyVerdict.accepted;
+        },
+        applyFinal: () async => ApplyVerdict.refused,
+        onRolledBack: () {},
+        delay: const Duration(days: 1),
+        needed: () async => true,
+      );
+      addTearDown(q.dispose);
+      // A profile edit the core refuses: no setting to take back.
+      q.changed();
+      await q.run();
+      expect(applies, 2);
+
+      // The next edit of the profile goes to the core.
+      refuse = false;
+      q.changed();
+      await q.run();
+      expect(applies, 3);
+    });
+
+    test('the settings a take-back moves are not taken for a change of '
+        'their own', () async {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      final log = <String>[];
+      final q = queue(c, log: log);
+      dnsListen(c, 'bad');
+      q.changed();
+      await q.run();
+      expect(c.read(patchClashConfigProvider).dns.listen, defaultDns.listen);
+      log.clear();
+
+      // What the take-back moved, as the listener hears of it.
+      q.changed();
+      await q.run();
+      expect(log, isEmpty);
+    });
+
     for (final order in ['hosts first', 'bad DNS first']) {
       test(
         'hosts and a bad DNS together: only the DNS goes back ($order)',
