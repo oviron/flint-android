@@ -110,6 +110,7 @@ void main() {
       current: () => 1,
       lastApplied: () async => 1,
       settled: (profileId) async => events.add('settled $profileId'),
+      dropped: () async => events.add('dropped'),
       switchProfile: (id, {fallbackProfileId}) async {
         events.add('switch $id');
         return true;
@@ -133,14 +134,16 @@ void main() {
     test('is dropped once the VPN was turned off by hand', () async {
       heard(4, override: 'VPN_OFF');
       await switchFor(4);
-      // Said to have ended where it was, nothing switched, nothing started.
-      expect(events, ['settled null']);
+      // Nothing switched, nothing started, and the service told it was
+      // dropped (not that it ended), so it expects that profile no more and
+      // does not take the one running for a pick by hand.
+      expect(events, ['dropped']);
     });
 
     test('is dropped once a later decision came', () async {
       heard(5);
       await switchFor(4);
-      expect(events, ['settled null']);
+      expect(events, ['dropped']);
     });
   });
 

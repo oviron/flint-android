@@ -31,6 +31,7 @@ import io.github.oviron.flint.common.networkrules.overrideAfterTransition
 import io.github.oviron.flint.common.networkrules.rebaseOnNetworkChange
 import io.github.oviron.flint.common.networkrules.seen
 import io.github.oviron.flint.common.networkrules.settled
+import io.github.oviron.flint.common.networkrules.dropped
 import io.github.oviron.flint.common.networkrules.startGoesWithSwitch
 import io.github.oviron.flint.common.networkrules.startHeld
 import io.github.oviron.flint.common.networkrules.NetworkSnapshot
@@ -133,6 +134,14 @@ object NetworkRulesController {
     fun switchSettled(request: Long, active: Long?) {
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             mutex.withLock { engineProfile = engineProfile.settled(request, active) }
+        }
+    }
+
+    // Dart dropped the switch it got as [request] in its turn: its profile is
+    // expected no more (EngineProfile.dropped).
+    fun switchDropped(request: Long) {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            mutex.withLock { engineProfile = engineProfile.dropped(request) }
         }
     }
 

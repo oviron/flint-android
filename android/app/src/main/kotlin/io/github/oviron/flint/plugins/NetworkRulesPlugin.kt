@@ -23,6 +23,7 @@ private object NetworkRulesMethod {
     const val STATUS_CHANGED = "statusChanged"
     const val SWITCH_PROFILE = "switchProfile"
     const val SWITCH_SETTLED = "switchSettled"
+    const val SWITCH_DROPPED = "switchDropped"
     const val PREVIEW = "preview"
 }
 
@@ -82,6 +83,13 @@ class NetworkRulesPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 if (request != null) {
                     NetworkRulesController.switchSettled(request, call.argument<Number>("profileId")?.toLong())
                 }
+                result.success(request != null)
+            }
+
+            // {request}: a switch the engine handed over, dropped in its turn.
+            NetworkRulesMethod.SWITCH_DROPPED -> {
+                val request = call.argument<Number>("request")?.toLong()
+                if (request != null) NetworkRulesController.switchDropped(request)
                 result.success(request != null)
             }
 

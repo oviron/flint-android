@@ -514,6 +514,20 @@ class NetworkRulesEngineTest {
         assertFalse(pickedSince(decidedWith = 6, active = null, engine = null))
     }
 
+    // The engine applied 6 and handed the app a switch to 7, queued behind it;
+    // a later decision with no switch came, and the app dropped 7 in its turn.
+    // 6 runs: no pick by hand, so the rules do not freeze on this network.
+    @Test
+    fun aDroppedSwitchIsExpectedNoMore() {
+        val handed = engineProfileApplied(target = 7, active = 5, request = 9)
+        val dropped = handed.dropped(request = 9)
+        assertNull(dropped)
+        assertNull(decideManualSwitch(active = 6, engine = dropped))
+        // Another switch's drop leaves it; none, none.
+        assertEquals(handed, handed.dropped(request = 8))
+        assertNull(null.dropped(request = 9))
+    }
+
     @Test
     fun anApplyDartHasNotEchoedIsNoManualPickHoweverLongItTakes() {
         // The engine handed profile 7 to Dart while 6 ran.
