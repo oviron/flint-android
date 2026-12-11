@@ -89,4 +89,17 @@ class ManifestTest {
         // Android 10 and 11.
         assertEquals(domains, excluded(xml(resource("fullBackupContent"))))
     }
+
+    // A leftover file_paths.xml would expose the whole files folder the day
+    // something wires it to a FileProvider; an XML resource nothing names goes.
+    @Test
+    fun `every XML resource is used`() {
+        val sources = File("src/main").walkTopDown()
+            .filter { it.isFile && (it.extension == "kt" || it.extension == "xml") }
+            .map { it.readText() }
+            .joinToString("\n")
+        val unused = File("src/main/res/xml").listFiles()!!.map { it.nameWithoutExtension }
+            .filterNot { "@xml/$it" in sources || "R.xml.$it" in sources }
+        assertEquals(emptyList<String>(), unused)
+    }
 }
