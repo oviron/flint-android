@@ -341,21 +341,39 @@ class RunController {
   Future<void> _finalStop(int? request, {required int since}) async {
     final runState = _ref.read(runStateProvider.notifier)..stop();
     _ref.read(statusQueueProvider).askFor(false, since: since);
+    // Each step on its own: one that fails is logged and the next still
+    // runs, and the error of the start that did not run is the one told.
     if (_listenersUp) {
       _listenersUp = false;
-      await _core.stopListener();
+      await _bestEffort('close the listeners', _core.stopListener);
     }
     final tunnel = _ref.read(tunnelRunProvider.notifier)
       ..lost(false)
       ..down();
     commonPrint.log('the start did not run: a final stop');
+    final service = _service;
     final id = _callNumber(request);
-    if (id != null) await _service?.stop(id);
-    runState.report(null);
-    tunnel.baseline(null);
-    _ref.read(trafficsProvider.notifier).clear();
-    _ref.read(totalTrafficProvider.notifier).value = const Traffic();
-    addCheckIp();
+    if (service != null && id != null) {
+      await _bestEffort('stop the service', () => service.stop(id));
+    }
+    await _bestEffort('show it off', () async {
+      runState.report(null);
+      tunnel.baseline(null);
+      _ref.read(trafficsProvider.notifier).clear();
+      _ref.read(totalTrafficProvider.notifier).value = const Traffic();
+      addCheckIp();
+    });
+  }
+
+  Future<void> _bestEffort(String step, Future<void> Function() run) async {
+    try {
+      await run();
+    } catch (e) {
+      commonPrint.log(
+        'final stop: could not $step: ${errorText(e)}',
+        logLevel: LogLevel.warning,
+      );
+    }
   }
 
   /// Whether "Port only" may listen on its port now: true with the VPN,
