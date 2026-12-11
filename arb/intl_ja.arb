@@ -1719,6 +1719,7 @@
     }
   },
   "setScriptNoUrl": "スクリプトにリンクがありません",
+  "setScriptNoConfig": "スクリプトの main が設定を返しませんでした",
   "setScriptEmptyDownload": "リンクから何も取得できませんでした",
   "setScriptUpToDate": "スクリプトは変わっていません",
   "setScriptUpdated": "スクリプトを更新しました",
