@@ -97,7 +97,7 @@ class DecisionReconcilerTest {
     fun `a start of Android's or Flint's on another profile replays the decision`() {
         reconciler.decided(1, wants = true, decision = "B", profile = 2)
         assertNull(reconciler.settled(RunPhase.PENDING, SettledBy.System))
-        assertEquals(Replay(1, "B"), reconciler.settled(RunPhase.RUNNING, SettledBy.System, runningProfile = 1))
+        assertEquals(Replay(1, "B", ReplayMode.PROFILE), reconciler.settled(RunPhase.RUNNING, SettledBy.System, runningProfile = 1))
     }
 
     // A rule that leaves the VPN on or off as it is but picks profile B: the
@@ -105,7 +105,7 @@ class DecisionReconcilerTest {
     @Test
     fun `a start on another profile than a leave-as-is decision picks replays it`() {
         reconciler.decided(1, wants = null, decision = "B", profile = 2)
-        assertEquals(Replay(1, "B"), reconciler.settled(RunPhase.RUNNING, SettledBy.System, runningProfile = 1))
+        assertEquals(Replay(1, "B", ReplayMode.PROFILE), reconciler.settled(RunPhase.RUNNING, SettledBy.System, runningProfile = 1))
         assertNull(reconciler.settled(RunPhase.STOPPED, SettledBy.System))
     }
 
@@ -116,10 +116,49 @@ class DecisionReconcilerTest {
     fun `an older decision's start on another profile replays the latest`() {
         reconciler.decided(1, wants = true, decision = "A", profile = 1)
         reconciler.decided(2, wants = true, decision = "B", profile = 2)
-        assertEquals(Replay(2, "B"), reconciler.settled(RunPhase.RUNNING, engine(1), runningProfile = 1))
+        assertEquals(Replay(2, "B", ReplayMode.PROFILE), reconciler.settled(RunPhase.RUNNING, engine(1), runningProfile = 1))
         assertNull(reconciler.settled(RunPhase.RUNNING, engine(1), runningProfile = 2))
         // The latest decision's own outcome is its own: not acted on again.
         assertNull(reconciler.settled(RunPhase.RUNNING, engine(2), runningProfile = 1))
+    }
+
+    // A rule leaves the VPN as it is with profile B, decided while it was off;
+    // the person connects from the tile on profile A. On stays the person's;
+    // the profile is the rule's, as no profile was picked by hand.
+    @Test
+    fun `the person's start on another profile switches only the profile`() {
+        reconciler.decided(1, wants = null, decision = "B", profile = 2)
+        assertEquals(
+            Replay(1, "B", ReplayMode.PROFILE),
+            reconciler.settled(RunPhase.RUNNING, SettledBy.Person, runningProfile = 1),
+        )
+        assertNull(reconciler.settled(RunPhase.RUNNING, SettledBy.Person, runningProfile = 2))
+        assertNull(reconciler.settled(RunPhase.STOPPED, SettledBy.Person))
+    }
+
+    // An older decision stopped the tunnel to rebuild it for its apps; a rule
+    // leaving the VPN as it is with profile B came meanwhile, and its profile
+    // cancelled the old restart. The tunnel was on: it comes back on, with B.
+    @Test
+    fun `an interrupted restart of an older decision is restarted with the latest profile`() {
+        reconciler.decided(1, wants = null, decision = "A", profile = 1)
+        assertNull(running(by = 1))
+        reconciler.decided(2, wants = null, decision = "B", profile = 2)
+        assertEquals(Replay(2, "B", ReplayMode.RESTART), stopped(by = 1))
+    }
+
+    // An older decision that turned the VPN off is no restart: leaving it as it
+    // is, the latest keeps it off.
+    @Test
+    fun `an older decision's stop is not taken for a restart`() {
+        reconciler.decided(1, wants = true, decision = "A")
+        assertNull(running(by = 1))
+        reconciler.decided(2, wants = false, decision = "off")
+        reconciler.decided(3, wants = null, decision = "B", profile = 2)
+        assertNull(stopped(by = 2))
+        // Nor is a stop of a tunnel that was not running.
+        reconciler.decided(4, wants = null, decision = "C", profile = 3)
+        assertNull(stopped(by = 3))
     }
 
     @Test
@@ -150,20 +189,32 @@ class DecisionReconcilerTest {
     fun `a profile picked by hand since the decision is not switched back`() {
         val toSeven = NetworkResolution(NetworkDecision.START, 7, emptyMap(), null)
         val replay = Replay(3, Decided(toSeven, active = 6))
-        assertEquals(AfterSettle.PickedByHand, afterSettle(replay, overridden = false, active = 9, engine = null))
+        assertEquals(AfterSettle.PickedByHand, afterSettle(replay, overridden = null, active = 9, engine = null))
         // The engine's own switch to 7 is no pick; nothing changed is none either.
         val handed = engineProfileApplied(7, 6)
         assertEquals(
             AfterSettle.Act(3, Decided(toSeven, 6), active = 7),
-            afterSettle(replay, overridden = false, active = 7, engine = handed),
+            afterSettle(replay, overridden = null, active = 7, engine = handed),
         )
         assertEquals(
             AfterSettle.Act(3, Decided(toSeven, 6), active = 6),
-            afterSettle(replay, overridden = false, active = 6, engine = null),
+            afterSettle(replay, overridden = null, active = 6, engine = null),
         )
         // Overridden already, or nothing to replay.
-        assertEquals(AfterSettle.None, afterSettle(replay, overridden = true, active = 6, engine = null))
-        assertEquals(AfterSettle.None, afterSettle(null, overridden = false, active = 9, engine = null))
+        assertEquals(AfterSettle.None, afterSettle(replay, overridden = ManualOverride.VPN_ON, active = 6, engine = null))
+        assertEquals(AfterSettle.None, afterSettle(null, overridden = null, active = 9, engine = null))
+    }
+
+    // On or off by hand leaves the profile to the rule; a profile by hand does not.
+    @Test
+    fun `a replay of the profile alone yields only to a profile picked by hand`() {
+        val toSeven = NetworkResolution(NetworkDecision.LEAVE_AS_IS, 7, emptyMap(), null)
+        val replay = Replay(3, Decided(toSeven, active = 6), ReplayMode.PROFILE)
+        assertEquals(
+            AfterSettle.Act(3, Decided(toSeven, 6), active = 6, mode = ReplayMode.PROFILE),
+            afterSettle(replay, overridden = ManualOverride.VPN_ON, active = 6, engine = null),
+        )
+        assertEquals(AfterSettle.None, afterSettle(replay, overridden = ManualOverride.PROFILE, active = 6, engine = null))
     }
 
     @Test

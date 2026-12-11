@@ -10,6 +10,8 @@ import io.github.oviron.flint.common.SharedFiles
 import io.github.oviron.flint.common.networkrules.DecisionReconciler
 import io.github.oviron.flint.common.networkrules.EngineProfile
 import io.github.oviron.flint.common.networkrules.RunPhase
+import io.github.oviron.flint.common.networkrules.ReplayMode
+import io.github.oviron.flint.common.networkrules.replayMay
 import io.github.oviron.flint.common.networkrules.SettledBy
 import io.github.oviron.flint.common.networkrules.engineStartsItself
 import io.github.oviron.flint.pendingConfig
@@ -229,7 +231,7 @@ object NetworkRulesController {
             // Recorded here, under the lock it is made in: a replay of an older
             // decision finds itself superseded from now on. Overridden, the
             // engine wants nothing of the tunnel here.
-            record(number, Decided(resolution, active), overridden = override != null)
+            record(number, Decided(resolution, active), override)
         }
         publish(
             NetworkRulesStatus(
@@ -250,8 +252,17 @@ object NetworkRulesController {
     // Each action carries this decision's [number] as its cause, so the run state it
     // brings about, however late, is not taken for a toggle by hand. The State
     // call runs OUTSIDE the mutex, never held across State.runLock.
-    private suspend fun actuate(resolution: NetworkResolution, active: Long?, number: Long) {
+    // A replay ([mode]) may switch the profile alone, or start the tunnel an
+    // older decision stopped to restart (a decision that leaves the VPN as it
+    // is keeps it on as it was).
+    private suspend fun actuate(
+        decided: NetworkResolution,
+        active: Long?,
+        number: Long,
+        mode: ReplayMode = ReplayMode.FULL,
+    ) {
         val cause = RunCause.Engine(number)
+        val resolution = if (mode == ReplayMode.RESTART) decided.copy(decision = NetworkDecision.START) else decided
         ProfileApplier.decided(resolution)
         val foreground = profileSwitchListener
         val running = State.runState == RunState.START
@@ -261,16 +272,16 @@ object NetworkRulesController {
         // A STOP goes whatever the tunnel looks like (actuation): a start still on
         // its way is cancelled, and the app hears it, so a start it has queued is
         // superseded.
-        val act = actuationOf(resolution, running)
+        val act = actuationOf(resolution, running).takeUnless { mode == ReplayMode.PROFILE }
         holdStart(resolution, wanted = actuationOf(resolution.copy(profileId = null), running), act = act)
         // A start Dart runs once its switch has ended, not apart from it.
         val startWithSwitch = startGoesWithSwitch(profileTarget != null && foreground != null, act)
         // A replay sees the tunnel as it is now: recorded again for what later
         // settles are held against. A decision made meanwhile keeps its own.
-        mutex.withLock { record(number, Decided(resolution, active), overridden = false) }
+        mutex.withLock { record(number, Decided(decided, active), manualOverride) }
         // Checked again right before each step that cannot be taken back: a
         // decision made meanwhile acts itself, and a change by hand wins.
-        if (profileTarget != null && current(number)) {
+        if (profileTarget != null && current(number, mode)) {
             // Dart carries out a foreground switch with a stop and a start of its
             // own when the apps differ, and may put the old profile back: the
             // request number makes those the engine's, not the person's.
@@ -289,12 +300,12 @@ object NetworkRulesController {
             // File IO + binder calls run OUTSIDE the mutex (never held across State).
             ProfileApplier.apply(profileTarget, toDart, running, resolution, cause)
         }
-        if (!current(number)) {
+        if (!current(number, mode)) {
             GlobalState.log("network-rules: decision $number superseded before it acted")
             return
         }
         // A tunnel already down here must stay down, not come back through recovery.
-        if (resolution.decision == NetworkDecision.STOP) State.disarmRecovery()
+        if (act == NetworkDecision.STOP) State.disarmRecovery()
         when (act) {
             NetworkDecision.START -> if (!startWithSwitch) State.handleStartServiceAction(cause)
             NetworkDecision.STOP -> State.handleStopServiceAction(cause)
@@ -304,19 +315,19 @@ object NetworkRulesController {
 
     // What later settles are held against (onRunStateChanged); under [mutex]. A
     // start that is held back or goes with the switch is not the engine's to run.
-    private fun record(number: Long, decided: Decided, overridden: Boolean) {
+    private fun record(number: Long, decided: Decided, override: ManualOverride?) {
         val resolution = decided.resolution
         reconciler.decided(
             number,
-            wants = if (overridden) null else engineDesire(resolution.decision),
+            wants = if (override != null) null else engineDesire(resolution.decision),
             decision = decided,
             startsItself = engineStartsItself(
                 resolution,
                 running = State.runState == RunState.START,
                 switchToApp = profileSwitchListener != null,
             ),
-            // Overridden, nor the profile: a pick by hand stays.
-            profile = resolution.profileId.takeUnless { overridden },
+            // On or off by hand leaves the profile to the rule; one picked by hand stays.
+            profile = resolution.profileId.takeUnless { override == ManualOverride.PROFILE },
         )
     }
 
@@ -324,9 +335,10 @@ object NetworkRulesController {
     private fun runningProfile(): Long? =
         runCatching { GlobalState.application.pendingConfig().appliedProfileId() }.getOrNull()
 
-    // Whether decision [number] may still act: the latest, and not overridden.
-    private suspend fun current(number: Long): Boolean =
-        mutex.withLock { reconciler.isLatest(number) && manualOverride == null }
+    // Whether decision [number] may still act in [mode]: the latest, and not
+    // overridden (its profile alone: not by a profile picked by hand).
+    private suspend fun current(number: Long, mode: ReplayMode): Boolean =
+        mutex.withLock { reconciler.isLatest(number) && replayMay(mode, manualOverride) }
 
     // A run state the engine did not bring about is manual: against what the
     // engine wants it overrides the rules on this network, back to it it hands
@@ -347,8 +359,8 @@ object NetworkRulesController {
             RunCause.User, RunCause.Tile, RunCause.Revoke -> SettledBy.Person
         }
         // What the core runs, for a start on another profile than the latest
-        // decision picks (Android's or Flint's, or an older decision's).
-        val runningProfile = if (by != SettledBy.Person && phase == RunPhase.RUNNING) runningProfile() else null
+        // decision picks (the person's, Android's or Flint's, an older decision's).
+        val runningProfile = if (phase == RunPhase.RUNNING) runningProfile() else null
         var changed: NetworkRulesStatus? = null
         val replay = mutex.withLock {
             if (phase != RunPhase.PENDING) {
@@ -362,7 +374,7 @@ object NetworkRulesController {
             val replay = reconciler.settled(phase, by, runningProfile)
             val after = afterSettle(
                 replay,
-                overridden = manualOverride != null,
+                overridden = manualOverride,
                 active = replay?.let { readMirror().activeProfileId },
                 engine = engineProfile,
             )
@@ -374,7 +386,7 @@ object NetworkRulesController {
             after as? AfterSettle.Act
         }
         changed?.let { publish(it) }
-        if (replay != null) actuate(replay.decided.resolution, replay.active, replay.number)
+        if (replay != null) actuate(replay.decided.resolution, replay.active, replay.number, replay.mode)
     }
 
     // The bundle the mirror names for [profileId] now. Read in a turn of the
