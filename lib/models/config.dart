@@ -262,16 +262,8 @@ abstract class ThemeProps with _$ThemeProps {
   factory ThemeProps.fromJson(Map<String, Object?> json) =>
       _$ThemePropsFromJson(json);
 
-  factory ThemeProps.safeFromJson(Map<String, Object?>? json) {
-    if (json == null) {
-      return defaultThemeProps;
-    }
-    try {
-      return ThemeProps.fromJson(json);
-    } catch (_) {
-      return defaultThemeProps;
-    }
-  }
+  factory ThemeProps.safeFromJson(Map<String, Object?>? json) =>
+      readStoredOr('theme', json, ThemeProps.fromJson, defaultThemeProps);
 }
 
 @freezed
