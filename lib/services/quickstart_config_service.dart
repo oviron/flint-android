@@ -50,13 +50,15 @@ String? normalizeSubKey(String raw) {
 }
 
 // Full-tunnel routing overlay via the same RoutingModel writer as the edit path
-// (docs II.9), so paste-and-go and edit never drift.
+// (docs II.9), so paste-and-go and edit never drift. Every app enters the
+// tunnel: the model's default mode, whitelist, would keep Flint alone in it.
 String applyQuickStartRouting(String envelopeYaml) => const RoutingModel(
   exitGroup: quickStartExitGroup,
   lists: [],
   scenarios: [],
   apps: [],
   defaultRoute: toVpn,
+  tunnelMode: TunnelMode.all,
 ).patchOnto(envelopeYaml);
 
 // Converts a non-clash artifact to hardened config bytes, or null when it yields

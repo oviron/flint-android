@@ -1,4 +1,8 @@
+import 'dart:async';
+
+import 'package:flint/enum/enum.dart';
 import 'package:flint/manager/vpn_manager.dart';
+import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/vpn_reestablish_signal.dart';
 import 'package:flutter/widgets.dart';
@@ -25,8 +29,17 @@ void main() {
   late ProviderContainer container;
   late _Rebuild rebuild;
 
+  // The profile's app set as the Settings page shows it, read anew after
+  // each edit: [nextShown] is what the next read gives.
+  late Future<AccessControlProps> nextShown;
+
   setUp(() {
-    container = ProviderContainer();
+    nextShown = Future.value(const AccessControlProps());
+    container = ProviderContainer(
+      overrides: [
+        effectiveAccessControlProvider.overrideWith((ref) => nextShown),
+      ],
+    );
     rebuild = _Rebuild();
   });
 
@@ -67,4 +80,121 @@ void main() {
 
     expect(rebuild.calls, [('stop', null), ('start', null)]);
   });
+
+  group('an app set the editor changes', () {
+    const onlyFlint = AccessControlProps(
+      enable: true,
+      mode: AccessControlMode.acceptSelected,
+      acceptList: ['io.github.oviron.flint.dev'],
+    );
+    const everyApp = AccessControlProps();
+
+    // A tunnel up with [apps], its set read, and a config the core took with
+    // [accepted]; the Settings page shows the set read before the edit,
+    // [shown], and reads it again meanwhile.
+    Future<void> runningWith(
+      WidgetTester tester, {
+      required AccessControlProps apps,
+      required AccessControlProps accepted,
+      required AccessControlProps shown,
+    }) async {
+      final start = DateTime.now();
+      container.read(runStateProvider.notifier).report(start);
+      container.read(tunnelRunProvider.notifier)
+        ..up(start)
+        ..appsRead(start, apps)
+        ..established(container.read(vpnStateProvider));
+      nextShown = Future.value(shown);
+      container.listen(effectiveAccessControlProvider, (_, _) {});
+      await tester.pump();
+      nextShown = Completer<AccessControlProps>().future;
+      container.invalidate(effectiveAccessControlProvider);
+      container
+          .read(appliedCoreProvider.notifier)
+          .accepted(
+            const {},
+            profileId: 1,
+            port: 7890,
+            lan: false,
+            setupState: _setup,
+            accessControl: accepted,
+          );
+      await tester.pump();
+    }
+
+    testWidgets('Selected to All rebuilds for every app while the page still '
+        'reads the set', (tester) async {
+      await pump(tester);
+      await runningWith(
+        tester,
+        apps: onlyFlint,
+        accepted: everyApp,
+        shown: onlyFlint,
+      );
+
+      // As the apply asks once the core took the new set (checkTunnelApps).
+      container.read(vpnReestablishSignalProvider.notifier).bump();
+      await tester.pump(const Duration(seconds: 3));
+
+      expect(rebuild.calls, [('stop', null), ('start', null)]);
+    });
+
+    testWidgets('All to Selected rebuilds for the one app', (tester) async {
+      await pump(tester);
+      await runningWith(
+        tester,
+        apps: everyApp,
+        accepted: onlyFlint,
+        shown: everyApp,
+      );
+
+      container.read(vpnReestablishSignalProvider.notifier).bump();
+      await tester.pump(const Duration(seconds: 3));
+
+      expect(rebuild.calls, [('stop', null), ('start', null)]);
+    });
+
+    testWidgets('a network rule\'s switch to a profile with other apps '
+        'rebuilds under its number', (tester) async {
+      await pump(tester);
+      await runningWith(
+        tester,
+        apps: onlyFlint,
+        accepted: everyApp,
+        shown: onlyFlint,
+      );
+
+      container.read(vpnReestablishSignalProvider.notifier).bump(request: 4);
+      await tester.pump(const Duration(seconds: 3));
+
+      expect(rebuild.calls, [('stop', 4), ('start', 4)]);
+    });
+
+    testWidgets('a later apply that took the tunnel\'s set back rebuilds '
+        'nothing', (tester) async {
+      await pump(tester);
+      await runningWith(
+        tester,
+        apps: onlyFlint,
+        accepted: onlyFlint,
+        shown: everyApp,
+      );
+
+      container.read(vpnReestablishSignalProvider.notifier).bump();
+      await tester.pump(const Duration(seconds: 3));
+
+      expect(rebuild.calls, isEmpty);
+    });
+  });
 }
+
+const _setup = SetupState(
+  profileId: 1,
+  profileLastUpdateDate: 1,
+  overwriteType: OverwriteType.standard,
+  addedRules: [],
+  script: null,
+  overrideDns: false,
+  dns: defaultDns,
+  dnsOverrideKeys: {},
+);

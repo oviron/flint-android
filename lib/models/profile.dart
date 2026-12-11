@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flint/common/common.dart';
+import 'package:flint/common/quickstart_repair.dart';
 import 'package:flint/ui/ui_host.dart';
 import 'package:flint/core/controller.dart';
 import 'package:flint/enum/enum.dart';
@@ -251,11 +252,14 @@ extension ProfileExtension on Profile {
     // clash doc through so the native validateConfig surfaces an honest error.
     final ingested = await ingest(url);
     final meta = ingested.meta;
+    final synthesized = await artifactToConfigBytes(ingested.body);
     final converted =
-        await artifactToConfigBytes(ingested.body) ??
-        Uint8List.fromList(utf8.encode(ingested.body));
+        synthesized ?? Uint8List.fromList(utf8.encode(ingested.body));
     notifyRefusedLinks(ingested.normalized.refused);
-    final bytes = await _reapplyAppRouting(converted);
+    final bytes = await _reapplyAppRouting(
+      converted,
+      synthesized: synthesized != null,
+    );
     _notifyDanglingTargets(bytes);
     final updated = await copyWith(
       label: label.takeFirstValid([
@@ -303,17 +307,26 @@ extension ProfileExtension on Profile {
   // Carry the user's per-app routing across a subscription refresh
   // (prefer-user); the raw download would otherwise drop it. Best-effort:
   // any failure falls back to the untouched download.
-  Future<Uint8List> _reapplyAppRouting(Uint8List freshBytes) async {
+  // [synthesized]: the download was links quick start converted, not a
+  // Clash document.
+  Future<Uint8List> _reapplyAppRouting(
+    Uint8List freshBytes, {
+    required bool synthesized,
+  }) async {
     try {
       final mFile = await _getFile(false);
       if (!await mFile.exists()) return freshBytes;
       final original = await originalFile;
+      final hasOriginal = await original.exists();
       final result = reapplyAppRouting(
-        previous: await mFile.readAsString(),
+        previous: profileBeforeUpdate(
+          this,
+          await mFile.readAsString(),
+          synthesized: synthesized,
+          hasOriginal: hasOriginal,
+        ),
         fresh: utf8.decode(freshBytes),
-        original: await original.exists()
-            ? await original.readAsString()
-            : null,
+        original: hasOriginal ? await original.readAsString() : null,
         released: await readReleasedApps(),
       );
       if (!result.changed) return freshBytes;

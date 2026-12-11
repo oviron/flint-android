@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dynamic_color/dynamic_color.dart';
+import 'package:flint/common/quickstart_repair.dart';
 import 'package:flint/common/restore_transaction.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/app.dart';
@@ -98,6 +99,11 @@ class GlobalState {
     final config = await migrateStoredConfig(
       configMap,
       seedAccepted: _seedAccepted,
+      repairProfiles: () => repairQuickStartTunnels(
+        database.profilesDao,
+        profilePath: (id) => appPath.getProfilePath('$id'),
+        sync: (paths) async => app?.syncFiles(paths),
+      ),
     );
     await _moveStoredAccessControl();
     final configOverrides = buildConfigOverrides(config);

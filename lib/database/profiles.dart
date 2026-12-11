@@ -146,6 +146,13 @@ class ProfilesDao extends DatabaseAccessor<Database> with _$ProfilesDaoMixin {
         }
       });
 
+  /// Records that the file of [profileId] was written anew at [at], not
+  /// edited by the person: its revision moves, its edit time stays.
+  Future<void> setFileWritten(int profileId, DateTime at) =>
+      (update(profiles)..where((t) => t.id.equals(profileId))).write(
+        ProfilesCompanion(lastUpdateDate: Value(at)),
+      );
+
   Future<void> setAll(Iterable<Profile> profiles) async {
     await batch((b) async {
       setAllWithBatch(b, profiles);
