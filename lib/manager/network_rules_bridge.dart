@@ -145,7 +145,7 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
             ? (request) async => unawaited(
                 ref
                     .read(runControllerProvider)
-                    .ensureStatus(true, request: request),
+                    .want(true, source: WishSource.service, request: request),
               )
             : null,
       ),

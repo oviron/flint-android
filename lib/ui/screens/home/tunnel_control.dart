@@ -36,10 +36,10 @@ final tunnelControlProvider = Provider<TunnelControl>(
     requestStart: () {
       ref.read(tunnelRecreateProvider.notifier).newConnection();
       // After the launch: its auto-start, when it made one, is this start.
-      return ref.read(runControllerProvider).ensureStatus(true);
+      return ref.read(runControllerProvider).want(true);
     },
     requestRestart: () => ref.read(runControllerProvider).restartCore(true),
-    requestStop: () => ref.read(runControllerProvider).updateStatus(false),
+    requestStop: () => ref.read(runControllerProvider).want(false),
     listen: service?.addListener,
     unlisten: service?.removeListener,
     // A check that ran while Android's dialog was open saw the direct IP.

@@ -239,12 +239,12 @@ class ProfileApplier {
         if (_ref.read(isStartProvider)) {
           // Not a stop asked for: what runs is looked at in its turn, after
           // whatever (a restart's start) came first.
-          final stop = _run.stopIfNothingRuns();
-          // Inside a turn of the profile lane (an edit's apply) and not of
-          // the status lane, the stop waits for that turn to end rather
-          // than hold it: what the status lane runs meanwhile (a restart, a
-          // start) may be waiting for the profile lane.
-          if (_profileQueue.inTurn && !_ref.read(statusQueueProvider).inTurn) {
+          final stop = _run.refused();
+          // Inside a turn of the profile lane (an edit's apply), the stop
+          // waits for that turn to end rather than hold it: what the status
+          // lane runs meanwhile (a restart, a start) may be waiting for the
+          // profile lane.
+          if (_profileQueue.inTurn) {
             unawaited(
               stop.catchError((Object e) {
                 commonPrint.log(

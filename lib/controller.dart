@@ -7,7 +7,6 @@ import 'package:flint/providers/own_route.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/controllers/config_builder.dart';
-import 'package:flint/controllers/profile_applier.dart';
 import 'package:flint/controllers/profiles_controller.dart';
 import 'package:flint/controllers/run_controller.dart';
 import 'package:flint/core/core.dart';
@@ -48,8 +47,6 @@ class AppController {
   Gate get _startup => _ref.read(startupGateProvider);
 
   RunController get _run => _ref.read(runControllerProvider);
-
-  ProfileApplier get _applier => _ref.read(profileApplierProvider);
 
   ProfilesController get _profiles => _ref.read(profilesControllerProvider);
 
@@ -185,14 +182,9 @@ class AppController {
     // A start or stop asked for meanwhile waits for this one.
     await _run.syncRunState();
     commonPrint.log('init status');
-    final status = _ref.read(isStartProvider)
-        ? true
-        : _ref.read(appSettingProvider).autoRun;
-    if (status == true) {
-      await _run.startApplying();
-    } else {
-      await _applier.applyProfile(force: true);
-    }
+    await _run.launchRun(
+      on: _ref.read(isStartProvider) || _ref.read(appSettingProvider).autoRun,
+    );
   }
 
   Future<List<Package>> getPackages() async {

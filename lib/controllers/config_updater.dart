@@ -148,7 +148,7 @@ class ConfigUpdater {
           lan == null ||
           (listened == port && lan == sent.allowLan)) {
         _ref.read(portTakenProvider.notifier).set(port);
-        unawaited(_run.updateStatus(false));
+        unawaited(_run.want(false));
       } else {
         _ref
             .read(portTakenProvider.notifier)

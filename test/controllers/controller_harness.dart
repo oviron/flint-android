@@ -85,6 +85,7 @@ class FakeCore extends Fake implements CoreController {
   Future<void> shutdown(bool isUser) async {
     calls.add('core.shutdown');
     connected = false;
+    listening = false;
   }
 
   @override
@@ -114,6 +115,9 @@ class FakeCore extends Fake implements CoreController {
   /// Whether the listeners open their port when started.
   bool listenersStart = true;
 
+  /// Whether the listeners are open now.
+  bool listening = false;
+
   /// Holds the listeners' start until it completes.
   Completer<void>? holdListeners;
 
@@ -132,6 +136,7 @@ class FakeCore extends Fake implements CoreController {
     final started = listenerAnswers.isNotEmpty
         ? listenerAnswers.removeAt(0)
         : listenersStart;
+    if (started) listening = true;
     return (started: started, taken: false);
   }
 
@@ -142,6 +147,7 @@ class FakeCore extends Fake implements CoreController {
   @override
   Future<bool> stopListener() async {
     calls.add('core.stopListener');
+    listening = false;
     if (stopListenerThrows case final error?) {
       stopListenerThrows = null;
       throw error;
