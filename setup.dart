@@ -5,7 +5,6 @@ import 'dart:io';
 
 import 'package:args/command_runner.dart';
 import 'package:crypto/crypto.dart';
-import 'package:cryptography/cryptography.dart';
 import 'package:path/path.dart';
 import 'package:yaml/yaml.dart';
 
@@ -248,27 +247,8 @@ class Build {
     if (!pubFile.existsSync()) {
       throw 'pinned hybrid pubkey missing: ${pubFile.path}';
     }
-    final pub = _parseHybridLines(
-      await pubFile.readAsLines(),
-      requireVersion: false,
-      label: pubFile.path,
-    );
-    final sig = _parseHybridLines(
-      await sigFile.readAsLines(),
-      requireVersion: true,
-      label: sigFile.path,
-    );
-    final ok = await Ed25519().verify(
-      await aar.readAsBytes(),
-      signature: Signature(
-        sig.ed25519,
-        publicKey: SimplePublicKey(pub.ed25519, type: KeyPairType.ed25519),
-      ),
-    );
-    if (!ok) {
-      throw 'Hybrid Ed25519 signature verification failed for ${aar.path}';
-    }
-
+    // One check of both signatures, Ed25519 and ML-DSA-65, and of the
+    // file's format: VerifyHybridSig refuses a file that does not parse.
     final bcJar = await _findOrFetchBcprovJar();
     final javaRes = await Process.run('java', [
       '-cp',
@@ -315,40 +295,6 @@ class Build {
           'expected $_bcprovSha256, got $actual';
     }
     return cachedTool.path;
-  }
-
-  static ({List<int> ed25519, List<int> mldsa65}) _parseHybridLines(
-    List<String> lines, {
-    required bool requireVersion,
-    required String label,
-  }) {
-    final nonEmpty = lines
-        .map((l) => l.trim())
-        .where((l) => l.isNotEmpty)
-        .toList();
-    final expected = requireVersion ? 3 : 2;
-    if (nonEmpty.length != expected) {
-      throw 'invalid hybrid format in $label: expected $expected lines';
-    }
-    if (requireVersion && nonEmpty[0] != 'v1') {
-      throw 'unsupported hybrid signature version in $label: ${nonEmpty[0]}';
-    }
-    final payload = requireVersion ? nonEmpty.sublist(1) : nonEmpty;
-    List<int>? ed;
-    List<int>? ml;
-    for (final line in payload) {
-      if (line.startsWith('ed25519:') && ed == null) {
-        ed = base64Decode(line.substring('ed25519:'.length));
-      } else if (line.startsWith('mldsa65:') && ml == null) {
-        ml = base64Decode(line.substring('mldsa65:'.length));
-      } else {
-        throw 'unexpected hybrid line in $label';
-      }
-    }
-    if (ed == null || ml == null) {
-      throw 'missing ed25519 or mldsa65 entry in $label';
-    }
-    return (ed25519: ed, mldsa65: ml);
   }
 
   static Future<void> _download(String url, File target) async {
