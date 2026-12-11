@@ -41,6 +41,12 @@ enum UpdateFailure {
 
   /// Another install of the update is still running.
   busy,
+
+  /// The phone blocked the install: a device policy, or a verifier.
+  installBlocked,
+
+  /// A build this phone cannot run.
+  incompatible,
 }
 
 class UpdateException implements Exception {

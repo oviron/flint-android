@@ -265,6 +265,8 @@
   "updateErrVerificationBlocked": "Android's developer verification blocked this update",
   "updateErrNotThisApp": "The downloaded file is not an update of this Flint, so it was not installed",
   "updateErrPermission": "Flint is not allowed to install apps. Allow it in Settings, then try again.",
+  "updateErrInstallBlocked": "This phone blocked the update: a device policy or Android's app checks refused it",
+  "updateErrIncompatible": "This update does not work on this phone",
   "updateErrBusy": "An update is already being installed",
   "updateNeedsNewerAndroid": "This version needs Android {need}; your device has Android {have}. Flint keeps working on this version.",
   "updatePermissionTitle": "Allow app installs",

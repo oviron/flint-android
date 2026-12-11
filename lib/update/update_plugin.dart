@@ -190,6 +190,12 @@ class UpdatePlugin implements DirectHttpTransport {
       'verification_failed' => UpdateFailure.notThisApp,
       'permission_denied' => UpdateFailure.permission,
       'already_installing' => UpdateFailure.busy,
+      // The installer's own refusals (UpdateInstallReceiver.installFailure).
+      'install_blocked' => UpdateFailure.installBlocked,
+      'install_storage' => UpdateFailure.storage,
+      'install_incompatible' => UpdateFailure.incompatible,
+      // Another package in the way: a build signed otherwise, or not newer.
+      'install_conflict' => UpdateFailure.notThisApp,
       _ => null,
     };
     return failure == null

@@ -20,9 +20,10 @@ class UpdateInstallReceiver : BroadcastReceiver() {
                 InstallSessionRegistry.complete(sessionId, InstallOutcome.Installed)
             PackageInstaller.STATUS_FAILURE_ABORTED -> handleAborted(sessionId, intent)
             else -> {
+                val (code, fallback) = installFailure(status)
                 val detail: String = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
-                    ?: "Install failed ($status)"
-                InstallSessionRegistry.complete(sessionId, InstallOutcome.Failed("install_failed", detail))
+                    ?.takeIf { it.isNotBlank() } ?: fallback
+                InstallSessionRegistry.complete(sessionId, InstallOutcome.Failed(code, detail))
             }
         }
     }
@@ -69,6 +70,21 @@ class UpdateInstallReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        // The reason Dart reads (UpdatePlugin.mapInstallError) for a failure of
+        // the installer, and the message for the log. Those the person can act
+        // on are told apart: a device policy or verifier that blocked it, no
+        // room, a build this phone cannot run, a package it conflicts with.
+        internal fun installFailure(status: Int): Pair<String, String> {
+            val (code, what) = when (status) {
+                PackageInstaller.STATUS_FAILURE_BLOCKED -> "install_blocked" to "blocked"
+                PackageInstaller.STATUS_FAILURE_STORAGE -> "install_storage" to "storage"
+                PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "install_incompatible" to "incompatible"
+                PackageInstaller.STATUS_FAILURE_CONFLICT -> "install_conflict" to "conflict"
+                else -> "install_failed" to null
+            }
+            return code to if (what == null) "Install failed ($status)" else "Install failed ($status): $what"
+        }
+
         // Why developer verification failed, as the Dart side reads it
         // (UpdatePlugin.mapInstallError), and the message for the log.
         internal fun verificationFailure(reason: Int): Pair<String, String> = when (reason) {

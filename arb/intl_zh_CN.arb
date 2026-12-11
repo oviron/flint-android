@@ -265,6 +265,8 @@
   "updateErrVerificationBlocked": "Android 开发者验证阻止了此更新",
   "updateErrNotThisApp": "下载的文件不是此 Flint 的更新，因此未安装",
   "updateErrPermission": "Flint 无权安装应用。请在设置中允许后重试。",
+  "updateErrInstallBlocked": "此手机阻止了更新：设备策略或 Android 的应用检查拒绝了它",
+  "updateErrIncompatible": "此更新无法在此手机上运行",
   "updateErrBusy": "更新已在安装中",
   "updateNeedsNewerAndroid": "此版本需要 Android {need}，而你的设备是 Android {have}。Flint 会继续在当前版本上运行。",
   "updatePermissionTitle": "允许安装应用",

@@ -3432,6 +3432,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateErrDamaged": MessageLookupByLibrary.simpleMessage(
       "The downloaded update is damaged. Try again.",
     ),
+    "updateErrIncompatible": MessageLookupByLibrary.simpleMessage(
+      "This update does not work on this phone",
+    ),
+    "updateErrInstallBlocked": MessageLookupByLibrary.simpleMessage(
+      "This phone blocked the update: a device policy or Android\'s app checks refused it",
+    ),
     "updateErrNotThisApp": MessageLookupByLibrary.simpleMessage(
       "The downloaded file is not an update of this Flint, so it was not installed",
     ),
