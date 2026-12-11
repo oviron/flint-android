@@ -256,21 +256,20 @@ class App implements ConfigTransactions {
   }
 
   @override
-  Future<({ConfigOutcome outcome, int? previousProfileId})> apply({
+  Future<({ConfigOutcome outcome, int? previousProfileId, bool taken})> apply({
     required String yaml,
     required AcceptedSnapshot snapshot,
     required SetupParams setup,
-    Set<int>? portsIfRan,
   }) async {
     final answer = await _transaction(AppMethod.applyConfig, {
       'yaml': yaml,
       'snapshot': jsonEncode(snapshot),
       'setup': jsonEncode(setup),
-      'portsIfRan': ?portsIfRan?.toList(),
     });
     return (
       outcome: ConfigOutcome.fromMap(answer),
       previousProfileId: (answer['previousProfileId'] as num?)?.toInt(),
+      taken: answer['taken'] == true,
     );
   }
 
