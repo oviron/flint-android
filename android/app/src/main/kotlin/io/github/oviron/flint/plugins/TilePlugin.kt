@@ -32,6 +32,6 @@ class TilePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     }
 
 
-    @Suppress("EmptyFunctionBlock")
-    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) { /* handled in Dart */ }
+    // Only Kotlin calls on this channel; Dart answers them and has nothing to ask.
+    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) = result.notImplemented()
 }

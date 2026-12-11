@@ -26,7 +26,9 @@ class DocumentRootTest {
             parentFile!!.mkdirs()
             writeText("secret")
         }
-        documents = DocumentRoot(folder)
+        File(folder, "config.yaml").writeText("secret: yes")
+        File(folder, "libs/mihomo-v1").mkdirs()
+        documents = DocumentRoot(folder, exposed = setOf("profiles"))
     }
 
     @After
@@ -87,5 +89,32 @@ class DocumentRootTest {
         assertFalse(documents.isChild("$profiles/1.yaml", profiles))
         assertFalse(documents.isChild(DocumentRoot.ROOT_ID, outside.path))
         assertFalse(documents.isChild(base.path, outside.path))
+    }
+
+    // Profiles are the person's own; the config the core runs, the cores, the
+    // telemetry and crash files are Flint's and stay out of the file picker.
+    @Test
+    fun `only the exposed folders are documents`() {
+        assertTrue(documents.contains(File(folder, "profiles/1.yaml")))
+        assertFalse(documents.contains(File(folder, "config.yaml")))
+        assertFalse(documents.contains(File(folder, "libs/mihomo-v1")))
+        assertFalse(documents.isChild(DocumentRoot.ROOT_ID, "${folder.path}/config.yaml"))
+    }
+
+    @Test(expected = FileNotFoundException::class)
+    fun `a file of Flint's own is refused`() {
+        documents.resolve("${folder.path}/config.yaml")
+    }
+
+    @Test(expected = FileNotFoundException::class)
+    fun `a folder that only shares an exposed name's prefix is refused`() {
+        File(folder, "profiles-old").mkdirs()
+        documents.resolve("${folder.path}/profiles-old")
+    }
+
+    @Test
+    fun `documents open for reading only`() {
+        assertTrue(DocumentRoot.isReadOnly("r"))
+        for (mode in listOf("w", "wt", "wa", "rw", "rwt")) assertFalse(mode, DocumentRoot.isReadOnly(mode))
     }
 }

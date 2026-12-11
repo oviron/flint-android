@@ -3,6 +3,8 @@ package io.github.oviron.flint
 import io.github.oviron.flint.common.ProcessDiedException
 import io.github.oviron.flint.common.ServiceDelegate
 import io.github.oviron.flint.common.awaitAnswer
+import io.github.oviron.flint.common.LifecycleTimeouts.RUN_STATE_MS
+import io.github.oviron.flint.common.LifecycleTimeouts.TUNNEL_QUERY_MS
 import io.github.oviron.flint.common.formatString
 import io.github.oviron.flint.common.intent
 import io.github.oviron.flint.service.IAckInterface
@@ -16,10 +18,6 @@ import io.github.oviron.flint.service.models.NotificationParams
 import io.github.oviron.flint.service.models.VpnOptions
 
 object Service {
-    // Start loads the core and retries establish(), stop tears the tunnel down; 5 s is not enough on slow devices.
-    private const val RUN_STATE_TIMEOUT_MS = 15_000L
-    private const val TUNNEL_QUERY_MS = 2_000L
-
     private val delegate by lazy {
         ServiceDelegate<IRemoteInterface>(
             RemoteService::class.intent, ::handleServiceDisconnected
@@ -166,7 +164,7 @@ object Service {
 
     // null when :remote did not answer in time; 0 when it answered that the start failed.
     suspend fun startService(options: VpnOptions, runTime: Long): Long? {
-        return delegate.useService(RUN_STATE_TIMEOUT_MS) {
+        return delegate.useService(RUN_STATE_MS) {
             it.awaitResult { callback ->
                 it.startService(options, runTime, callback)
             }
@@ -177,7 +175,7 @@ object Service {
     // answered (the tunnel runs in it, so it is gone too); null when :remote did
     // not answer in time or was not bound, which confirms nothing.
     suspend fun stopService(): Long? {
-        return delegate.useService(RUN_STATE_TIMEOUT_MS) {
+        return delegate.useService(RUN_STATE_MS) {
             it.awaitResult { callback ->
                 it.stopService(callback)
             }

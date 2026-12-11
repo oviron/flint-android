@@ -11,6 +11,8 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
 import androidx.core.graphics.drawable.toBitmap
+import com.google.gson.JsonParseException
+import io.github.oviron.flint.common.DartPrefs
 import io.github.oviron.flint.common.GeoSeed
 import io.github.oviron.flint.common.PendingConfig
 import io.github.oviron.flint.common.GlobalState
@@ -34,22 +36,18 @@ import kotlin.coroutines.resume
 
 private const val ICON_TTL_DAYS = 1L
 
-// Flutter's shared_preferences plugin namespaces all keys with the
-// "flutter." prefix in the FlutterSharedPreferences XML. The Dart-side
-// key is "sharedState"; see lib/common/preferences.dart. Dart owns these
-// preferences: this side only reads them.
-private const val SHARED_PREFS_NAME = "FlutterSharedPreferences"
-private const val SHARED_STATE_PREFS_KEY = "flutter.sharedState"
-
 // What a start without the app runs: the app's settings as Dart saved them,
 // with what was accepted with config.yaml (the profile, its picks and its VPN
 // options and apps) read whole from the accepted snapshot.
 val Application.sharedState: SharedState
     get() {
         val settings = try {
-            val sp = getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE)
-            gson.fromJson(sp.getString(SHARED_STATE_PREFS_KEY, ""), SharedState::class.java) ?: SharedState()
-        } catch (_: Exception) {
+            val all = getSharedPreferences(DartPrefs.FILE, MODE_PRIVATE).all
+            gson.fromJson(DartPrefs.sharedState(all) ?: "", SharedState::class.java) ?: SharedState()
+        } catch (e: JsonParseException) {
+            // Dart owns the value; a start without the app runs on the defaults
+            // rather than not at all. Logged by type only: it holds the settings.
+            GlobalState.log("Shared state does not read, using defaults: ${e.javaClass.simpleName}")
             SharedState()
         }
         return settings.withAccepted(acceptedSnapshot())
@@ -59,8 +57,16 @@ val Application.sharedState: SharedState
 // not read.
 fun Application.acceptedSnapshot(): AcceptedSnapshot? = try {
     pendingConfig().readAccepted()?.let { gson.fromJson(it, AcceptedSnapshot::class.java) }
-} catch (_: Exception) {
-    null
+} catch (e: IOException) {
+    unreadable("accepted snapshot", e)
+} catch (e: JsonParseException) {
+    unreadable("accepted snapshot", e)
+}
+
+// By type only: these files hold the profile's settings.
+private fun unreadable(what: String, e: Exception): Nothing? {
+    GlobalState.log("The $what does not read: ${e.javaClass.simpleName}")
+    return null
 }
 
 // The app list a tunnel was established with, for a UI that restarts under it.
@@ -68,8 +74,10 @@ fun Application.acceptedSnapshot(): AcceptedSnapshot? = try {
 fun Application.tunnelAccessControl(): AccessControlProps? = try {
     File(filesDir, SharedFiles.TUNNEL_APPS).takeIf { it.isFile }
         ?.let { gson.fromJson(it.readText(), AccessControlProps::class.java) }
-} catch (_: Exception) {
-    null
+} catch (e: IOException) {
+    unreadable("tunnel's app list", e)
+} catch (e: JsonParseException) {
+    unreadable("tunnel's app list", e)
 }
 
 fun Application.saveTunnelAccessControl(props: AccessControlProps) {
@@ -129,14 +137,26 @@ suspend fun PackageManager.getPackageIconPath(packageName: String): String =
             val icon = getApplicationIcon(packageName)
             saveDrawableToFile(icon, iconFile)
             iconFile.absolutePath
-        } catch (_: Exception) {
-            val defaultIconFile = File(iconDir, "default_icon.webp")
-            if (!defaultIconFile.exists()) {
-                saveDrawableToFile(defaultActivityIcon, defaultIconFile)
-            }
-            defaultIconFile.absolutePath
+        } catch (_: PackageManager.NameNotFoundException) {
+            // Uninstalled since the list was read: the default icon is the answer.
+            defaultIconPath(iconDir)
+        } catch (e: IOException) {
+            GlobalState.log("App icon not cached: ${e.javaClass.simpleName}")
+            defaultIconPath(iconDir)
+        } catch (e: RuntimeException) {
+            // An icon resource the app's own package cannot load.
+            GlobalState.log("App icon not drawn: ${e.javaClass.simpleName}")
+            defaultIconPath(iconDir)
         }
     }
+
+private suspend fun PackageManager.defaultIconPath(iconDir: File): String {
+    val defaultIconFile = File(iconDir, "default_icon.webp")
+    if (!defaultIconFile.exists()) {
+        saveDrawableToFile(defaultActivityIcon, defaultIconFile)
+    }
+    return defaultIconFile.absolutePath
+}
 
 private suspend fun saveDrawableToFile(drawable: Drawable, file: File) {
     val bitmap = withContext(Dispatchers.Default) {

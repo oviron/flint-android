@@ -19,6 +19,15 @@ class DamagedLocalData implements Exception {
 /// Where the text of a config that did not decode is kept.
 const damagedConfigKey = 'config.damaged';
 
+// Keys the Android side reads too (DartPrefs.kt). Both sides are checked
+// against test/fixtures/dart_prefs.json (test/common/dart_prefs_test.dart,
+// DartPrefsTest.kt).
+const versionKey = 'version';
+const sharedStateKey = 'sharedState';
+const inboundAuthKey = 'inboundAuth';
+const happHwidKey = 'happHwid';
+const groupsSnapshotKeyPrefix = 'groupsSnapshot.';
+
 class Preferences {
   static Preferences? _instance;
   Completer<SharedPreferences?> sharedPreferencesCompleter = Completer();
@@ -39,12 +48,12 @@ class Preferences {
 
   Future<int> getVersion() async {
     final preferences = await sharedPreferencesCompleter.future;
-    return preferences?.getInt('version') ?? 0;
+    return preferences?.getInt(versionKey) ?? 0;
   }
 
   Future<void> setVersion(int version) async {
     final preferences = await sharedPreferencesCompleter.future;
-    await preferences?.setInt('version', version);
+    await preferences?.setInt(versionKey, version);
   }
 
   /// The app's own settings a start without it reads (Ext.kt): the texts,
@@ -54,7 +63,7 @@ class Preferences {
   Future<void> saveShareState(SharedState shareState) async {
     final preferences = await sharedPreferencesCompleter.future;
     await preferences?.setString(
-      'sharedState',
+      sharedStateKey,
       json.encode(
         shareState.copyWith(setupParams: null, vpnOptions: null).toJson(),
       ),
@@ -94,35 +103,35 @@ class Preferences {
 
   Future<String?> getInboundAuth() async {
     final preferences = await sharedPreferencesCompleter.future;
-    return preferences?.getString('inboundAuth');
+    return preferences?.getString(inboundAuthKey);
   }
 
   Future<bool> setInboundAuth(String value) async {
     final preferences = await sharedPreferencesCompleter.future;
-    return preferences?.setString('inboundAuth', value) ?? false;
+    return preferences?.setString(inboundAuthKey, value) ?? false;
   }
 
   Future<String?> getHwid() async {
     final preferences = await sharedPreferencesCompleter.future;
-    return preferences?.getString('happHwid');
+    return preferences?.getString(happHwidKey);
   }
 
   Future<bool> setHwid(String value) async {
     final preferences = await sharedPreferencesCompleter.future;
-    return preferences?.setString('happHwid', value) ?? false;
+    return preferences?.setString(happHwidKey, value) ?? false;
   }
 
   Future<void> saveGroupsSnapshot(int profileId, List<Group> groups) async {
     final preferences = await sharedPreferencesCompleter.future;
     await preferences?.setString(
-      'groupsSnapshot.$profileId',
+      '$groupsSnapshotKeyPrefix$profileId',
       encodeGroupsSnapshot(groups),
     );
   }
 
   Future<List<Group>> getGroupsSnapshot(int profileId) async {
     final preferences = await sharedPreferencesCompleter.future;
-    final raw = preferences?.getString('groupsSnapshot.$profileId');
+    final raw = preferences?.getString('$groupsSnapshotKeyPrefix$profileId');
     if (raw == null) return const [];
     return decodeGroupsSnapshot(raw);
   }
@@ -150,13 +159,15 @@ class Preferences {
     final preferences = await sharedPreferencesCompleter.future;
     if (preferences == null) return;
     for (final key in preferences.getKeys()) {
-      if (key.startsWith('groupsSnapshot.')) await preferences.remove(key);
+      if (key.startsWith(groupsSnapshotKeyPrefix)) {
+        await preferences.remove(key);
+      }
     }
     for (final MapEntry(:key, :value) in values.entries) {
       if (value is String &&
-          (key == 'happHwid' ||
-              key == 'inboundAuth' ||
-              key.startsWith('groupsSnapshot.'))) {
+          (key == happHwidKey ||
+              key == inboundAuthKey ||
+              key.startsWith(groupsSnapshotKeyPrefix))) {
         await preferences.setString(key, value);
       }
     }
@@ -170,7 +181,7 @@ class Preferences {
     final preferences = await sharedPreferencesCompleter.future;
     await preferences?.reload();
     return (
-      sharedState: preferences?.getString('sharedState'),
+      sharedState: preferences?.getString(sharedStateKey),
       appliedProfileId: preferences?.getInt('appliedProfileId'),
     );
   }
