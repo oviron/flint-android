@@ -9,6 +9,7 @@ import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/screens/settings/backup.dart';
 import 'package:flint/ui/screens/settings/providers.dart';
+import 'package:flint/ui/ui_host.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -56,6 +57,43 @@ void main() {
         );
   });
   tearDownAll(() => home.delete(recursive: true));
+
+  testWidgets('each opening of the page checks the server anew', (
+    tester,
+  ) async {
+    var clients = 0;
+    final container = await pumpSettings(
+      tester,
+      const SizedBox(),
+      overrides: {
+        davLastBackupProvider: davLastBackupProvider.overrideWith(
+          (_) async => null,
+        ),
+        davClientProvider: davClientProvider.overrideWith((_, _) {
+          clients++;
+          return _Dav();
+        }),
+      },
+    );
+    container.read(davSettingProvider.notifier).value = const DAVProps(
+      uri: 'https://dav.example',
+      user: 'me',
+      password: 'made-up',
+    );
+    final navigator = uiHost.navigatorKey.currentState!;
+    for (var i = 0; i < 2; i++) {
+      unawaited(
+        navigator.push(
+          MaterialPageRoute<void>(builder: (_) => const BackupView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      navigator.pop();
+      await tester.pumpAndSettle();
+    }
+
+    expect(clients, 2);
+  });
 
   testWidgets('leaving the page while the copy downloads does not stop the '
       'restore', (tester) async {

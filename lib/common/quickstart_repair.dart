@@ -85,12 +85,14 @@ bool _quickStartShape(Map<dynamic, dynamic> root) {
 /// whole, and with [sync] on disk with its directory entry; a profile
 /// repaired reads as nothing to do. An edited profile is never read, and one
 /// whose files do not read is passed by and logged: the launch this runs in
-/// must not stop on a profile it would not touch.
-Future<void> repairQuickStartTunnels(
+/// must not stop on a profile it would not touch. False while such a profile
+/// is left: the next launch tries it again.
+Future<bool> repairQuickStartTunnels(
   ProfilesDao profiles, {
   required Future<String> Function(int profileId) profilePath,
   Future<void> Function(List<String> paths)? sync,
 }) async {
+  var done = true;
   for (final profile in await profiles.all().get()) {
     if (profile.editedAt != null) continue;
     final file = File(await profilePath(profile.id));
@@ -103,6 +105,7 @@ Future<void> repairQuickStartTunnels(
         'quick start repair: profile ${profile.id} unread: ${errorText(e)}',
         logLevel: LogLevel.warning,
       );
+      done = false;
       continue;
     }
     if (repaired == null) continue;
@@ -110,6 +113,7 @@ Future<void> repairQuickStartTunnels(
     await file.writeAtomically(repaired);
     await sync?.call([file.path, file.parent.path]);
   }
+  return done;
 }
 
 // [file] of [profile] repaired, or null: its last download, when kept, was

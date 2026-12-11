@@ -232,8 +232,11 @@ class BackupController {
 
   // Migrated and checked when it was staged; consent stays this install's,
   // whatever an older archive holds.
-  Config _restoredConfig(Map<String, Object?> configMap) =>
-      restoredConfig(configMap, local: _ref.read(appSettingProvider));
+  Config _restoredConfig(Map<String, Object?> configMap) => restoredConfig(
+    configMap,
+    local: _ref.read(appSettingProvider),
+    localDav: _ref.read(davSettingProvider),
+  );
 
   // The settings already kept by the commit, now in what the app reads.
   void _useConfig(Config config) {
@@ -278,16 +281,22 @@ Map<String, Object?> backupConfigMap(
 
 /// A restored [configMap], migrated and checked when it was staged, with
 /// the answer about reports this install's ([local]) whatever an older
-/// archive holds.
+/// archive holds. A backup made without the WebDAV login ([backupConfigMap])
+/// keeps the WebDAV details in use ([localDav]), if any: its empty login
+/// would only lock this install out of its server.
 Config restoredConfig(
   Map<String, Object?> configMap, {
   required AppSettingProps local,
+  required DAVProps? localDav,
 }) {
   final config = Config.fromJson(configMap);
+  final dav = config.davProps;
+  final noLogin = dav == null || (dav.user.isEmpty && dav.password.isEmpty);
   return config.copyWith(
     appSettingProps: config.appSettingProps.copyWith(
       crashReports: local.crashReports,
       usageStats: local.usageStats,
     ),
+    davProps: noLogin && localDav != null ? localDav : dav,
   );
 }

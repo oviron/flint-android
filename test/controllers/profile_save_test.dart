@@ -21,6 +21,8 @@ void main() {
   );
 
   test('a refused file is not written, and says why', () async {
+    // Whichever test runs first.
+    await File(await appPath.getProfilePath('7')).safeDelete();
     await expectLater(
       profile.saveFile(
         bytes,

@@ -1,4 +1,5 @@
 import 'package:flint/enum/enum.dart';
+import 'package:flint/l10n/l10n.dart';
 import 'package:flint/profile_routing/profile_references.dart';
 import 'package:flint/providers/cold_config.dart';
 import 'package:flint/models/models.dart';
@@ -16,6 +17,9 @@ import 'settings_host.dart';
 import 'settings_fakes.dart';
 
 void main() {
+  // The strings the tests read without a widget, whichever runs first.
+  setUpAll(() => AppLocalizations.load(const Locale('en')));
+
   testWidgets('an emptied server list is flagged on the DNS page', (
     tester,
   ) async {
