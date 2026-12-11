@@ -114,6 +114,8 @@ object NetworkRulesController {
         }
     }
 
+    // Start and stop each check and swap the observer whole: one at a time.
+    @Synchronized
     fun start(context: Context) {
         if (observer != null) return
         observer = NetworkRulesObserver(context.applicationContext) { snapshot, key ->
@@ -128,6 +130,7 @@ object NetworkRulesController {
     // forgotten under its mutex: a decision in flight finishes first, and a
     // start that follows begins clean. Undispatched, so the reset queues on the
     // fair mutex before this returns, ahead of anything the next start takes.
+    @Synchronized
     fun stop() {
         observer?.stop()
         observer = null

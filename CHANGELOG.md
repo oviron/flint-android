@@ -4,6 +4,7 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 
 ## [Unreleased]
 
+- **Notification settings:** the connection's notification channel is called «Connection» in your language in Android's settings, not SERVICE_CHANNEL.
 - **Exit means exit:** declining the disclaimer no longer counts as agreeing, and neither it nor the question about unreadable settings connects the core afterwards; subscriptions are updated only once the first-run questions are answered.
 - **Port login:** the old `fl-clash` login of the local port is kept only where v0.2.8 or older made its password, since other programs may have it saved there; a fresh install has the `flint` login alone.
 - **Starts and stops asked during launch:** a start the system asked for while the app was still starting (a reconnect, a network change) is no longer dropped, and a stop asked for then is no longer undone by the launch's own auto-start; both wait for the launch and run after it.
@@ -56,6 +57,10 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 - **Core download:** a downloaded core passes its OpenPGP signature check again.
 - **Removed:** the `hosts` DNS mode and the `keep-alive-interval` setting, which the core on Android never read.
 - **Toolchain:** built with Flutter 3.50, Android Gradle Plugin 9.3 and Gradle 9.5, with Dart and Android libraries updated.
+
+### Security
+
+- **Profiles no longer go to Android backup:** Android could copy Flint's data, including profiles with server passwords and keys, to a Google cloud backup or to a new phone during setup. Flint now opts out of both; use Flint's own encrypted backup to move your data.
 
 ## v0.2.8 - 2026-12-09
 

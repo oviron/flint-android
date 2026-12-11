@@ -31,6 +31,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.withLock
@@ -234,8 +235,8 @@ class RemoteService : Service(),
         // .so via a fresh onCreate. The caller stops the VpnService first, so no foreground
         // tunnel is orphaned. Killing the process is the only reliable cross-OEM way to drop
         // an already-mapped JNI .so (it cannot be unloaded in-process).
-        override fun requestStop() {
-            GlobalState.log("requestStop: killing :remote for library swap")
+        override fun killForLibrarySwap() {
+            GlobalState.log("Killing :remote for a library swap")
             Process.killProcess(Process.myPid())
         }
 
@@ -298,6 +299,10 @@ class RemoteService : Service(),
     override fun onDestroy() {
         GlobalState.log("Remote service destroy")
         unregisterComponentCallbacks(memoryTrim)
+        // Its log lines went to the core through this service; its coroutines
+        // (replies in flight, core GCs) end with it.
+        Logger.clearRemoteForward()
+        cancel()
         super.onDestroy()
     }
 }

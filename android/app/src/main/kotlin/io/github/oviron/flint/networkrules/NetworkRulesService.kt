@@ -1,7 +1,6 @@
 package io.github.oviron.flint.networkrules
 
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
@@ -11,6 +10,7 @@ import io.github.oviron.flint.AppIconHelper
 import io.github.oviron.flint.R
 import io.github.oviron.flint.common.activeLaunchIntent
 import io.github.oviron.flint.common.isPirateIconEnabled
+import io.github.oviron.flint.common.lowImportanceChannel
 import io.github.oviron.flint.common.startForegroundCompat
 
 // Resident foreground service in the default (UI) process. Its whole job is to
@@ -36,19 +36,10 @@ class NetworkRulesService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun buildNotification(): Notification {
-        val manager = getSystemService(NotificationManager::class.java)
-        if (manager?.getNotificationChannel(CHANNEL) == null) {
-            manager?.createNotificationChannel(
-                NotificationChannel(
-                    CHANNEL,
-                    getString(R.string.network_rules_channel),
-                    NotificationManager.IMPORTANCE_LOW,
-                ),
-            )
-        }
+        lowImportanceChannel(CHANNEL, getString(R.string.network_rules_channel))
         val open = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(AppIconHelper.statusIconRes(isPirateIconEnabled()))
-            .setContentTitle("Flint")
+            .setContentTitle(applicationInfo.loadLabel(packageManager))
             .setContentText(
                 NetworkRulesController.heldStart?.let { getString(R.string.network_rules_held, it) }
                     ?: getString(R.string.network_rules_notification),

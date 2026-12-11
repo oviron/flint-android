@@ -6,6 +6,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import java.io.File
 import java.io.IOException
+import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.HttpURLConnection
@@ -114,6 +115,29 @@ internal class UpdateHttpClient {
         private const val COPY_BUFFER_BYTES = 16 * 1024
         private const val PROGRESS_INTERVAL_MS = 150L
         private const val GITHUB_USERCONTENT_SUFFIX = ".githubusercontent.com"
+
+        // [destPath], links resolved, when it is inside [updatesDir]; null when it is not.
+        internal fun confinedTarget(updatesDir: File, destPath: String): File? {
+            val prefix = updatesDir.canonicalPath + File.separator
+            return File(destPath).canonicalFile.takeIf { it.path.startsWith(prefix) }
+        }
+
+        // At most [maxBytes] of [stream] as text. Past the limit the answer is cut
+        // ([truncate]) or refused. The buffer grows with what arrives: a short
+        // answer does not cost the limit in memory.
+        internal fun readBoundedUtf8(stream: InputStream, maxBytes: Int, truncate: Boolean): String {
+            val out = ByteArrayOutputStream(minOf(maxBytes, COPY_BUFFER_BYTES))
+            val buffer = ByteArray(COPY_BUFFER_BYTES)
+            while (out.size() < maxBytes) {
+                val n = stream.read(buffer, 0, minOf(buffer.size, maxBytes - out.size()))
+                if (n < 0) break
+                out.write(buffer, 0, n)
+            }
+            if (!truncate && out.size() == maxBytes && stream.read() != -1) {
+                throw DirectHttpError("size_limit", "Response exceeds size limit")
+            }
+            return out.toString(Charsets.UTF_8.name())
+        }
 
         internal fun isTrustedReleaseUrl(rawUrl: String): Boolean {
             val uri = runCatching { URI(rawUrl) }.getOrNull()
@@ -385,29 +409,9 @@ internal class UpdateHttpClient {
         }
     }
 
-    private fun resolveConfinedTarget(context: Context, destPath: String): File {
-        val updatesDir = File(context.cacheDir, "updates").canonicalFile
-        val canonicalTarget = File(destPath).canonicalFile
-        val prefix = updatesDir.path + File.separator
-        if (!canonicalTarget.path.startsWith(prefix)) {
-            fail("invalid_path", "Download target outside updates cache")
-        }
-        return canonicalTarget
-    }
-
-    private fun readBoundedUtf8(stream: InputStream, maxBytes: Int, truncate: Boolean): String {
-        val out = ByteArray(maxBytes)
-        var offset = 0
-        while (offset < maxBytes) {
-            val n = stream.read(out, offset, maxBytes - offset)
-            if (n < 0) break
-            offset += n
-        }
-        if (!truncate && offset == maxBytes && stream.read() != -1) {
-            fail("size_limit", "Response exceeds size limit")
-        }
-        return String(out, 0, offset, Charsets.UTF_8)
-    }
+    private fun resolveConfinedTarget(context: Context, destPath: String): File =
+        confinedTarget(File(context.cacheDir, "updates"), destPath)
+            ?: fail("invalid_path", "Download target outside updates cache")
 
     private fun classifyException(error: Exception, handle: ActiveDownload?): DirectHttpError {
         if (handle?.cancelled?.get() == true) {

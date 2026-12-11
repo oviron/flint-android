@@ -7,6 +7,7 @@ import android.content.res.Configuration
 import android.os.Bundle
 import androidx.core.content.FileProvider
 import io.github.oviron.flint.R
+import io.github.oviron.flint.common.runCatchingCancellable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -45,7 +46,8 @@ class ExportActivity : Activity(), CoroutineScope by MainScope() {
             .setCancelable(false)
             .show()
         launch {
-            val archive = runCatching {
+            // Cancelled with the activity: nothing is answered to a screen that is gone.
+            val archive = runCatchingCancellable {
                 withContext(Dispatchers.IO) {
                     val dir = File(cacheDir, "transfer").apply {
                         deleteRecursively()
