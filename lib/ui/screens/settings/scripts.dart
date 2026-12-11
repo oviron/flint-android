@@ -168,10 +168,21 @@ Future<ScriptRefreshResult> refreshScript(
     }
 
     if (previous != null) {
-      // For the profile in use, through the settings apply that follows.
+      // For the profile in use, through the settings apply that follows;
+      // only while the script still holds this version, not a later one.
       container
           .read(settingsUndoJournalProvider)
-          .record(restore, script: script.id);
+          .record(
+            restore,
+            script: script.id,
+            written: () async {
+              final stored =
+                  (container.read(scriptsProvider).value ?? const <Script>[])
+                      .get(script.id);
+              return stored != null &&
+                  await (contentOf ?? (s) => s.content)(stored) == content;
+            },
+          );
     }
     final saved = await (save ?? (s, c) => s.save(c))(current, content);
     if (gone()) {
@@ -327,16 +338,29 @@ class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
     final oldContent = await script?.content;
     var next = script?.copyWith(label: name) ?? Script.create(label: name);
     final saved = next;
-    container.read(settingsUndoJournalProvider).record(() async {
-      if (script == null || oldContent == null) {
-        await deleteScripts(container, [saved]);
-      } else {
-        markScriptChanged(container, script.id);
-        container
-            .read(scriptsProvider.notifier)
-            .put(await script.save(oldContent));
-      }
-    }, script: saved.id);
+    container
+        .read(settingsUndoJournalProvider)
+        .record(
+          () async {
+            if (script == null || oldContent == null) {
+              await deleteScripts(container, [saved]);
+            } else {
+              markScriptChanged(container, script.id);
+              container
+                  .read(scriptsProvider.notifier)
+                  .put(await script.save(oldContent));
+            }
+          },
+          script: saved.id,
+          // Only while the script still holds this save, not a later one.
+          written: () async {
+            final stored =
+                (container.read(scriptsProvider).value ?? const <Script>[]).get(
+                  saved.id,
+                );
+            return stored != null && await stored.content == content;
+          },
+        );
     next = await next.save(content);
     final url = _editingUrl;
     if (url != null) {

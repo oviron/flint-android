@@ -556,9 +556,27 @@ extension SetupControllerExt on AppController {
     Future<void> Function()? onConfigApplied,
     bool stopOnFailure = true,
     int? fallbackProfileId,
+  }) async =>
+      await applyProfileVerdict(
+        silence: silence,
+        force: force,
+        onConfigApplied: onConfigApplied,
+        stopOnFailure: stopOnFailure,
+        fallbackProfileId: fallbackProfileId,
+      ) ==
+      ApplyVerdict.accepted;
+
+  /// [applyProfile], with what the core made of it: no answer is not a
+  /// refusal, so a caller that takes changes back does not guess.
+  Future<ApplyVerdict> applyProfileVerdict({
+    bool silence = false,
+    bool force = false,
+    Future<void> Function()? onConfigApplied,
+    bool stopOnFailure = true,
+    int? fallbackProfileId,
   }) async {
     if (!force && !await needSetup()) {
-      return true;
+      return ApplyVerdict.accepted;
     }
     var noServers = false;
     var onApplied = onConfigApplied;
@@ -632,7 +650,7 @@ extension SetupControllerExt on AppController {
         if (noServers) {
           globalState.showNotifier(appLocalizations.homeNoServersNotice);
         }
-        if (fellBack) return false;
+        if (fellBack) return ApplyVerdict.refused;
         if (refusal != null) {
           final kept =
               _ref.read(profilesProvider).getProfile(refusal.kept)?.realLabel ??
@@ -644,33 +662,33 @@ extension SetupControllerExt on AppController {
             appLocalizations.homeProfileRefused(refusal.reason, kept),
           );
         }
-        return true;
+        return ApplyVerdict.accepted;
       case ApplyStale() || ApplyRetry() || ApplyFallBack():
-        return false;
+        return ApplyVerdict.refused;
       case ApplyUnanswered():
         // The profile stays selected and the tunnel as it is; applying it
         // again is the person's call.
         globalState.showNotifier(appLocalizations.homeErrNoReplyTitle);
-        return false;
+        return ApplyVerdict.unknown;
       case ApplyRollback(:final keep):
         // A caller that puts its change back keeps the profile chosen.
-        if (!stopOnFailure) return false;
+        if (!stopOnFailure) return ApplyVerdict.refused;
         // Selecting it again applies it through fullSetup; the tunnel stays.
         _ref.read(currentProfileIdProvider.notifier).value = keep;
-        return false;
+        return ApplyVerdict.refused;
       case ApplyKept(:final reason):
         // The core runs the config it accepted before, and the tunnel stays.
         if (stopOnFailure && reason.isNotEmpty) {
           globalState.showNotifier(reason);
         }
-        return false;
+        return ApplyVerdict.refused;
       case ApplyStop(:final reason):
-        if (!stopOnFailure) return false;
+        if (!stopOnFailure) return ApplyVerdict.refused;
         if (reason.isNotEmpty) globalState.showNotifier(reason);
         if (_ref.read(isStartProvider)) {
           await updateStatus(false);
         }
-        return false;
+        return ApplyVerdict.refused;
     }
   }
 

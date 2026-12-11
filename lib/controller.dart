@@ -20,6 +20,7 @@ import 'package:flint/plugins/config_transactions.dart';
 import 'package:flint/plugins/service.dart';
 import 'package:flint/plugins/transfer.dart';
 import 'package:flint/providers/applied_port_auth.dart';
+import 'package:flint/providers/cold_config.dart' show ApplyVerdict;
 import 'package:flint/providers/port_taken.dart';
 import 'package:flint/ui/screens/home/profile_actions.dart';
 import 'package:flint/providers/script_rollbacks.dart';

@@ -23,6 +23,7 @@ import 'package:flint/ui/screens/settings/providers.dart';
 import 'package:flint/ui/screens/settings/core_version.dart';
 import 'package:flint/ui/screens/settings/dns.dart';
 import 'package:flint/ui/screens/settings/geodata.dart';
+import 'package:flint/ui/screens/settings/global_rules.dart';
 import 'package:flint/ui/screens/settings/logging.dart';
 import 'package:flint/ui/screens/settings/logic.dart';
 import 'package:flint/ui/screens/settings/widgets.dart';
@@ -47,6 +48,24 @@ class _InUse extends Notifier<SetupState?> {
 }
 
 final _inUseProvider = NotifierProvider<_InUse, SetupState?>(_InUse.new);
+
+class _StoredGlobalRules extends GlobalRules {
+  final List<Rule> initial;
+
+  _StoredGlobalRules(this.initial);
+
+  @override
+  Stream<List<Rule>> build() => Stream.value(initial);
+
+  @override
+  void delAll(Iterable<int> ruleIds) => value = [
+    for (final r in value)
+      if (!ruleIds.contains(r.id)) r,
+  ];
+
+  @override
+  void put(Rule rule) => value = value.copyAndPut(rule);
+}
 
 class _FakeScripts extends Scripts {
   final List<Script> initial;
@@ -947,13 +966,13 @@ void main() {
       List<String>? log,
       bool Function()? refuse,
     }) {
-      Future<bool> core() async {
+      Future<ApplyVerdict> core() async {
         await slow?.call();
         log?.add('apply');
         final bad =
             c.read(patchClashConfigProvider).dns.listen == 'bad' ||
             (refuse?.call() ?? false);
-        return !bad;
+        return bad ? ApplyVerdict.refused : ApplyVerdict.accepted;
       }
 
       final q = ColdApplyQueue(
@@ -988,9 +1007,9 @@ void main() {
           read: c.read,
           apply: () async {
             applies++;
-            return true;
+            return ApplyVerdict.accepted;
           },
-          applyFinal: () async => true,
+          applyFinal: () async => ApplyVerdict.accepted,
           onRolledBack: () {},
           delay: const Duration(days: 1),
           needed: () async => stillNeeded,
@@ -1335,6 +1354,102 @@ void main() {
         expect(command.settlement, ColdSettlement.unvalidated);
         expect(c.read(settingsUndoJournalProvider).take(rules: {7}), isEmpty);
       });
+
+      test(
+        'a refused save of a rule saved again meanwhile leaves the later save',
+        () async {
+          final c = ProviderContainer(
+            overrides: [
+              currentSetupStateProvider.overrideWith(
+                (ref) => ref.watch(_inUseProvider),
+              ),
+              globalRulesProvider.overrideWith(
+                () => _StoredGlobalRules([rule7]),
+              ),
+            ],
+          );
+          addTearDown(c.dispose);
+          final keep = c.listen(globalRulesProvider, (_, _) {});
+          addTearDown(keep.close);
+          await c.read(globalRulesProvider.future);
+          c.read(_inUseProvider.notifier).set(inUse);
+          Rule stored() => c.read(globalRulesProvider).value!.single;
+          // The core refuses every version of the rule but the first.
+          final q = queue(c, refuse: () => stored() != rule7);
+          const first = Rule(id: 7, value: 'DOMAIN,first.example,DIRECT');
+          const second = Rule(id: 7, value: 'DOMAIN,second.example,DIRECT');
+          putGlobalRule(c, first);
+          setSetup(c, inUse.copyWith(addedRules: const [first, rule8]));
+          q.changed();
+          // Saved again before the first save's apply is answered.
+          putGlobalRule(c, second);
+          await q.run();
+          expect(stored(), second);
+        },
+      );
+
+      test('no answer from the core takes nothing back', () async {
+        final c = withSetup();
+        var applies = 0;
+        var undone = 0;
+        final q = ColdApplyQueue(
+          read: c.read,
+          apply: () async {
+            applies++;
+            return ApplyVerdict.unknown;
+          },
+          applyFinal: () async {
+            applies++;
+            return ApplyVerdict.unknown;
+          },
+          onRolledBack: () {},
+          delay: const Duration(days: 1),
+        );
+        addTearDown(q.dispose);
+        final command = c
+            .read(settingsUndoJournalProvider)
+            .record(() async => undone++, rules: {7});
+        dnsListen(c, 'bad');
+        setSetup(c, inUse.copyWith(addedRules: const [rule7b, rule8]));
+        q.changed();
+        await q.run();
+        expect(applies, 1);
+        expect(undone, 0);
+        expect(c.read(patchClashConfigProvider).dns.listen, 'bad');
+        expect(command.settlement, ColdSettlement.unknown);
+      });
+
+      test(
+        'a final apply the core refuses does not keep the records',
+        () async {
+          final c = withSetup();
+          // Refused, then the state without the DNS change taken, then the
+          // DNS change alone refused, then the final apply refused as well.
+          final verdicts = [
+            ApplyVerdict.refused,
+            ApplyVerdict.accepted,
+            ApplyVerdict.refused,
+            ApplyVerdict.refused,
+          ];
+          final q = ColdApplyQueue(
+            read: c.read,
+            apply: () async => verdicts.removeAt(0),
+            applyFinal: () async => verdicts.removeAt(0),
+            onRolledBack: () {},
+            delay: const Duration(days: 1),
+          );
+          addTearDown(q.dispose);
+          final command = c
+              .read(settingsUndoJournalProvider)
+              .record(() async {}, rules: {7});
+          dnsListen(c, 'other');
+          setSetup(c, inUse.copyWith(addedRules: const [rule7b, rule8]));
+          q.changed();
+          await q.run();
+          expect(verdicts, isEmpty);
+          expect(command.settlement, ColdSettlement.refused);
+        },
+      );
     });
   });
 
@@ -1465,7 +1580,7 @@ void main() {
         container.read(scriptsProvider).value!.single,
         urlOf: (_) async => 'https://scripts.example/a.js',
         download: (_) async => 'new',
-        contentOf: (_) async => 'old',
+        contentOf: (_) async => written.lastOrNull ?? 'old',
         check: (_, _) async => null,
         save: (s, c) async {
           written.add(c);
@@ -1486,12 +1601,15 @@ void main() {
       addTearDown(c.dispose);
       final q = ColdApplyQueue(
         read: c.read,
-        apply: () async => !c
-            .read(patchClashConfigProvider)
-            .dns
-            .nameserverPolicy
-            .containsKey('bad'),
-        applyFinal: () async => true,
+        apply: () async =>
+            c
+                .read(patchClashConfigProvider)
+                .dns
+                .nameserverPolicy
+                .containsKey('bad')
+            ? ApplyVerdict.refused
+            : ApplyVerdict.accepted,
+        applyFinal: () async => ApplyVerdict.accepted,
         onRolledBack: () {},
         delay: const Duration(days: 1),
       );

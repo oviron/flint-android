@@ -191,6 +191,11 @@ class ColdSettings {
   );
 }
 
+/// What the core made of a full apply: it took the config, it refused it
+/// (and runs the one before), or it never answered, so what it runs is not
+/// known.
+enum ApplyVerdict { accepted, refused, unknown }
+
 /// How a recorded database change ended.
 enum ColdSettlement {
   /// The core took a config with it.
@@ -198,6 +203,19 @@ enum ColdSettlement {
 
   /// The core refused the config with it, and it was taken back.
   undone,
+
+  /// It was to be taken back, but a later change of the same rule or script
+  /// had replaced what it wrote: that one is left as it is.
+  superseded,
+
+  /// The last apply with it was refused, yet it was not the one to take
+  /// back (the core had taken a config with it before): it stays, and the
+  /// next apply decides.
+  refused,
+
+  /// The core never answered the apply with it: nothing is taken back on a
+  /// guess, and it stays as written.
+  unknown,
 
   /// No apply can tell: the change does not touch the profile in use, or
   /// another profile came into use before its change was seen. That
@@ -217,6 +235,10 @@ class ColdCommand {
   final Set<int> rules;
   final int? script;
   final Future<void> Function() undo;
+
+  /// Whether what is stored is still what this change wrote; its [undo]
+  /// runs only then, so it never takes back a later save of the same thing.
+  final Future<bool> Function() written;
   ColdSettlement? _settlement;
 
   ColdCommand._(
@@ -225,6 +247,7 @@ class ColdCommand {
     required this.rules,
     required this.script,
     required this.undo,
+    required this.written,
   });
 
   /// How it ended; null while it waits for its change to be applied.
@@ -250,6 +273,8 @@ class SettingsUndoJournal {
 
   /// Records a change of [rules] or [script] about to be made, with its
   /// [undo]; [adds] for a rule that is new, which every profile takes in.
+  /// [written] says whether the store still holds what the change wrote
+  /// (always, when not given).
   /// A change the profile in use cannot see (a script it does not run, a
   /// rule it leaves out) is settled at once: no apply would carry it. One
   /// that names nothing goes with the next change.
@@ -258,6 +283,7 @@ class SettingsUndoJournal {
     Set<int> rules = const {},
     int? script,
     bool adds = false,
+    Future<bool> Function()? written,
   }) {
     final setup = inUse();
     final command = ColdCommand._(
@@ -266,6 +292,7 @@ class SettingsUndoJournal {
       rules: rules,
       script: script,
       undo: undo,
+      written: written ?? () async => true,
     );
     if (command._names && !adds && !_touches(setup, command)) {
       command._settle(ColdSettlement.unvalidated);
@@ -329,12 +356,12 @@ class ColdChange {
 class ColdApplyQueue {
   final ProviderReader read;
 
-  /// The full apply; true when the core took the config. It must not stop
-  /// the tunnel on a refusal.
-  final Future<bool> Function() apply;
+  /// The full apply and what the core made of it. It must not stop the
+  /// tunnel on a refusal.
+  final Future<ApplyVerdict> Function() apply;
 
   /// The full apply that may stop the tunnel, after a take-back.
-  final Future<bool> Function() applyFinal;
+  final Future<ApplyVerdict> Function() applyFinal;
   final void Function() onRolledBack;
   final Duration delay;
 
@@ -412,13 +439,19 @@ class ColdApplyQueue {
           (c) => c.commands.isEmpty && _sameFields(c.before, c.after),
         );
         if (profileOnly && needed != null && !await needed!()) continue;
-        if (!await apply()) await _isolate(batch);
-        // What the batch did not take back is in the config the core took
-        // last, or in the one it ends on.
-        for (final item in batch) {
-          for (final command in item.commands) {
-            command._settle(ColdSettlement.kept);
-          }
+        final commands = [for (final item in batch) ...item.commands];
+        final verdict = await apply();
+        final last = verdict == ApplyVerdict.refused
+            ? await _isolate(batch, commands)
+            : verdict;
+        // What the batch did not take back is settled by the last apply it
+        // was in.
+        for (final command in commands) {
+          command._settle(switch (last) {
+            ApplyVerdict.accepted => ColdSettlement.kept,
+            ApplyVerdict.refused => ColdSettlement.refused,
+            ApplyVerdict.unknown => ColdSettlement.unknown,
+          });
         }
       }
     } finally {
@@ -426,40 +459,51 @@ class ColdApplyQueue {
     }
   }
 
-  Future<void> _isolate(List<ColdChange> batch) async {
+  /// Sorts out a batch the core refused; the verdict of the last apply made,
+  /// which every record not taken back was in. No answer stops it at once:
+  /// what the core runs is not known, so nothing more is sent and nothing
+  /// is taken back on a guess; the settings stay as last sent.
+  Future<ApplyVerdict> _isolate(
+    List<ColdChange> batch,
+    List<ColdCommand> commands,
+  ) async {
     // Back to the state before the batch for the settings kept in providers;
     // the database changes stay, as they can be undone but not redone.
     for (final item in batch.reversed) {
       _putFields(item, back: true);
     }
-    var accepted = await apply();
+    var last = await apply();
     // Then a database change is the one refused: they go back newest first
-    // until the core takes what is left, and each that went is settled so.
-    final commands = [for (final item in batch) ...item.commands]
+    // until the core takes what is left. One whose write a later save
+    // replaced is not taken back: the store holds that save now.
+    final newestFirst = [...commands]
       ..sort((a, b) => b.revision.compareTo(a.revision));
-    for (final command in commands) {
-      if (accepted) break;
+    for (final command in newestFirst) {
+      if (last != ApplyVerdict.refused) break;
+      if (!await command.written()) {
+        command._settle(ColdSettlement.superseded);
+        continue;
+      }
       await command.undo();
       command._settle(ColdSettlement.undone);
       onRolledBack();
-      accepted = await apply();
+      last = await apply();
     }
     // Each provider change on its own, kept only if the core takes it.
     for (final item in batch) {
+      if (last == ApplyVerdict.unknown) break;
       if (!_putFields(item, back: false)) continue;
-      if (await apply()) {
-        accepted = true;
-        continue;
-      }
+      last = await apply();
+      if (last != ApplyVerdict.refused) continue;
       _putFields(item, back: true);
       onRolledBack();
-      accepted = false;
     }
     _last = ColdSettings.read(read);
     _tookBack = true;
     // The core must end on the state the settings now show; this apply may
     // stop the tunnel if even that is refused.
-    if (!accepted) await applyFinal();
+    if (last == ApplyVerdict.refused) last = await applyFinal();
+    return last;
   }
 
   /// Moves the fields [item] changed back to their values before it, or
