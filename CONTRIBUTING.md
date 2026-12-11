@@ -35,7 +35,7 @@ ln -s ../../scripts/pre-commit.sh .git/hooks/pre-commit
 ### Checks beyond `flutter test`
 
 - `scripts/lint.sh` runs detekt on the Kotlin sources (needs `detekt` installed) and `flutter analyze`; `scripts/lint.sh kotlin` or `dart` runs one of them.
-- Kotlin unit tests: `flutter build apk --config-only` once (it writes the Gradle wrapper and `local.properties`), then `cd android && ./gradlew :common:testDebugUnitTest :app:testDebugUnitTest`.
+- Kotlin unit tests: `flutter build apk --config-only` once (it writes the Gradle wrapper and `local.properties`), then `cd android && ./gradlew :common:testDebugUnitTest :service:testDebugUnitTest :app:testDebugUnitTest`.
 - `python3 scripts/check_locale_parity.py` checks that every `arb/` file has the same keys.
 - `dart run dart_code_linter:metrics check-unused-code lib` (also `check-unused-files`, `check-unused-l10n`) is the dead-code check CI runs.
 - `bash scripts/check_minified.sh` checks what R8 made of a release build, after `dart setup.dart android --arch arm64`.
