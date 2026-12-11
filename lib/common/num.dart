@@ -1,7 +1,6 @@
 import 'package:flint/enum/enum.dart';
 import 'package:flint/common/app_localizations.dart';
 import 'package:intl/intl.dart';
-import 'package:material_ui/material_ui.dart';
 
 extension NumExt on num {
   String fixed({int decimals = 2}) {
@@ -29,22 +28,6 @@ extension NumExt on num {
     );
   }
 }
-
-extension DoubleExt on double {}
-
-extension OffsetExt on Offset {
-  bool less(Offset offset) {
-    if (dy < offset.dy) {
-      return true;
-    }
-    if (dy == offset.dy && dx < offset.dx) {
-      return true;
-    }
-    return false;
-  }
-}
-
-extension RectExt on Rect {}
 
 final class TrafficShow {
   final String value;

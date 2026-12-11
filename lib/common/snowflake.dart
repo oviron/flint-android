@@ -13,7 +13,6 @@ class Snowflake {
   static const int workerIdBits = 10;
   static const int sequenceBits = 12;
 
-  static const int maxWorkerId = -1 ^ (-1 << workerIdBits);
   static const int sequenceMask = -1 ^ (-1 << sequenceBits);
 
   static const int workerIdShift = sequenceBits;
