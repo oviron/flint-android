@@ -28,20 +28,21 @@ if [ ! -x "$DART" ]; then
 fi
 
 # Only inspect staged, added/modified/copied Dart files.
-mapfile -t staged < <(git diff --cached --name-only --diff-filter=ACM | grep -E '\.dart$' || true)
-if [ "${#staged[@]}" -eq 0 ]; then
-  exit 0
-fi
-
 # Drop generated files and l10n outputs — they regenerate from sources.
+# A NUL-delimited read loop, not mapfile, which macOS's bash 3.2 lacks.
 filtered=()
-for f in "${staged[@]}"; do
+while IFS= read -r -d '' f; do
+  case "$f" in
+    *.dart) ;;
+    *) continue ;;
+  esac
   case "$f" in
     lib/l10n/intl/*|*/generated/*|*.g.dart|*.freezed.dart) ;;
     *) filtered+=("$f") ;;
   esac
-done
+done < <(git diff --cached --name-only -z --diff-filter=ACM)
 
+# bash 3.2 treats "${filtered[@]}" of an empty array as unbound under set -u.
 if [ "${#filtered[@]}" -eq 0 ]; then
   exit 0
 fi
