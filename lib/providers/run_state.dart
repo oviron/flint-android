@@ -121,9 +121,9 @@ class RunWish {
   /// carrying it out echoes; none for the app's own.
   final int? request;
 
-  /// Asked when the wish's turn comes: false when what asked for it has
-  /// changed its mind since (a network rule's start a later decision does
-  /// not want), and the wish is then carried out as no start.
+  /// Asked until the wish is carried out: false when what asked for it
+  /// has changed its mind since (a network rule's start a later decision
+  /// does not want), and the word goes back to the wish before it.
   final bool Function()? stands;
 
   const RunWish({
@@ -143,11 +143,24 @@ class RunWish {
 /// The lane start and stop requests run in, in call order: a stop's awaits
 /// overlapping the next start's could otherwise reach the service after it.
 class StatusQueue extends SerialQueue {
-  RunWish? _wish;
+  // The newest wish without a guard, then the guarded ones asked since,
+  // oldest first: one whose guard fails gives the word back to the one
+  // before it.
+  final _wishes = <RunWish>[];
   int _seq = 0;
 
-  /// What runs should do, as last asked; null before anything was.
-  RunWish? get wish => _wish;
+  /// What runs should do: the newest wish that still stands; null before
+  /// anything was asked. A guarded wish that no longer stands is dropped
+  /// for good.
+  RunWish? get wish {
+    while (_wishes.isNotEmpty) {
+      final last = _wishes.last;
+      if (last.stands?.call() != false) return last;
+      commonPrint.log('$last no longer stands');
+      _wishes.removeLast();
+    }
+    return null;
+  }
 
   /// Records what is asked for now, before its turn: the newest wish.
   RunWish want(
@@ -164,15 +177,37 @@ class StatusQueue extends SerialQueue {
       stands: stands,
     );
     commonPrint.log('$wish');
-    return _wish = wish;
+    if (stands == null) _wishes.clear();
+    _wishes.add(wish);
+    return wish;
+  }
+
+  /// The wish numbered [seq] was carried out: it holds from now on, its
+  /// guard asked no more, and the wishes before it are done with.
+  void carriedOut(int seq) {
+    final i = _wishes.indexWhere((w) => w.seq == seq);
+    if (i < 0) return;
+    final done = _wishes[i];
+    _wishes
+      ..removeRange(0, i + 1)
+      ..insert(
+        0,
+        RunWish(
+          on: done.on,
+          seq: done.seq,
+          source: done.source,
+          request: done.request,
+        ),
+      );
   }
 
   /// The start carried out for the wish numbered [seq] did not run: off on
   /// its behalf, unless a newer one was asked for meanwhile, which stays
   /// the last word. True when it was turned off.
   bool failed(int? seq) {
-    if (_wish?.seq != seq) {
-      commonPrint.log('a failed start leaves the newer $_wish');
+    final last = wish;
+    if (last?.seq != seq) {
+      commonPrint.log('a failed start leaves the newer $last');
       return false;
     }
     want(false, source: WishSource.failure);

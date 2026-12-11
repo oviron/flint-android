@@ -20,7 +20,7 @@ void main() {
   setUpHome();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  for (var seed = 0; seed < 60; seed++) {
+  for (var seed = 0; seed < 200; seed++) {
     test('interleaving #$seed ends as the last wish says', () async {
       await _interleaving(seed).timeout(const Duration(seconds: 20));
     });
@@ -41,14 +41,16 @@ Future<void> _interleaving(int seed) async {
   final steps = <String>[];
   final pending = <Future<void>>[];
   var request = 100;
-  // The service began a start of its own after the last wish: what runs is
-  // then the service's word, not a wish's.
+  // The service began a start of its own after the last stop asked for:
+  // only such a stop ends it (a start, or one that did not run, does not),
+  // so what runs is then the service's word, not a wish's.
   var serviceLast = false;
+  final decisions = <_Decision>[];
 
   // A start that throws is the start's own error, told to its caller.
-  void ask(String step, Future<void> Function() run, {bool wish = false}) {
+  void ask(String step, Future<void> Function() run, {bool stop = false}) {
     steps.add(step);
-    if (wish) serviceLast = false;
+    if (stop) serviceLast = false;
     pending.add(run().catchError((Object _) {}));
   }
 
@@ -62,8 +64,12 @@ Future<void> _interleaving(int seed) async {
     await h.run.applyRunState(h.service.runTime);
   }
 
-  Future<void> settle() =>
-      h.read(statusQueueProvider).run(() async {}).timeout(_wait);
+  // Every turn asked for so far is through: a wish's turn joins the lane
+  // once the launch's gate lets it.
+  Future<void> settle() async {
+    await Future<void>.delayed(Duration.zero);
+    await h.read(statusQueueProvider).run(() async {}).timeout(_wait);
+  }
 
   // The app opens with no wish while the service restores a tunnel it
   // began bringing back before Flutter connected: it is left alone.
@@ -88,27 +94,30 @@ Future<void> _interleaving(int seed) async {
         steps.add('(service throws)');
         h.service.startThrows = StateError('binder gone');
     }
-    switch (random.nextInt(11)) {
+    switch (random.nextInt(13)) {
       case 0 || 1:
-        ask('on', () => h.run.want(true), wish: true);
+        ask('on', () => h.run.want(true));
       case 2:
-        ask('off', () => h.run.want(false), wish: true);
+        ask('off', () => h.run.want(false), stop: true);
       case 3:
         final r = request++;
         ask(
           'tile on $r',
           () => h.run.want(true, source: WishSource.service, request: r),
-          wish: true,
         );
       case 4:
         final r = request++;
         ask(
           'tile off $r',
           () => h.run.want(false, source: WishSource.service, request: r),
-          wish: true,
+          stop: true,
         );
       case 5:
-        ask('recover', () => h.run.recover(request: request++));
+        // The service recovers a tunnel it ran; with nothing ever asked of
+        // it here, there is none it knows of.
+        if (h.read(statusQueueProvider).wish != null) {
+          ask('recover', () => h.run.recover(request: request++));
+        }
       case 6:
         ask('rebuild', h.run.rebuild);
       case 7:
@@ -129,11 +138,49 @@ Future<void> _interleaving(int seed) async {
         steps.add('service starts (${phase.name})');
         serviceLast = true;
         h.service.nativeStarting = true;
-        h.read(tunnelPhaseProvider.notifier).set(phase);
+        // What an earlier start waited for is over by now.
+        h.read(tunnelPhaseProvider.notifier)
+          ..set(TunnelPhase.none)
+          ..set(phase);
       case 10:
         await settle();
         steps.add('consent');
         await consent();
+      case 11:
+        // A network rule's start, carried by its switch: it stands while no
+        // later decision says otherwise.
+        final r = request++;
+        final decision = _Decision();
+        decisions.add(decision);
+        ask(
+          'rule on $r',
+          () => h.run.want(
+            true,
+            source: WishSource.service,
+            request: r,
+            stands: () => decision.stands,
+          ),
+        );
+        if (random.nextBool()) {
+          // Before its turn, with the tunnel down: no stop comes.
+          steps.add('(the rule turns at once)');
+          decision.stands = false;
+        }
+      case 12:
+        // A later decision keeps the VPN off: no rule's start stands any
+        // more, and the service stops the tunnel only if it is up.
+        steps.add('the rule turns');
+        for (final decision in decisions) {
+          decision.stands = false;
+        }
+        if (h.service.runTime != null) {
+          final r = request++;
+          ask(
+            'rule off $r',
+            () => h.run.want(false, source: WishSource.service, request: r),
+            stop: true,
+          );
+        }
     }
     for (var t = random.nextInt(4); t > 0; t--) {
       await Future<void>.delayed(Duration.zero);
@@ -151,6 +198,9 @@ Future<void> _interleaving(int seed) async {
 
   final wish = h.read(statusQueueProvider).wish;
   final reason = '#$seed: ${steps.join(', ')} → $wish';
+  // The last word is one that still stands: a rule's start a later decision
+  // does not want gives it back to the wish before it.
+  expect(wish?.stands?.call() ?? true, isTrue, reason: '$reason: stands');
   if (serviceLast) {
     // Newer than any wish: Dart shows what the service runs.
     expect(h.read(isStartProvider), h.service.runTime != null, reason: reason);
@@ -165,14 +215,20 @@ Future<void> _interleaving(int seed) async {
 
 const _wait = Duration(seconds: 5);
 
+class _Decision {
+  var stands = true;
+}
+
 // As the core's process dies with the tunnel: CoreManager hears the crash,
-// then the service says the tunnel is down.
-Future<void> _crash(Harness h) {
+// then the service says the tunnel is down. A core not connected has no
+// process to lose.
+Future<void> _crash(Harness h) async {
+  if (h.read(coreStatusProvider) != CoreStatus.connected) return;
   h.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
   h.read(tunnelRunProvider.notifier).coreDied();
   h.core
     ..connected = false
     ..listening = false;
   h.service.runTime = null;
-  return h.run.applyRunState(null);
+  await h.run.applyRunState(null);
 }

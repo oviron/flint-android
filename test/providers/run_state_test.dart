@@ -252,6 +252,47 @@ void main() {
       expect(lane.failed(null), isTrue);
       expect(lane.wish?.on, isFalse);
     });
+
+    group('with a guard', () {
+      var stands = true;
+      setUp(() => stands = true);
+
+      test('that fails gives the word back to the wish before it, for '
+          'good', () {
+        final off = lane.want(false);
+        lane.want(true, source: WishSource.service, stands: () => stands);
+
+        stands = false;
+        expect(lane.wish, same(off));
+        stands = true;
+        expect(lane.wish, same(off));
+      });
+
+      test('that still stands is the newest word', () {
+        lane.want(false);
+        final on = lane.want(true, stands: () => stands);
+
+        expect(lane.wish, same(on));
+      });
+
+      test('once carried out holds, whatever its guard says later', () {
+        lane.want(false);
+        final on = lane.want(true, stands: () => stands);
+
+        lane.carriedOut(on.seq);
+        stands = false;
+
+        expect(lane.wish?.seq, on.seq);
+        expect(lane.wish?.on, isTrue);
+      });
+
+      test('is dropped with the rest by a newer wish without one', () {
+        lane.want(true, stands: () => stands);
+        final off = lane.want(false);
+
+        expect(lane.wish, same(off));
+      });
+    });
   });
 
   test('the timer counts from the start by the run clock', () {
