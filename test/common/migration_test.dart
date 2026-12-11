@@ -316,15 +316,14 @@ void main() {
       },
     );
 
-    test('a repair that fails is tried again at the next launch', () async {
+    test('a repair that fails does not stop the launch and is tried '
+        'again at the next', () async {
       await store.setInt('version', 4);
-      await expectLater(
-        migrateStoredConfig(
-          {},
-          repairProfiles: () async => throw const FileSystemException(),
-        ),
-        throwsA(isA<FileSystemException>()),
+      final config = await migrateStoredConfig(
+        {},
+        repairProfiles: () async => throw const FileSystemException(),
       );
+      expect(config, isA<Config>());
       expect(store.getInt('version'), 4);
     });
   });

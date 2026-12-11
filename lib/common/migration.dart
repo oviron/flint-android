@@ -45,11 +45,24 @@ Future<Config> migrateStoredConfig(
         'tunnelAccessControl',
       ]);
     }
-    if (oldVersion < quickStartTunnelVersion) await repairProfiles?.call();
+    // The repair passes by a profile it cannot read; should it fail
+    // whole, the launch goes on and the next one tries it again.
+    var repaired = true;
+    if (oldVersion < quickStartTunnelVersion) {
+      try {
+        await repairProfiles?.call();
+      } catch (e) {
+        repaired = false;
+        commonPrint.log(
+          'quick start repair failed: ${errorText(e)}',
+          logLevel: LogLevel.warning,
+        );
+      }
+    }
     // Saved again without the fields the models no longer have, such as
     // the global app filter (vpnProps.accessControlProps).
     await preferences.saveConfig(config);
-    await preferences.setVersion(preferencesVersion);
+    if (repaired) await preferences.setVersion(preferencesVersion);
   }
   return config;
 }

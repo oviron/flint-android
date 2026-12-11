@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flint/common/constant.dart';
+import 'package:flint/common/print.dart';
 import 'package:flint/common/path.dart';
 import 'package:flint/common/quickstart_repair.dart';
 import 'package:flint/common/yaml.dart';
@@ -265,6 +266,39 @@ void main() {
       expect((await row(1)).lastUpdateDate, _fetched);
       expect((await row(2)).lastUpdateDate, _fetched);
       expect(synced, isEmpty);
+    });
+
+    test('a file that does not read is passed by and logged, the rest '
+        'repaired, and the launch goes on', () async {
+      final lines = <String>[];
+      commonPrint.attach((text, _) => lines.add(text));
+      addTearDown(() => commonPrint.attach(null));
+      await db.profiles.put(_profile(1).toCompanion());
+      await db.profiles.put(_profile(2).toCompanion());
+      // Not UTF-8.
+      File(path(1)).writeAsBytesSync([0xff, 0xfe, 0x00, 0xc3]);
+      File(path(2)).writeAsStringSync(_flintAlone(_envelope()));
+
+      await repair();
+
+      expect(File(path(1)).readAsBytesSync(), [0xff, 0xfe, 0x00, 0xc3]);
+      expect(
+        File(path(2)).readAsStringSync(),
+        applyQuickStartRouting(_envelope()),
+      );
+      expect(lines.single, startsWith('quick start repair: profile 1 unread'));
+    });
+
+    test('an edited profile is not read at all', () async {
+      await db.profiles.put(_profile(1, editedAt: _fetched).toCompanion());
+      // Not UTF-8: a read of it would throw.
+      File(path(1)).writeAsBytesSync([0xff, 0xfe]);
+      final lines = <String>[];
+      commonPrint.attach((text, _) => lines.add(text));
+      addTearDown(() => commonPrint.attach(null));
+
+      await repair();
+      expect(lines, isEmpty);
     });
 
     test('repairs a subscription whose last download was links', () async {

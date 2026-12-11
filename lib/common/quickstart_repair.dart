@@ -1,6 +1,9 @@
 import 'dart:io';
 
 import 'package:flint/common/constant.dart';
+import 'package:flint/common/error_text.dart';
+import 'package:flint/common/print.dart';
+import 'package:flint/enum/enum.dart';
 import 'package:flint/common/file.dart';
 import 'package:flint/common/path.dart';
 import 'package:flint/database/database.dart';
@@ -80,31 +83,46 @@ bool _quickStartShape(Map<dynamic, dynamic> root) {
 /// takes the file again, and a crash before the file is written leaves a
 /// profile that still reads as one to repair. The file is put in place
 /// whole, and with [sync] on disk with its directory entry; a profile
-/// repaired reads as nothing to do.
+/// repaired reads as nothing to do. An edited profile is never read, and one
+/// whose files do not read is passed by and logged: the launch this runs in
+/// must not stop on a profile it would not touch.
 Future<void> repairQuickStartTunnels(
   ProfilesDao profiles, {
   required Future<String> Function(int profileId) profilePath,
   Future<void> Function(List<String> paths)? sync,
 }) async {
   for (final profile in await profiles.all().get()) {
+    if (profile.editedAt != null) continue;
     final file = File(await profilePath(profile.id));
     if (!await file.exists()) continue;
-    final original = File(
-      join(file.parent.path, originalFileName('${profile.id}')),
-    );
-    if (await original.exists()) {
-      final download = _read(await original.readAsString());
-      if (download == null || !_quickStartShape(download)) continue;
+    final String? repaired;
+    try {
+      repaired = await _repairedFile(profile, file);
+    } on Exception catch (e) {
+      commonPrint.log(
+        'quick start repair: profile ${profile.id} unread: ${errorText(e)}',
+        logLevel: LogLevel.warning,
+      );
+      continue;
     }
-    final repaired = repairedQuickStartTunnel(
-      profile,
-      await file.readAsString(),
-    );
     if (repaired == null) continue;
     await profiles.setFileWritten(profile.id, _after(profile.revision));
     await file.writeAtomically(repaired);
     await sync?.call([file.path, file.parent.path]);
   }
+}
+
+// [file] of [profile] repaired, or null: its last download, when kept, was
+// not links.
+Future<String?> _repairedFile(Profile profile, File file) async {
+  final original = File(
+    join(file.parent.path, originalFileName('${profile.id}')),
+  );
+  if (await original.exists()) {
+    final download = _read(await original.readAsString());
+    if (download == null || !_quickStartShape(download)) return null;
+  }
+  return repairedQuickStartTunnel(profile, await file.readAsString());
 }
 
 // Now, or later than [revision] when a clock was ahead.
