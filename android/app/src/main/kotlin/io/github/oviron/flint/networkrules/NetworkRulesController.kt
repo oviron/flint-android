@@ -11,8 +11,7 @@ import io.github.oviron.flint.common.networkrules.DecisionReconciler
 import io.github.oviron.flint.common.networkrules.EngineProfile
 import io.github.oviron.flint.common.networkrules.RunPhase
 import io.github.oviron.flint.common.networkrules.ReplayMode
-import io.github.oviron.flint.common.networkrules.replayMay
-import io.github.oviron.flint.common.networkrules.SettledBy
+import io.github.oviron.flint.common.networkrules.settledBy
 import io.github.oviron.flint.common.networkrules.engineStartsItself
 import io.github.oviron.flint.pendingConfig
 import io.github.oviron.flint.common.networkrules.ManualOverride
@@ -296,7 +295,7 @@ object NetworkRulesController {
         mutex.withLock { record(number, Decided(decided, active), manualOverride) }
         // Checked again right before each step that cannot be taken back: a
         // decision made meanwhile acts itself, and a change by hand wins.
-        if (profileTarget != null && current(number, mode)) {
+        if (profileTarget != null && current(number)) {
             // Dart carries out a foreground switch with a stop and a start of its
             // own when the apps differ, and may put the old profile back: the
             // request number makes those the engine's, not the person's.
@@ -315,7 +314,7 @@ object NetworkRulesController {
             // File IO + binder calls run OUTSIDE the mutex (never held across State).
             ProfileApplier.apply(profileTarget, toDart, running, resolution, cause)
         }
-        if (!current(number, mode)) {
+        if (!current(number)) {
             GlobalState.log("network-rules: decision $number superseded before it acted")
             return
         }
@@ -351,10 +350,9 @@ object NetworkRulesController {
     private fun runningProfile(): Long? =
         runCatching { GlobalState.application.pendingConfig().appliedProfileId() }.getOrNull()
 
-    // Whether decision [number] may still act in [mode]: the latest, and not
-    // overridden (its profile alone: not by a profile picked by hand).
-    private suspend fun current(number: Long, mode: ReplayMode): Boolean =
-        mutex.withLock { reconciler.isLatest(number) && replayMay(mode, manualOverride) }
+    // Whether decision [number] may still act: the latest, and not overridden.
+    private suspend fun current(number: Long): Boolean =
+        mutex.withLock { reconciler.isLatest(number) && manualOverride == null }
 
     // A run state the engine did not bring about is manual: against what the
     // engine wants it overrides the rules on this network, back to it it hands
@@ -369,11 +367,7 @@ object NetworkRulesController {
             RunState.START -> RunPhase.RUNNING
             RunState.STOP -> RunPhase.STOPPED
         }
-        val by = when (val cause = transition.cause) {
-            is RunCause.Engine -> SettledBy.Engine(cause.decision)
-            RunCause.System -> SettledBy.System
-            RunCause.User, RunCause.Tile, RunCause.Revoke -> SettledBy.Person
-        }
+        val by = settledBy(transition.cause)
         // What the core runs, for a start on another profile than the latest
         // decision picks (the person's, Android's or Flint's, an older decision's).
         val runningProfile = if (phase == RunPhase.RUNNING) runningProfile() else null

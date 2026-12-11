@@ -172,7 +172,7 @@ fun overrideAfterTransition(
     // network changes, whatever the rule wants, an earlier VPN_ON included, so
     // no later start of Flint's own (auto-start at launch) brings it back.
     RunCause.Revoke -> if (running) current else ManualOverride.VPN_OFF
-    is RunCause.Engine, RunCause.System -> current
+    is RunCause.Engine, RunCause.System, RunCause.FoundGone -> current
 }
 
 // The VPN call [decision] needs now, or null. A STOP is carried out whatever the

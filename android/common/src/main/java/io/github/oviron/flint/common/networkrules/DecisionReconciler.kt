@@ -1,5 +1,7 @@
 package io.github.oviron.flint.common.networkrules
 
+import io.github.oviron.flint.common.RunCause
+
 // Where the tunnel is, as a run state the engine hears of.
 enum class RunPhase { PENDING, RUNNING, STOPPED }
 
@@ -41,32 +43,37 @@ sealed interface AfterSettle {
 }
 
 // What [replay], chosen on a settle, comes to: nothing while the rules are
-// [overridden] on this network (a replay of the profile alone yields to a
-// profile picked by hand only, PROFILE); a pick by hand when the person chose
-// another profile since the decision (the app wrote it to the mirror,
-// [active]) that the engine did not hand over ([engine]), which a replay would
-// switch back; else the replay.
+// [overridden] on this network (any change by hand keeps the person's tunnel
+// as they set it, on, off and profile, until the network changes); a pick by
+// hand when the person chose another profile since the decision (the app wrote
+// it to the mirror, [active]) that the engine did not hand over ([engine]),
+// which a replay would switch back; else the replay.
 fun afterSettle(replay: Replay<Decided>?, overridden: ManualOverride?, active: Long?, engine: EngineProfile?): AfterSettle =
     when {
-        replay == null || !replayMay(replay.mode, overridden) -> AfterSettle.None
+        replay == null || overridden != null -> AfterSettle.None
         pickedSince(replay.decision.active, active, engine) -> AfterSettle.PickedByHand
         else -> AfterSettle.Act(replay.number, replay.decision, active, replay.mode)
     }
 
-// Whether a replay in [mode] may act with [override] set: on and off yield to
-// any change by hand, the profile alone only to a profile picked by hand.
-fun replayMay(mode: ReplayMode, override: ManualOverride?): Boolean =
-    if (mode == ReplayMode.PROFILE) override != ManualOverride.PROFILE else override == null
-
 // Who brought a run state about (RunCause): the engine's decision, Android or
-// Flint (a boot or update start, a recovery, a crash, a sync with :remote), or
-// the person, whose own start or stop goes to the manual override alone.
+// Flint (a boot or update start, a recovery, a crash), or the person, whose own
+// start or stop goes to the manual override alone.
 sealed interface SettledBy {
     data class Engine(val decision: Long) : SettledBy
 
     data object System : SettledBy
 
     data object Person : SettledBy
+}
+
+// A run state's [cause] as the reconciler takes it. A revoke is the person's;
+// so, for replays, is a stop a sync with :remote found without knowing why
+// (FoundGone): it may be Disconnect in Android's dialog, whose report comes
+// later, and a death has its own recovery. Nothing is replayed over either.
+fun settledBy(cause: RunCause): SettledBy = when (cause) {
+    is RunCause.Engine -> SettledBy.Engine(cause.decision)
+    RunCause.System -> SettledBy.System
+    RunCause.User, RunCause.Tile, RunCause.Revoke, RunCause.FoundGone -> SettledBy.Person
 }
 
 // The engine acts on a decision when it makes it, from the run state it sees
@@ -77,10 +84,11 @@ sealed interface SettledBy {
 // that the person did not bring about, the latest decision is held against what
 // runs, the profile too where it picks one, and when they differ the decision
 // is replayed through the same path as the first time, never a bare start that
-// would come up on another profile: level, not edge. The person's own start
-// keeps its on, but takes the rule's profile unless one was picked by hand
-// (ReplayMode.PROFILE); an older decision's restart that a newer one cut short
-// is restarted (ReplayMode.RESTART). Bounded: a run state the
+// would come up on another profile: level, not edge. Under a change by hand
+// (overridden) nothing is replayed; without one, the person's own start keeps
+// its on but takes the rule's profile (ReplayMode.PROFILE). An older
+// decision's restart that a newer one cut short is restarted
+// (ReplayMode.RESTART). Bounded: a run state the
 // latest decision brought about itself is its own outcome (a start that did
 // not come up, a stop :remote did not confirm, the app's rebuild for its
 // switch) and is not acted on again; one of Android's or Flint's leads to one
@@ -134,7 +142,9 @@ class DecisionReconciler<D>(private val log: (String) -> Unit = {}) {
         if (phase == RunPhase.PENDING) return null
         val before = wasRunning
         wasRunning = phase == RunPhase.RUNNING
-        val latest = latest ?: return null
+        // A change by hand keeps the person's tunnel as they set it, on, off
+        // and profile, until the network changes: nothing is replayed over it.
+        val latest = latest?.takeIf { override == null } ?: return null
         return when (by) {
             // Its own outcome, PENDING between heard or not: once is enough.
             is SettledBy.Engine -> if (by.decision == latest.number) {
@@ -148,7 +158,8 @@ class DecisionReconciler<D>(private val log: (String) -> Unit = {}) {
             SettledBy.System -> replayOf(latest, phase, runningProfile)
                 ?.takeIf { replayedForSystem != it.number }
                 ?.also { replayedForSystem = it.number }
-            // On and off are the person's; the profile the rule's, unless picked by hand.
+            // With no change by hand (a start where the rule leaves the VPN to
+            // the person), on and off are theirs and the profile the rule's.
             SettledBy.Person -> latest.takeIf { otherProfile(phase, runningProfile) }
                 ?.copy(mode = ReplayMode.PROFILE)
         }
@@ -179,21 +190,19 @@ class DecisionReconciler<D>(private val log: (String) -> Unit = {}) {
     }
 
     // Whether what runs in [phase] is not what the latest decision wants.
-    // Overridden by hand, on and off are the person's: nothing differs there.
-    private fun differs(phase: RunPhase): Boolean = when (wants.takeIf { override == null }) {
+    private fun differs(phase: RunPhase): Boolean = when (wants) {
         true -> phase == RunPhase.STOPPED && startsItself
         false -> phase == RunPhase.RUNNING
         null -> false
     }
 
     // Whether the tunnel runs on another profile than the one the latest
-    // decision picks, whether it wants the VPN on or leaves it as it is, or the
-    // person turned it on or off by hand: on and off stay as they are, the
-    // profile is switched. A profile picked by hand stays.
+    // decision picks, whether it wants the VPN on or leaves it as it is: on and
+    // off stay as they are, the profile is switched.
     private fun otherProfile(phase: RunPhase, running: Long?): Boolean {
         val wanted = profile
-        return (wants != false || override != null) && override != ManualOverride.PROFILE &&
-            phase == RunPhase.RUNNING && wanted != null && running != null && running != wanted
+        return wants != false && phase == RunPhase.RUNNING &&
+            wanted != null && running != null && running != wanted
     }
 
     // The change by hand that holds on this network now, if any.
