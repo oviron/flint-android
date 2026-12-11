@@ -58,6 +58,16 @@ class AppSetNotMoved implements Exception {
       '${errorText(cause)}';
 }
 
+/// A pasted link's profile of an archive that the Quick Start repair could
+/// not read ([migrateArchive]); the repair logged which, and why.
+class QuickStartNotRepaired implements Exception {
+  const QuickStartNotRepaired();
+
+  @override
+  String toString() =>
+      "a pasted link's profile could not be read for its Quick Start repair";
+}
+
 /// The launch: brings the install's stored config and its profiles up to
 /// [preferencesVersion], and saves the config if it was older. A fresh
 /// install has no config and gets the defaults. Data kept outside the
@@ -121,9 +131,12 @@ Future<Config> migrateInstall(
 
 /// The archive: brings the profiles of an archive staged for a restore,
 /// written at preferences [version], up to this release, before the
-/// commit puts them in place. An app set that does not move refuses the
-/// archive ([AppSetNotMoved]): the staged rows would lose it, and nothing
-/// tries it again after the commit. A repair that fails fails the restore.
+/// commit puts them in place. What a launch would leave for the next one
+/// refuses the archive here, as nothing tries it again after the commit:
+/// an app set that does not move ([AppSetNotMoved]), whose set the staged
+/// rows would lose, and a pasted link's profile the repair could not read
+/// ([QuickStartNotRepaired]), which the commit marks edited and so out of
+/// any repair. A repair that fails fails the restore.
 Future<void> migrateArchive(
   MigratedProfiles profiles, {
   required int version,
@@ -132,7 +145,9 @@ Future<void> migrateArchive(
     profiles,
     onUnmoved: (profileId, error) => throw AppSetNotMoved(profileId, error),
   );
-  if (version < quickStartTunnelVersion) await _repairQuickStart(profiles);
+  if (version < quickStartTunnelVersion && !await _repairQuickStart(profiles)) {
+    throw const QuickStartNotRepaired();
+  }
 }
 
 // Both entries move the app sets first: a profile moved from its set reads
