@@ -267,6 +267,7 @@
   "updateErrPermission": "Flint 无权安装应用。请在设置中允许后重试。",
   "updateErrInstallBlocked": "此手机阻止了更新：设备策略或 Android 的应用检查拒绝了它",
   "updateErrIncompatible": "此更新无法在此手机上运行",
+  "updateErrConflict": "Android 无法安装此更新：它与另一个已安装的应用冲突",
   "updateErrBusy": "更新已在安装中",
   "updateNeedsNewerAndroid": "此版本需要 Android {need}，而你的设备是 Android {have}。Flint 会继续在当前版本上运行。",
   "updatePermissionTitle": "允许安装应用",

@@ -435,6 +435,7 @@ String appUpdateErrorText(Object error, {required String fallback}) {
       UpdateFailure.busy => appLocalizations.updateErrBusy,
       UpdateFailure.installBlocked => appLocalizations.updateErrInstallBlocked,
       UpdateFailure.incompatible => appLocalizations.updateErrIncompatible,
+      UpdateFailure.conflict => appLocalizations.updateErrConflict,
     };
   }
   return switch (error) {

@@ -47,6 +47,10 @@ enum UpdateFailure {
 
   /// A build this phone cannot run.
   incompatible,
+
+  /// Clashes with something installed: another app that declares the same
+  /// permission or provider, say. Not a file that is not this app.
+  conflict,
 }
 
 class UpdateException implements Exception {

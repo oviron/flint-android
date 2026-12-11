@@ -85,19 +85,48 @@ class PendingCallsTest {
         assertEquals(listOf("a"), sent)
     }
 
-    // failAll waits for a send under way: the call is either sent and then
-    // failed, or failed and never sent, never failed and sent after.
+    // A send that claimed its call before the fail goes out on the binder it
+    // already holds (the connection of that moment, never one bound later);
+    // one that comes after the fail does not go at all. Each send is decided
+    // by its claim, whatever the race.
     @Test
-    fun aFailRacingASendNeverLeavesASendAfterTheFail() {
+    fun aFailRacingASendDecidesByTheClaim() {
         repeat(500) {
             val calls = PendingCalls<String>()
-            val events = java.util.Collections.synchronizedList(mutableListOf<String>())
-            val call = calls.register { events += "failed" }
-            val sender = Thread { call.sendIfOpen { events += "sent" } }
+            val sent = java.util.concurrent.atomic.AtomicInteger()
+            val call = calls.register {}
+            val claimed = java.util.concurrent.atomic.AtomicBoolean()
+            val sender = Thread { claimed.set(call.sendIfOpen { sent.incrementAndGet() }) }
             sender.start()
             calls.failAll()
             sender.join()
-            assertTrue(events.toString(), events == listOf("failed") || events == listOf("sent", "failed"))
+            assertEquals(if (claimed.get()) 1 else 0, sent.get())
+            assertFalse(call.sendIfOpen { sent.incrementAndGet() })
         }
+    }
+
+    // :remote hanging in a transaction must not hang the shutdown that fails
+    // the calls, which runs on the main thread.
+    @Test
+    fun failAllDoesNotWaitForASendThatHangs() {
+        val calls = PendingCalls<String>()
+        val answers = java.util.Collections.synchronizedList(mutableListOf<String?>())
+        val call = calls.register { answers += it }
+        val inside = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val sender = Thread { call.sendIfOpen { inside.countDown(); release.await() } }
+        sender.start()
+        assertTrue(inside.await(5, java.util.concurrent.TimeUnit.SECONDS))
+
+        val failer = Thread { calls.failAll() }
+        failer.start()
+        failer.join(1_000)
+        val returned = !failer.isAlive
+
+        release.countDown()
+        sender.join()
+        failer.join()
+        assertTrue("failAll waited for the binder call", returned)
+        assertEquals(listOf<String?>(null), answers)
     }
 }

@@ -267,6 +267,7 @@
   "updateErrPermission": "Flint is not allowed to install apps. Allow it in Settings, then try again.",
   "updateErrInstallBlocked": "This phone blocked the update: a device policy or Android's app checks refused it",
   "updateErrIncompatible": "This update does not work on this phone",
+  "updateErrConflict": "Android could not install the update: it clashes with another installed app",
   "updateErrBusy": "An update is already being installed",
   "updateNeedsNewerAndroid": "This version needs Android {need}; your device has Android {have}. Flint keeps working on this version.",
   "updatePermissionTitle": "Allow app installs",

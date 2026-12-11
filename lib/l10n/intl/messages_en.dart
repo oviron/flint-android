@@ -3429,6 +3429,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateErrBusy": MessageLookupByLibrary.simpleMessage(
       "An update is already being installed",
     ),
+    "updateErrConflict": MessageLookupByLibrary.simpleMessage(
+      "Android could not install the update: it clashes with another installed app",
+    ),
     "updateErrDamaged": MessageLookupByLibrary.simpleMessage(
       "The downloaded update is damaged. Try again.",
     ),
