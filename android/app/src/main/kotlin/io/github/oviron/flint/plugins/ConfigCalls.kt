@@ -40,6 +40,9 @@ private fun MethodCall.snapshot(): String {
 
 private fun MethodCall.long(name: String): Long? = argument<Number>(name)?.toLong()
 
+// The claim the app's change leaves should the core take it (lib/core/port_gate.dart).
+private fun MethodCall.portsIfRan(): Set<Int>? = argument<List<Number>>("portsIfRan")?.map { it.toInt() }?.toSet()
+
 // The outcome as Dart reads it (lib/plugins/config_transactions.dart).
 private fun ConfigOutcome.toMap(previousProfileId: Long? = null): Map<String, Any?> = when (this) {
     is ConfigOutcome.Accepted -> mapOf("outcome" to "accepted", "generation" to generation)
@@ -123,10 +126,12 @@ private suspend fun applyConfig(coordinator: ConfigCoordinator, call: MethodCall
     val yaml = call.argument<String>("yaml").orEmpty()
     val snapshot = call.snapshot()
     val setup = call.argument<String>("setup").orEmpty()
+    val portsIfRan = call.portsIfRan()
     return coordinator.turn {
         val previous = appliedProfileId()
         val outcome = tryCandidate(snapshot, { it.writeText(yaml) }) { generation ->
             // The app tries and claims the port itself (lib/core/port_gate.dart).
+            sending(portsIfRan)
             CoreApply.applier.apply(CoreApply.action("app-$generation", "setupConfig", setup, generation), claim = null)
         }
         outcome.toMap(previousProfileId = previous)
@@ -141,8 +146,10 @@ private suspend fun updateConfig(coordinator: ConfigCoordinator, call: MethodCal
     val params = call.argument<String>("params").orEmpty()
     val yaml = call.argument<String>("yaml")
     val snapshot = call.argument<String>("snapshot")?.let { call.snapshot() }
+    val portsIfRan = call.portsIfRan()
     return coordinator.turn {
         changeOnTop(base, snapshot, yaml?.let { text -> { file: File -> file.writeText(text) } }) { generation ->
+            sending(portsIfRan)
             CoreApply.applier.apply(CoreApply.action("app-$generation", "updateConfig", params, generation), claim = null)
         }.toMap()
     }

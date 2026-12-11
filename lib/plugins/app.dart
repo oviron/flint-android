@@ -260,11 +260,13 @@ class App implements ConfigTransactions {
     required String yaml,
     required AcceptedSnapshot snapshot,
     required SetupParams setup,
+    Set<int>? portsIfRan,
   }) async {
     final answer = await _transaction(AppMethod.applyConfig, {
       'yaml': yaml,
       'snapshot': jsonEncode(snapshot),
       'setup': jsonEncode(setup),
+      'portsIfRan': ?portsIfRan?.toList(),
     });
     return (
       outcome: ConfigOutcome.fromMap(answer),
@@ -278,12 +280,14 @@ class App implements ConfigTransactions {
     required UpdateParams params,
     String? yaml,
     AcceptedSnapshot? snapshot,
+    Set<int>? portsIfRan,
   }) async => ConfigOutcome.fromMap(
     await _transaction(AppMethod.updateConfig, {
       'base': base,
       'params': jsonEncode(params),
       'yaml': ?yaml,
       if (snapshot != null) 'snapshot': jsonEncode(snapshot),
+      'portsIfRan': ?portsIfRan?.toList(),
     }),
   );
 

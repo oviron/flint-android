@@ -102,7 +102,7 @@ void main() {
     PortUse use,
     Future<T> Function() call,
     bool Function(T) ok,
-  ) => throughPortGate(use, call: call, ok: ok);
+  ) => throughPortGate(use, call: (_) => call(), ok: ok);
 
   Future<bool> setup(int port) async => !(await gate(
     PortUse(port),

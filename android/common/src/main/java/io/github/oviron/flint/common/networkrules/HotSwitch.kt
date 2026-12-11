@@ -30,7 +30,7 @@ class HotSwitch(
             val outcome = try {
                 turn.tryCandidate(snapshot, { candidate.copyTo(it, overwrite = true) }) { generation ->
                     // A switch is quick to try the port: one probe.
-                    applier.apply(setupConfig("nr-$profileId-$generation", picks, generation), applier.claim(tries = 1))
+                    applier.apply(setupConfig("nr-$profileId-$generation", picks, generation), applier.claim(tries = 1), this)
                 }
             } catch (e: IOException) {
                 log("network-rules: config swap failed for $profileId: $e")

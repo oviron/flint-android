@@ -134,21 +134,25 @@ class AcceptedConfig {
 abstract interface class ConfigTransactions {
   /// A profile's built config ([yaml]) in place while the core decides on
   /// it with [setup], kept with [snapshot] once it takes it. Says which
-  /// profile the core ran before, when that was known.
+  /// profile the core ran before, when that was known. [portsIfRan]: the
+  /// port claim it leaves ([throughPortGate]), recorded should the core turn
+  /// out to have taken it after its answer was lost.
   Future<({ConfigOutcome outcome, int? previousProfileId})> apply({
     required String yaml,
     required AcceptedSnapshot snapshot,
     required SetupParams setup,
+    Set<int>? portsIfRan,
   });
 
   /// A hot update built on generation [base]: the core takes [params], and
   /// the config it then runs ([yaml]) is kept with [snapshot]; without them
-  /// nothing is kept.
+  /// nothing is kept. [portsIfRan] as for [apply].
   Future<ConfigOutcome> update({
     required int base,
     required UpdateParams params,
     String? yaml,
     AcceptedSnapshot? snapshot,
+    Set<int>? portsIfRan,
   });
 
   Future<AcceptedConfig> accepted();
@@ -179,8 +183,12 @@ applyBuiltConfig(
 }) async {
   final (:result, :taken, lost: _) = await throughPortGate(
     port,
-    call: () =>
-        transactions.apply(yaml: yaml, snapshot: snapshot, setup: setup),
+    call: (portsIfRan) => transactions.apply(
+      yaml: yaml,
+      snapshot: snapshot,
+      setup: setup,
+      portsIfRan: portsIfRan,
+    ),
     ok: (applied) => applied.outcome is ConfigAccepted,
     tries: 1,
   );

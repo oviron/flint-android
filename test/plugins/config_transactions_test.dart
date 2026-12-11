@@ -43,6 +43,7 @@ class _Coordinator implements ConfigTransactions {
   AcceptedSnapshot? snapshot = _snapshot;
   final answers = <ConfigOutcome>[];
   final applies = <String>[];
+  final portsIfRan = <Set<int>?>[];
   final updates = <({int base, String? yaml, AcceptedSnapshot? snapshot})>[];
   var reads = 0;
 
@@ -65,8 +66,10 @@ class _Coordinator implements ConfigTransactions {
     required String yaml,
     required AcceptedSnapshot snapshot,
     required SetupParams setup,
+    Set<int>? portsIfRan,
   }) async {
     applies.add(yaml);
+    this.portsIfRan.add(portsIfRan);
     return (outcome: _next(), previousProfileId: 3);
   }
 
@@ -76,6 +79,7 @@ class _Coordinator implements ConfigTransactions {
     required UpdateParams params,
     String? yaml,
     AcceptedSnapshot? snapshot,
+    Set<int>? portsIfRan,
   }) async {
     updates.add((base: base, yaml: yaml, snapshot: snapshot));
     return _next();
@@ -134,6 +138,26 @@ void main() {
 
       expect(claim.ports, {7890});
     });
+
+    test(
+      'the coordinator hears the claim the apply leaves should it run',
+      () async {
+        coordinator.answers.add(const ConfigUnknown(42));
+
+        await applyBuiltConfig(
+          coordinator,
+          yaml: 'mixed-port: 7890\n',
+          snapshot: _snapshot,
+          setup: const SetupParams(selectedMap: {}, testUrl: ''),
+          port: const PortUse(7890),
+        );
+
+        // Free, the core opens it; the claim follows once the fence says so.
+        expect(coordinator.portsIfRan, [
+          {7890},
+        ]);
+      },
+    );
 
     test('a yes says which profile ran before', () async {
       final result = await apply();

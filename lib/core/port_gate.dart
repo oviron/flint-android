@@ -86,11 +86,14 @@ class PortUse {
 /// that must leave the core answering ([PortUse.verify]) is checked: the
 /// core not answering on the port is a port taken, `result` null, and the
 /// claim holds none (`lost`: the call was made). A failed call leaves the
-/// claim as it is: the core keeps what it ran, its port included. [tries] as
+/// claim as it is: the core keeps what it ran, its port included. [call] is
+/// told the claim it leaves once it went through, null when it would not
+/// change it ([PortUse.moves]), so a call whose answer is lost can have it
+/// kept for when the core turns out to have taken it. [tries] as
 /// [PortProbe.usable].
 Future<({T? result, bool taken, bool lost})> throughPortGate<T>(
   PortUse use, {
-  required Future<T> Function() call,
+  required Future<T> Function(Set<int>? portsIfRan) call,
   required bool Function(T result) ok,
   int? tries,
 }) async {
@@ -106,13 +109,14 @@ Future<({T? result, bool taken, bool lost})> throughPortGate<T>(
         tries: tries,
       );
   if (taken && use.refuse) return (result: null, taken: true, lost: false);
-  final result = await call();
+  final portsIfRan = use.moves ? {if (port > 0 && !taken) port} : null;
+  final result = await call(portsIfRan);
   if (ok(result)) {
     if (use.verify && port > 0 && !await coreAnswers(use)) {
       await _record(const {});
       return (result: null, taken: true, lost: true);
     }
-    if (use.moves) await _record({if (port > 0 && !taken) port});
+    if (portsIfRan != null) await _record(portsIfRan);
   }
   return (result: result, taken: taken, lost: false);
 }

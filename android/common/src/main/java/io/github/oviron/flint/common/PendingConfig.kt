@@ -45,9 +45,16 @@ class PendingConfig(private val dir: File, private val disk: Disk = SyncedDisk) 
     private val journal = File(dir, "$NAME.journal")
     private val counter = File(dir, "$NAME.generation")
 
-    // What the journal holds: a transaction (its generation), its state and the
-    // snapshot it accepts once committed.
-    private data class Entry(val id: Long, val state: String, val hadBefore: Boolean, val snapshot: String?)
+    // What the journal holds: a transaction (its generation), its state, the
+    // snapshot it accepts once committed and the port claim it leaves should
+    // the core take it (Asking), null when nothing would change it.
+    private data class Entry(
+        val id: Long,
+        val state: String,
+        val hadBefore: Boolean,
+        val snapshot: String?,
+        val portsIfRan: Set<Int>? = null,
+    )
 
     // The transaction left open, if any: its generation.
     fun openId(): Long? = readJournal()?.id
@@ -117,7 +124,7 @@ class PendingConfig(private val dir: File, private val disk: Disk = SyncedDisk) 
             COMMITTED -> settle(entry)
             // The process died while the core decided: it may have taken it.
             PENDING -> leaveUnknown(entry.id)
-            else -> markUnknown(entry.id)
+            else -> markUnknown(entry.id, entry.portsIfRan)
         }
     }
 
@@ -146,12 +153,20 @@ class PendingConfig(private val dir: File, private val disk: Disk = SyncedDisk) 
         undo(entry)
     }
 
-    // No answer to transaction [id]: the mark goes on disk first, with the
-    // claim it leaves if it ran ([ports]), then the journal stays open as
-    // unknown, the candidate in place, until [resolve].
-    fun leaveUnknown(id: Long, ports: Set<Int>? = null) {
+    // Transaction [id] is about to be asked of the core: the claim it leaves
+    // should the core take it ([portsIfRan]) goes in the journal first, so a
+    // process that dies while the core decides leaves it with the doubt.
+    fun asking(id: Long, portsIfRan: Set<Int>?) {
         val entry = readJournal()?.takeIf { it.id == id } ?: return
-        markUnknown(id, ports)
+        writeJournal(entry.copy(portsIfRan = portsIfRan))
+    }
+
+    // No answer to transaction [id]: the mark goes on disk first, with the
+    // claim it leaves if it ran, then the journal stays open as unknown, the
+    // candidate in place, until [resolve].
+    fun leaveUnknown(id: Long) {
+        val entry = readJournal()?.takeIf { it.id == id } ?: return
+        markUnknown(id, entry.portsIfRan)
         if (entry.state != UNKNOWN_STATE) writeJournal(entry.copy(state = UNKNOWN_STATE))
     }
 

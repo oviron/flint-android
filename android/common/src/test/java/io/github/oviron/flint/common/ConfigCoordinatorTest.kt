@@ -88,10 +88,10 @@ class ConfigCoordinatorTest {
 
     @Test
     fun `every apply is numbered, and a generation is never handed out twice, across restarts too`() = runTest {
-        val first = coordinator().turn { tryCandidate(snapshot(7), { it.writeText("a") }, ::takes) }
+        val first = coordinator().turn { tryCandidate(snapshot(7), { it.writeText("a") }) { takes(it) } }
         // A new process: its own coordinator on the same files.
         val second = ConfigCoordinator(PendingConfig(dir), backgroundScope) { core.fence(it) }
-            .turn { tryCandidate(snapshot(8), { it.writeText("b") }, ::takes) }
+            .turn { tryCandidate(snapshot(8), { it.writeText("b") }) { takes(it) } }
 
         val a = (first as ConfigOutcome.Accepted).generation
         val b = (second as ConfigOutcome.Accepted).generation
@@ -109,13 +109,13 @@ class ConfigCoordinatorTest {
         val a = coordinator.turn {
             changeOnTop(base, snapshot(3), { it.writeText("old+lan") }) { generation ->
                 late = { core.apply(generation, "old+lan") }
-                CoreAnswer.None()
+                CoreAnswer.None
             }
         }
         assertTrue(a is ConfigOutcome.Unknown)
 
         // Full apply B: the next turn first fences A out, then applies.
-        val b = coordinator.turn { tryCandidate(snapshot(9), { it.writeText("b") }, ::takes) }
+        val b = coordinator.turn { tryCandidate(snapshot(9), { it.writeText("b") }) { takes(it) } }
         assertTrue(b is ConfigOutcome.Accepted)
 
         // A reaches the core now: refused.
@@ -131,7 +131,7 @@ class ConfigCoordinatorTest {
         val outcome = coordinator.turn {
             tryCandidate(snapshot(7), { it.writeText("new") }) { generation ->
                 core.apply(generation, "new")
-                CoreAnswer.None()
+                CoreAnswer.None
             }
         }
         val op = (outcome as ConfigOutcome.Unknown).op
@@ -149,7 +149,7 @@ class ConfigCoordinatorTest {
     @Test
     fun `an unanswered apply the core never took goes back once the fence says so`() = runTest {
         val coordinator = coordinator()
-        coordinator.turn { tryCandidate(snapshot(7), { it.writeText("new") }) { CoreAnswer.None() } }
+        coordinator.turn { tryCandidate(snapshot(7), { it.writeText("new") }) { CoreAnswer.None } }
 
         coordinator.turn { }
 
@@ -160,7 +160,7 @@ class ConfigCoordinatorTest {
     @Test
     fun `with the fence unanswered too, nothing more is asked and the doubt stays`() = runTest {
         val coordinator = coordinator()
-        val unknown = coordinator.turn { tryCandidate(snapshot(7), { it.writeText("new") }) { CoreAnswer.None() } }
+        val unknown = coordinator.turn { tryCandidate(snapshot(7), { it.writeText("new") }) { CoreAnswer.None } }
         fenceAnswers = false
 
         var asked = false
@@ -226,7 +226,7 @@ class ConfigCoordinatorTest {
         val coordinator = coordinator(CoroutineScope(coroutineContext + parent))
 
         val failed = runCatching { coordinator.turn { throw java.io.IOException("disk full") } }
-        val next = coordinator.turn { tryCandidate(snapshot(7), { it.writeText("new") }, ::takes) }
+        val next = coordinator.turn { tryCandidate(snapshot(7), { it.writeText("new") }) { takes(it) } }
 
         assertTrue(failed.exceptionOrNull() is java.io.IOException)
         assertTrue(next is ConfigOutcome.Accepted)
@@ -298,7 +298,7 @@ class ConfigCoordinatorTest {
         val coordinator = coordinator()
         val base = coordinator.turn { generation }
         // A network rule's switch took another profile meanwhile.
-        coordinator.turn { tryCandidate(snapshot(9), { it.writeText("switched") }, ::takes) }
+        coordinator.turn { tryCandidate(snapshot(9), { it.writeText("switched") }) { takes(it) } }
 
         var askedCore = false
         val outcome = coordinator.turn {
@@ -314,7 +314,7 @@ class ConfigCoordinatorTest {
     fun `new settings for a config replaced since are not written`() = runTest {
         val coordinator = coordinator()
         val base = coordinator.turn { generation }
-        coordinator.turn { tryCandidate(snapshot(9), { it.writeText("switched") }, ::takes) }
+        coordinator.turn { tryCandidate(snapshot(9), { it.writeText("switched") }) { takes(it) } }
 
         val outcome = coordinator.turn { writeAccepted(base, snapshot(3)) }
 
@@ -386,8 +386,9 @@ class ConfigCoordinatorTest {
         val coordinator = coordinator()
         coordinator.turn {
             applyInPlace { generation ->
+                sending(setOf(7890))
                 core.apply(generation, "old")
-                CoreAnswer.None(setOf(7890))
+                CoreAnswer.None
             }
         }
         assertTrue(recorded.isEmpty())
@@ -400,7 +401,7 @@ class ConfigCoordinatorTest {
     @Test
     fun `an apply in doubt the core never ran leaves the claim as it is`() = runTest {
         val coordinator = coordinator()
-        coordinator.turn { tryCandidate(snapshot(7), { it.writeText("new") }) { CoreAnswer.None(setOf(7891)) } }
+        coordinator.turn { tryCandidate(snapshot(7), { it.writeText("new") }) { sending(setOf(7891)); CoreAnswer.None } }
 
         coordinator.turn { }
 
@@ -438,7 +439,7 @@ class ConfigCoordinatorTest {
                     }
                     Delivery.SENT
                 }, ::quickSetupRefusal)
-                applier.apply(quick, applier.claim())
+                applier.apply(quick, applier.claim(), this)
             }
         }
         assertTrue(first is ConfigOutcome.Unknown)
@@ -447,6 +448,63 @@ class ConfigCoordinatorTest {
         // The second start: its turn fences the first, which ran.
         val claim = coordinator.turn { applier.claim() }
 
+        assertTrue(claim.free)
+        assertEquals(PortStart(7890, ours = true, at = claim.at, verify = true), portStartOf(claim.at, claim.free, vpn = false))
+    }
+
+    @Test
+    fun `a process that died while the core took a candidate leaves its port ours, settled by the fence`() = runTest {
+        val generation = config.issueGeneration()
+        config.begin(generation, snapshot(7)) { it.writeText("new") }
+        config.asking(generation, setOf(7891))
+        core.apply(generation, "new")
+
+        coordinator().turn { }
+
+        assertEquals(7L, config.appliedProfileId())
+        assertEquals(listOf(setOf(7891)), recorded)
+    }
+
+    @Test
+    fun `a «Port only» start after the app's apply that ran late takes its port for ours`() = runTest {
+        val owned = mutableSetOf<Int>()
+        var busy = false
+        val ports = object : CorePorts {
+            override fun owned() = owned.toSet()
+
+            override fun record(ports: Set<Int>) {
+                owned.clear()
+                owned += ports
+            }
+
+            override suspend fun free(port: Int, lan: Boolean, bindAddress: String, tries: Int) = !busy
+        }
+        val applier = CoreConfigApplier({ config.file.readText() }, ports, log = {}, io = EmptyCoroutineContext)
+        val coordinator = ConfigCoordinator(config, backgroundScope, record = ports::record) { core.fence(it) }
+        var late: (() -> Unit)? = null
+
+        // The app's apply, as ConfigCalls hands it on: the app keeps the claim
+        // and says what it would be; the core answers after the turn gave up.
+        val first = coordinator.turn {
+            tryCandidate(snapshot(7), { it.writeText("mixed-port: 7890\n") }) { generation ->
+                sending(setOf(7890))
+                val setup = CoreAsk("setupConfig app-$generation", { onReply ->
+                    late = {
+                        core.apply(generation, "mixed-port: 7890\n")
+                        busy = true
+                        onReply("""{"code":0,"data":""}""")
+                    }
+                    Delivery.SENT
+                }, ::setupConfigRefusal)
+                applier.apply(setup, claim = null)
+            }
+        }
+        assertTrue(first is ConfigOutcome.Unknown)
+        late!!()
+
+        val claim = coordinator.turn { applier.claim() }
+
+        assertEquals(7L, config.appliedProfileId())
         assertTrue(claim.free)
         assertEquals(PortStart(7890, ours = true, at = claim.at, verify = true), portStartOf(claim.at, claim.free, vpn = false))
     }
