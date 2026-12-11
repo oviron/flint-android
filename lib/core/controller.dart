@@ -11,22 +11,15 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
 
+/// What the app asks of the core, through [CoreHandler]'s calls.
 class CoreController {
-  static CoreController? _instance;
-  late CoreHandlerInterface _interface;
+  final CoreHandler _interface;
 
-  CoreController._internal() {
-    _interface = coreLib!;
-  }
-
-  factory CoreController() {
-    _instance ??= CoreController._internal();
-    return _instance!;
-  }
+  CoreController(this._interface);
 
   bool get isCompleted => _interface.completer.isCompleted;
 
-  /// See [CoreHandlerInterface.markLost].
+  /// See [CoreHandler.markLost].
   void markLost() => _interface.markLost();
 
   Future<String> preload(SharedState state) {
@@ -363,6 +356,7 @@ class CoreController {
   }
 }
 
-// JNI bridge wrapper; promote after globalState/appController to avoid a
-// half-Riverpod state.
-final coreController = CoreController();
+/// The app's one core. The controllers reach it through
+/// `coreControllerProvider`, which tests replace; code outside the graph (the
+/// core's own model helpers, the managers' log levels) uses it here.
+final coreController = CoreController(CoreLib());

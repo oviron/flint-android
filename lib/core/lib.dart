@@ -8,12 +8,11 @@ import 'package:flint/plugins/service.dart';
 
 import 'interface.dart';
 
-class CoreLib extends CoreHandlerInterface {
-  static CoreLib? _instance;
-
+/// The core behind the service's channel, which [coreController] wraps.
+/// Off Android there is no service, and every call answers as a core that
+/// is not connected.
+class CoreLib extends CoreHandler {
   Completer<bool> _connectedCompleter = Completer();
-
-  CoreLib._internal();
 
   @override
   Future<String> preload(SharedState state) async {
@@ -24,11 +23,6 @@ class CoreLib extends CoreHandlerInterface {
     _connectedCompleter.complete(true);
     final syncRes = await service?.syncState(state);
     return syncRes ?? '';
-  }
-
-  factory CoreLib() {
-    _instance ??= CoreLib._internal();
-    return _instance!;
   }
 
   @override
@@ -204,8 +198,6 @@ class CoreLib extends CoreHandlerInterface {
         '';
   }
 }
-
-CoreLib? get coreLib => system.isAndroid ? CoreLib() : null;
 
 /// What a `changeProxy` reply means: '' when the core switched, else why
 /// not. The core answers success with an empty string and a refusal with

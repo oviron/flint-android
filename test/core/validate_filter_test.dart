@@ -5,7 +5,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // A core that answers validateFilter with [reply], or not at all with null.
-class _FilterCore extends CoreHandlerInterface {
+class _FilterCore extends CoreHandler {
   final String? reply;
   final calls = <(ActionMethod, Object?)>[];
 
