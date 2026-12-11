@@ -54,8 +54,8 @@ void main() {
   });
 
   test("another Flint build's sentinel stands for the running build", () {
-    runningPackageName = 'io.github.oviron.flint.canary';
-    addTearDown(() => runningPackageName = 'io.github.oviron.flint');
+    overrideRunningPackageName('io.github.oviron.flint.canary');
+    addTearDown(() => overrideRunningPackageName(null));
     const doc =
         'tun:\n  enable: true\n  exclude-package:\n    - io.github.oviron.flint\n';
     final acl = aclFromTunYaml(_asMap(doc));

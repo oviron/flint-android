@@ -104,6 +104,10 @@ android {
 
     packaging {
         jniLibs {
+            // Extracted to nativeLibraryDir at install: the bundled core is
+            // loaded from that folder by path (LibraryLoader, Clash.load), and
+            // the running core is told apart by its folder (LoadedCore), which
+            // .so files kept inside the APK would not have.
             useLegacyPackaging = true
         }
         resources {

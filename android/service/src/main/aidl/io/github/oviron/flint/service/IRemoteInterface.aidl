@@ -17,7 +17,7 @@ interface IRemoteInterface {
     void setEventListener(in IEventInterface event);
     long getRunTime();
     boolean isTunnelUp();
-    void requestStop();
+    void killForLibrarySwap();
     String getLoadedCore();
     // Why the last start failed, or null.
     String getStartError();

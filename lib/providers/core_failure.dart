@@ -11,7 +11,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// its error card.
 class CoreFailure extends Notifier<String?> {
   /// How long a failure waits for a restore to begin, or for one that has
-  /// just ended to clear it.
+  /// just ended to clear it. A timer because the service tells only that a
+  /// restore begins ([TunnelPhase.restoring]), never that none will come
+  /// (it gives up after too many lately); the tests run it by a fake clock.
   static const settleTime = Duration(seconds: 2);
 
   String? _held;

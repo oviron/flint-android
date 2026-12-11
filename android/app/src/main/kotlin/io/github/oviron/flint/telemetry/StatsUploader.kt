@@ -45,6 +45,9 @@ object StatsUploader {
     @Volatile
     private var engineVersion = BuildConfig.BUNDLED_MIHOMO_VERSION
 
+    // Once per process: the uploader, and the network callback that wakes it,
+    // live as long as the process does, so the callback is never unregistered.
+    @Synchronized
     fun start(context: Context) {
         if (stats != null) return
         val app = context.applicationContext

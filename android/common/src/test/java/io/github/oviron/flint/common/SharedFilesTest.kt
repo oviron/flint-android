@@ -65,7 +65,7 @@ class SharedFilesTest {
     // The app tells the core where to log, and reads, exports and reports that file.
     @Test
     fun `the core log has the Dart name`() {
-        for (path in listOf("manager/core_manager.dart", "controllers/logs_controller.dart")) {
+        for (path in listOf("manager/core_manager.dart", "controller.dart")) {
             val logs = Regex("""join\(dir, '([^']*\.log)'\)""").findAll(dart(path)).map { it.groupValues[1] }.toList()
             assertTrue("no log path in lib/$path", logs.isNotEmpty())
             logs.forEach { assertEquals("lib/$path", SharedFiles.DEBUG_LOG, it) }

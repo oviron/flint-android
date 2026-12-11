@@ -2,22 +2,28 @@ import 'package:collection/collection.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/database/database.dart';
 import 'package:flint/models/models.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show Provider;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'generated/database.g.dart';
 
+/// The app's database; a test hands one of its own.
+final databaseProvider = Provider<Database>((_) => database);
+
 @riverpod
 Stream<List<Profile>> profilesStream(Ref ref) {
-  return database.profilesDao.all().watch();
+  return ref.watch(databaseProvider).profilesDao.all().watch();
 }
 
 @riverpod
 Stream<List<Rule>> addedRuleStream(Ref ref, int profileId) {
-  return database.rulesDao.allAddedRules(profileId).watch();
+  return ref.watch(databaseProvider).rulesDao.allAddedRules(profileId).watch();
 }
 
 @Riverpod(keepAlive: true)
 class Profiles extends _$Profiles {
+  Database get _db => ref.read(databaseProvider);
+
   @override
   List<Profile> build() {
     return ref.watch(profilesStreamProvider).value ?? [];
@@ -28,13 +34,13 @@ class Profiles extends _$Profiles {
     final nextProfiles = vm2.a;
     final newProfile = vm2.b;
     state = nextProfiles;
-    database.profiles.put(newProfile.toCompanion());
+    _db.profiles.put(newProfile.toCompanion());
   }
 
   void del(int id) {
     final newProfiles = state.where((element) => element.id != id).toList();
     state = newProfiles;
-    database.deleteProfile(id);
+    _db.deleteProfile(id);
   }
 
   void updateProfile(int profileId, Profile Function(Profile profile) builder) {
@@ -46,13 +52,13 @@ class Profiles extends _$Profiles {
     final newProfile = builder(profilesTemp[index]);
     profilesTemp[index] = newProfile;
     state = profilesTemp;
-    database.profiles.put(newProfile.toCompanion());
+    _db.profiles.put(newProfile.toCompanion());
   }
 
   void setAndReorder(List<Profile> profiles) {
     final newProfiles = List<Profile>.from(profiles);
     state = newProfiles;
-    database.profilesDao.setAll(profiles);
+    _db.profilesDao.setAll(profiles);
   }
 
   void reorder(List<Profile> profiles) {
@@ -64,7 +70,7 @@ class Profiles extends _$Profiles {
         needUpdateProfiles.add(item.toCompanion(index));
       }
     });
-    database.profilesDao.putAll(needUpdateProfiles);
+    _db.profilesDao.putAll(needUpdateProfiles);
   }
 
   @override
@@ -75,9 +81,11 @@ class Profiles extends _$Profiles {
 
 @riverpod
 class Scripts extends _$Scripts with AsyncNotifierMixin {
+  Database get _db => ref.read(databaseProvider);
+
   @override
   Stream<List<Script>> build() {
-    return database.scriptsDao.all().watch();
+    return ref.watch(databaseProvider).scriptsDao.all().watch();
   }
 
   @override
@@ -92,7 +100,7 @@ class Scripts extends _$Scripts with AsyncNotifierMixin {
       list.add(script);
     }
     value = list;
-    database.scripts.put(script.toCompanion());
+    _db.scripts.put(script.toCompanion());
   }
 
   void del(int id) {
@@ -103,7 +111,7 @@ class Scripts extends _$Scripts with AsyncNotifierMixin {
     final list = List<Script>.from(value);
     list.removeAt(index);
     value = list;
-    database.scripts.remove((t) => t.id.equals(id));
+    _db.scripts.remove((t) => t.id.equals(id));
   }
 
   bool isExits(String label) {
@@ -121,9 +129,11 @@ class Scripts extends _$Scripts with AsyncNotifierMixin {
 
 @riverpod
 class GlobalRules extends _$GlobalRules with AsyncNotifierMixin {
+  Database get _db => ref.read(databaseProvider);
+
   @override
   Stream<List<Rule>> build() {
-    return database.rulesDao.allGlobalAddedRules().watch();
+    return ref.watch(databaseProvider).rulesDao.allGlobalAddedRules().watch();
   }
 
   @override
@@ -139,12 +149,12 @@ class GlobalRules extends _$GlobalRules with AsyncNotifierMixin {
 
   void delAll(Iterable<int> ruleIds) {
     value = List<Rule>.from(value.where((item) => !ruleIds.contains(item.id)));
-    database.rulesDao.delRules(ruleIds);
+    _db.rulesDao.delRules(ruleIds);
   }
 
   void put(Rule rule) {
     value = value.copyAndPut(rule);
-    database.rulesDao.putGlobalRule(rule);
+    _db.rulesDao.putGlobalRule(rule);
   }
 
   void order(int oldIndex, int newIndex) {
@@ -159,15 +169,21 @@ class GlobalRules extends _$GlobalRules with AsyncNotifierMixin {
     final preOrder = nextItems.safeGet(insertIndex - 1)?.order;
     final nextOrder = nextItems.safeGet(insertIndex + 1)?.order;
     final newOrder = indexing.generateKeyBetween(nextOrder, preOrder)!;
-    database.rulesDao.orderGlobalRule(ruleId: item.id, order: newOrder);
+    _db.rulesDao.orderGlobalRule(ruleId: item.id, order: newOrder);
   }
 }
 
 @riverpod
 class ProfileAddedRules extends _$ProfileAddedRules with AsyncNotifierMixin {
+  Database get _db => ref.read(databaseProvider);
+
   @override
   Stream<List<Rule>> build(int profileId) {
-    return database.rulesDao.allProfileAddedRules(profileId).watch();
+    return ref
+        .watch(databaseProvider)
+        .rulesDao
+        .allProfileAddedRules(profileId)
+        .watch();
   }
 
   @override
@@ -183,24 +199,28 @@ class ProfileAddedRules extends _$ProfileAddedRules with AsyncNotifierMixin {
 
   void put(Rule rule) {
     value = value.copyAndPut(rule);
-    database.rulesDao.putProfileAddedRule(profileId, rule);
+    _db.rulesDao.putProfileAddedRule(profileId, rule);
   }
 
   void delAll(Iterable<int> ruleIds) {
     value = List<Rule>.from(value.where((item) => !ruleIds.contains(item.id)));
-    database.rulesDao.delRules(ruleIds);
+    _db.rulesDao.delRules(ruleIds);
   }
 }
 
 @riverpod
 class ProfileDisabledRuleIds extends _$ProfileDisabledRuleIds
     with AsyncNotifierMixin {
+  Database get _db => ref.read(databaseProvider);
+
   @override
   List<int> get value => state.value ?? [];
 
   @override
   Stream<List<int>> build(int profileId) {
-    return database.rulesDao
+    return ref
+        .watch(databaseProvider)
+        .rulesDao
         .allProfileDisabledRules(profileId)
         .map((item) => item.id)
         .watch();
@@ -221,11 +241,11 @@ class ProfileDisabledRuleIds extends _$ProfileDisabledRuleIds
     List<int> newList = List.from(value);
     newList = newList.where((item) => item != ruleId).toList();
     value = newList;
-    database.rulesDao.delDisabledLink(profileId, ruleId);
+    _db.rulesDao.delDisabledLink(profileId, ruleId);
   }
 
   void put(int ruleId) {
     _put(ruleId);
-    database.rulesDao.putDisabledLink(profileId, ruleId);
+    _db.rulesDao.putDisabledLink(profileId, ruleId);
   }
 }

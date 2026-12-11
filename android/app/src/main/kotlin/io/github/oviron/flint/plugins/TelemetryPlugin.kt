@@ -5,6 +5,7 @@ import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.github.oviron.flint.common.Components
+import io.github.oviron.flint.common.runCatchingCancellable
 import io.github.oviron.flint.common.telemetry.Consent
 import io.github.oviron.flint.common.telemetry.DirectReports
 import io.github.oviron.flint.common.telemetry.TelemetryConsent
@@ -80,7 +81,7 @@ class TelemetryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             result.success(disabledAnswer(call.method))
             return
         }
-        val task: suspend () -> Unit = { answer(result, runCatching { handle(call) }) }
+        val task: suspend () -> Unit = { answer(result, runCatchingCancellable { handle(call) }) }
         if (call.method in serialMethods) serial.trySend(task) else scope.launch { task() }
     }
 

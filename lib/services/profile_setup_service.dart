@@ -3,7 +3,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 
 typedef RawProfileLoader = Future<Map<String, dynamic>> Function(int profileId);
-typedef ScriptEvaluator =
+typedef ScriptRunner =
     Future<Map<String, dynamic>> Function(
       String scriptContent,
       Map<String, dynamic> rawConfig,
@@ -36,7 +36,7 @@ class ProfileSetupRequest {
 
 class ProfileSetupService {
   final RawProfileLoader loadRawProfile;
-  final ScriptEvaluator evaluateScript;
+  final ScriptRunner evaluateScript;
   final ScriptContentLoader loadScriptContent;
   final RealProfileBuilder buildRealProfile;
 

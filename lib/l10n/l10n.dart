@@ -11001,6 +11001,16 @@ class AppLocalizations {
     );
   }
 
+  /// `The script’s main returned no config`
+  String get setScriptNoConfig {
+    return Intl.message(
+      'The script’s main returned no config',
+      name: 'setScriptNoConfig',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Nothing came from the link`
   String get setScriptEmptyDownload {
     return Intl.message(

@@ -81,7 +81,11 @@ AcceptedSnapshot? legacyAcceptedSnapshot({
     final json = sharedState == null ? null : jsonDecode(sharedState);
     if (json is! Map<String, Object?>) return null;
     state = SharedState.fromJson(json);
-  } catch (_) {
+  } catch (e) {
+    commonPrint.log(
+      'legacy shared state unreadable: ${errorText(e)}',
+      logLevel: LogLevel.warning,
+    );
     return null;
   }
   final options = state.vpnOptions;

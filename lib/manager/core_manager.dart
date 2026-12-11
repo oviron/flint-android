@@ -202,7 +202,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
   void onLog(Log log) {
     ref.read(logsProvider.notifier).addLog(log);
     if (log.logLevel == LogLevel.error &&
-        !_isProbeNoise(log.payload) &&
+        !isProbeNoise(log.payload) &&
         !isRuleListFailure(log.payload)) {
       uiHost.showNotifier(log.payload);
     }
@@ -234,13 +234,6 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     } catch (e) {
       commonPrint.log('rule lists check: ${errorText(e)}');
     }
-  }
-
-  // URLTest/Fallback probes storm during handovers; suppress snackbar but
-  // keep them in the Logs view.
-  bool _isProbeNoise(String payload) {
-    return payload.contains('generate_204') ||
-        payload.contains('failed to get the second response');
   }
 
   @override

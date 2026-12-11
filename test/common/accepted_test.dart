@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flint/common/accepted.dart';
 import 'package:flint/common/preferences.dart';
+import 'package:flint/common/print.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,6 +29,16 @@ VpnOptions _options({
   bypassDomain: const [],
   stack: 'mixed',
 );
+
+// The warnings the app logs from here on.
+List<String> loggedWarnings() {
+  final logged = <String>[];
+  commonPrint.attach((text, level) {
+    if (level == LogLevel.warning) logged.add(text);
+  });
+  addTearDown(() => commonPrint.attach(null));
+  return logged;
+}
 
 void main() {
   late Directory home;
@@ -90,6 +101,17 @@ void main() {
     await write(acceptedSnapshotFileName, '{"profileId": ');
     expect(await readAcceptedSnapshot(home.path), isNull);
     expect(await readAppliedProfileId(home.path), isNull);
+  });
+
+  test('a snapshot or a tunnel\'s apps that do not read are logged', () async {
+    final logged = loggedWarnings();
+    await write(acceptedSnapshotFileName, '{"profileId": "seven"}');
+    await write(tunnelAppsFileName, '{"enable": "yes"}');
+    expect(await readAcceptedSnapshot(home.path), isNull);
+    expect(await readTunnelApps(home.path), isNull);
+    expect(logged, hasLength(2));
+    expect(logged.first, startsWith('accepted snapshot unreadable'));
+    expect(logged.last, startsWith('tunnel apps unreadable'));
   });
 
   test(

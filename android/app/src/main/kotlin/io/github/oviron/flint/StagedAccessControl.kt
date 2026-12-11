@@ -51,6 +51,14 @@ internal fun sameTunnelApps(a: AccessControlProps?, b: AccessControlProps?): Boo
     }
 }
 
+// Whether a tunnel built with [running]'s apps must be built again for the
+// apps [staged] puts in it. An unknown staged set changes nothing: the tunnel
+// stays as it is.
+internal fun needsNewTunnel(running: AccessControlProps?, staged: String?): Boolean {
+    val target = parseAccessControl(staged) ?: return false
+    return !sameTunnelApps(running, target)
+}
+
 // What a network rule staged for one start without the app.
 data class Staged(
     // The profile whose baked config the start applies; it becomes config.yaml

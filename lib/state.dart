@@ -94,7 +94,7 @@ class _Bootstrap {
     );
     final appStateOverrides = buildAppStateOverrides(appState);
     appBuild = AppBuild(packageInfo: await PackageInfo.fromPlatform());
-    runningPackageName = appBuild.packageInfo.packageName;
+    initRunningPackageName(appBuild.packageInfo.packageName);
     await _completeInterruptedRestore();
     final configMap = await preferences.getConfigMap();
     final config = await migrateStoredConfig(

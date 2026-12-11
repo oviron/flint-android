@@ -1,3 +1,7 @@
+# Policy: GitHub Actions majors come through, so pinned actions do not age
+# silently (each bump is reviewed and re-pinned by SHA). Gradle and pub majors
+# are held back: they change the Flutter/AGP/Kotlin toolchain together and are
+# taken by hand in a dedicated change.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -5,10 +9,6 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
-    ignore:
-      - dependency-name: "*"
-        update-types:
-          - version-update:semver-major
   - package-ecosystem: gradle
     directory: /android
     schedule:
