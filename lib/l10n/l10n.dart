@@ -8203,6 +8203,31 @@ class AppLocalizations {
     );
   }
 
+  /// `Hue`
+  String get setAccentHue {
+    return Intl.message('Hue', name: 'setAccentHue', desc: '', args: []);
+  }
+
+  /// `Saturation`
+  String get setAccentSaturation {
+    return Intl.message(
+      'Saturation',
+      name: 'setAccentSaturation',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Brightness`
+  String get setAccentBrightness {
+    return Intl.message(
+      'Brightness',
+      name: 'setAccentBrightness',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Screen`
   String get setSectionScreen {
     return Intl.message('Screen', name: 'setSectionScreen', desc: '', args: []);

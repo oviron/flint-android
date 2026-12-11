@@ -1683,9 +1683,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "setAboutResetText": MessageLookupByLibrary.simpleMessage(
       "自动检查更新和开发者模式将恢复默认值。",
     ),
+    "setAccentBrightness": MessageLookupByLibrary.simpleMessage("亮度"),
     "setAccentColor": m169,
     "setAccentCustom": MessageLookupByLibrary.simpleMessage("自定义颜色"),
+    "setAccentHue": MessageLookupByLibrary.simpleMessage("色相"),
     "setAccentRemove": MessageLookupByLibrary.simpleMessage("移除此颜色"),
+    "setAccentSaturation": MessageLookupByLibrary.simpleMessage("饱和度"),
     "setAccentWallpaper": MessageLookupByLibrary.simpleMessage("取自壁纸"),
     "setAccentWallpaperDesc": MessageLookupByLibrary.simpleMessage(
       "Material You：颜色取自壁纸",

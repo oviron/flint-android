@@ -2169,11 +2169,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "setAboutResetText": MessageLookupByLibrary.simpleMessage(
       "Automatic update checks and developer mode go back to their defaults.",
     ),
+    "setAccentBrightness": MessageLookupByLibrary.simpleMessage("Brightness"),
     "setAccentColor": m169,
     "setAccentCustom": MessageLookupByLibrary.simpleMessage("Custom colour"),
+    "setAccentHue": MessageLookupByLibrary.simpleMessage("Hue"),
     "setAccentRemove": MessageLookupByLibrary.simpleMessage(
       "Remove this colour",
     ),
+    "setAccentSaturation": MessageLookupByLibrary.simpleMessage("Saturation"),
     "setAccentWallpaper": MessageLookupByLibrary.simpleMessage(
       "From wallpaper",
     ),

@@ -1870,9 +1870,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "setAboutResetText": MessageLookupByLibrary.simpleMessage(
       "更新の自動確認と開発者モードが既定値に戻ります。",
     ),
+    "setAccentBrightness": MessageLookupByLibrary.simpleMessage("明度"),
     "setAccentColor": m169,
     "setAccentCustom": MessageLookupByLibrary.simpleMessage("カスタムカラー"),
+    "setAccentHue": MessageLookupByLibrary.simpleMessage("色相"),
     "setAccentRemove": MessageLookupByLibrary.simpleMessage("この色を削除"),
+    "setAccentSaturation": MessageLookupByLibrary.simpleMessage("彩度"),
     "setAccentWallpaper": MessageLookupByLibrary.simpleMessage("壁紙から"),
     "setAccentWallpaperDesc": MessageLookupByLibrary.simpleMessage(
       "Material You: 壁紙から色を取得します",
