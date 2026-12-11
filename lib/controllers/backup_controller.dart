@@ -29,7 +29,7 @@ extension BackupControllerExt on AppController {
   // In the lane of profile writes and applies, so no profile file changes
   // while it is read: the database copied at one moment, the files of the
   // copy's rows and the settings of that moment.
-  Future<String> backup() => globalState.profileQueue.run(() async {
+  Future<String> backup() => _profileQueue.run(() async {
     final snapshot = await appPath.tempFilePath;
     try {
       final fileNames = await snapshotDatabase(database, snapshot);
@@ -77,7 +77,7 @@ extension BackupControllerExt on AppController {
   // core does not take what was restored, which stays restored.
   Future<void> restore(RestoreOption option, {bool fromSibling = false}) async {
     final target = await appRestoreTarget(publish: _publishRestored);
-    final hold = globalState.profileQueue;
+    final hold = _profileQueue;
     // A restore cut off before is finished first: this one stages where it
     // did.
     await completeInterruptedRestore(target, lane: hold);

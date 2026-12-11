@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:flint/common/common.dart';
+import 'package:flint/ui/ui_host.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/ui/screens/scan/scan_screen.dart';
-import 'package:flint/state.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
 import 'package:material_ui/material_ui.dart';
@@ -50,7 +50,7 @@ Future<String?> scanCode(BuildContext context) =>
 /// as onboarding; a subscription address is only added, as before.
 void importText(WidgetRef ref, String text) {
   // The steps show on Home: close the sheets over it first.
-  globalState.navigatorKey.currentState?.popUntil((route) => route.isFirst);
+  uiHost.navigatorKey.currentState?.popUntil((route) => route.isFirst);
   ref.read(appControllerProvider).toPage(PageLabel.dashboard);
   if (isSubscriptionUrl(text)) {
     unawaited(ref.read(appControllerProvider).addProfileFromText(text));
@@ -116,7 +116,7 @@ class _AddProfileSheetBodyState extends ConsumerState<AddProfileSheetBody> {
     final profile = await ref
         .read(appControllerProvider)
         .addEmptyProfile(label);
-    final host = globalState.navigatorKey.currentContext;
+    final host = uiHost.navigatorKey.currentContext;
     if (profile == null || host == null || !host.mounted) return;
     await IskraRoutes.openProfileEditor(host, profile.id);
   }

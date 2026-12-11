@@ -46,6 +46,8 @@ import 'package:flint/telemetry/telemetry.dart';
 import 'package:flint/state.dart';
 import 'package:flint/update/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flint/ui/ui_host.dart';
+import 'package:flint/services/script_evaluator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -85,6 +87,10 @@ class AppController {
   CoreController get _core => _ref.read(coreControllerProvider);
 
   Service? get _service => _ref.read(servicePluginProvider);
+
+  SerialQueue get _profileQueue => _ref.read(profileQueueProvider);
+
+  UiHost get _ui => _ref.read(uiHostProvider);
 
   ConfigTransactions? get _transactions =>
       _ref.read(configTransactionsProvider);

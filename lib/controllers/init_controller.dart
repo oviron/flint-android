@@ -48,7 +48,7 @@ extension InitControllerExt on AppController {
     if (await preferences.isInit) {
       return true;
     }
-    final res = await globalState.showMessage(
+    final res = await _ui.showMessage(
       title: appLocalizations.tip,
       message: TextSpan(text: appLocalizations.cacheCorrupt),
     );
@@ -61,7 +61,7 @@ extension InitControllerExt on AppController {
   }
 
   Future<bool> showDisclaimer() async {
-    return await globalState.showCommonDialog<bool>(
+    return await _ui.showCommonDialog<bool>(
           dismissible: false,
           child: Builder(
             builder: (context) => IskraDialog(

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flint/common/common.dart';
+import 'package:flint/ui/ui_host.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/manager/effects/vpn_reestablish_effect.dart';
@@ -9,7 +10,6 @@ import 'package:flint/providers/run_state.dart';
 import 'package:flint/providers/state.dart';
 import 'package:flint/providers/tunnel_run.dart';
 import 'package:flint/providers/vpn_reestablish_signal.dart';
-import 'package:flint/state.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -37,7 +37,7 @@ class _AppRebuild implements TunnelRebuild {
       _controller.updateStatus(true, request: request);
 
   @override
-  void notice({required bool recreate}) => globalState.showNotifier(
+  void notice({required bool recreate}) => uiHost.showNotifier(
     reestablishNotice(appLocalizations, recreate: recreate),
   );
 }

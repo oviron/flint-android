@@ -14,6 +14,7 @@ import 'package:flint/providers/plugins.dart';
 import 'package:flint/providers/profile_refusal.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/state.dart';
+import 'package:flint/ui/ui_host.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -210,6 +211,17 @@ class FakeTransactions implements ConfigTransactions {
   Future<void> pruneNetworkRulesBundles(Set<String> keep) async {}
 }
 
+/// The dialogs over the app, with the notices it was asked to show kept.
+class RecordingUi extends UiHost {
+  final notices = <String>[];
+
+  @override
+  void showNotifier(String text, {MessageActionState? actionState}) {
+    if (text.isNotEmpty) notices.add(text);
+    super.showNotifier(text, actionState: actionState);
+  }
+}
+
 // Every port is the core's own: nothing is probed on this machine.
 class _OwnedPorts implements CorePortStore {
   @override
@@ -225,8 +237,15 @@ class Harness {
   final FakeCore core;
   final FakeService service;
   final FakeTransactions transactions;
+  final RecordingUi ui;
 
-  Harness._(this.container, this.core, this.service, this.transactions);
+  Harness._(
+    this.container,
+    this.core,
+    this.service,
+    this.transactions,
+    this.ui,
+  );
 
   AppController get controller => container.read(appControllerProvider);
 
@@ -279,6 +298,7 @@ Harness harness({
   final core = FakeCore();
   final service = FakeService();
   final transactions = FakeTransactions();
+  final ui = RecordingUi();
   final container = ProviderContainer(
     overrides: [
       ...buildAppStateOverrides(
@@ -309,6 +329,7 @@ Harness harness({
       coreControllerProvider.overrideWithValue(core),
       servicePluginProvider.overrideWithValue(service),
       configTransactionsProvider.overrideWithValue(transactions),
+      uiHostProvider.overrideWithValue(ui),
       ...overrides,
     ],
   );
@@ -330,5 +351,5 @@ Harness harness({
   ]) {
     container.listen(provider, (_, _) {});
   }
-  return Harness._(container, core, service, transactions);
+  return Harness._(container, core, service, transactions, ui);
 }

@@ -1,7 +1,7 @@
 import 'package:flint/common/common.dart';
+import 'package:flint/ui/ui_host.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flint/state.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/update/model.dart';
 import 'package:flint/update/providers.dart';
@@ -86,7 +86,7 @@ class _AboutViewState extends ConsumerState<AboutView> {
       trailing: IskraTrailing.widget(
         IskraIcon(IskraIcons.external, size: 20, color: t.text3),
       ),
-      onTap: () => globalState.openUrl(url),
+      onTap: () => uiHost.openUrl(url),
     );
     return SettingsPage(
       title: l.setAbout,
@@ -221,7 +221,7 @@ class _AboutViewState extends ConsumerState<AboutView> {
           link: true,
           linkUrl: Uri.parse(upstreamUrl),
           child: InkWell(
-            onTap: () => globalState.openUrl(upstreamUrl),
+            onTap: () => uiHost.openUrl(upstreamUrl),
             child: SetHint(
               l.forkOf(upstreamRepository),
               padding: const EdgeInsets.fromLTRB(

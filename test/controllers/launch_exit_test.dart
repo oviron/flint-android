@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flint/state.dart';
 import 'package:flint/ui/iskra/theme.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,7 +34,7 @@ void main() {
       UncontrolledProviderScope(
         container: h.container,
         child: MaterialApp(
-          navigatorKey: globalState.navigatorKey,
+          navigatorKey: h.ui.navigatorKey,
           localizationsDelegates: const [AppLocalizations.delegate],
           locale: const Locale('en'),
           theme: buildIskraTheme(brightness: Brightness.dark),

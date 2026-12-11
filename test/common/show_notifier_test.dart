@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flint/l10n/l10n.dart';
+import 'package:flint/ui/ui_host.dart';
 import 'package:flint/models/models.dart';
-import 'package:flint/state.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,7 +13,7 @@ void main() {
   Future<void> pumpPage(WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        navigatorKey: globalState.navigatorKey,
+        navigatorKey: uiHost.navigatorKey,
         navigatorObservers: [toastCover],
         localizationsDelegates: const [AppLocalizations.delegate],
         locale: const Locale('en'),
@@ -44,7 +44,7 @@ void main() {
     tester,
   ) async {
     await pumpPage(tester);
-    globalState.showNotifier('Profile updated');
+    uiHost.showNotifier('Profile updated');
     await tester.pumpAndSettle();
     final toast = tester.getRect(find.byType(SnackBar));
     expect(
@@ -57,7 +57,7 @@ void main() {
 
   testWidgets('notices show in turn, and go by themselves', (tester) async {
     await pumpPage(tester);
-    globalState
+    uiHost
       ..showNotifier('first')
       ..showNotifier('second');
     await tester.pumpAndSettle();
@@ -75,7 +75,7 @@ void main() {
   testWidgets('its action runs and takes the notice away', (tester) async {
     await pumpPage(tester);
     var undone = 0;
-    globalState.showNotifier(
+    uiHost.showNotifier(
       'Rule deleted',
       actionState: MessageActionState(
         actionText: 'Undo',
@@ -102,7 +102,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    globalState
+    uiHost
       ..showNotifier('Update failed')
       ..showNotifier('Profile refused');
     await tester.pump(const Duration(seconds: 10));
@@ -143,7 +143,7 @@ void main() {
 
   testWidgets('the same notice twice in a row shows once', (tester) async {
     await pumpPage(tester);
-    globalState
+    uiHost
       ..showNotifier('No servers')
       ..showNotifier('No servers');
     await tester.pumpAndSettle();
@@ -151,7 +151,7 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
     expect(find.text('No servers'), findsNothing);
-    globalState.showNotifier('No servers');
+    uiHost.showNotifier('No servers');
     await tester.pumpAndSettle();
     expect(find.text('No servers'), findsOneWidget);
   });

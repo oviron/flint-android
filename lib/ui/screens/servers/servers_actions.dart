@@ -1,13 +1,13 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flint/services/profile_queue.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/core/core.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flint/state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yaml/yaml.dart';
 
@@ -183,7 +183,7 @@ class _AppServersActions extends ServersActions {
       // Profile applies run in this queue, so none lands between the check
       // and the load; the lock keeps the provider's other buttons out.
       serialize: (task) =>
-          _locked(provider, () => globalState.profileQueue.run(task)),
+          _locked(provider, () => _ref.read(profileQueueProvider).run(task)),
       stillTarget: (pinned) async {
         if (await loadAppliedProfileId() != pinned) return false;
         // A rule set is reloaded by applying the selected profile again.

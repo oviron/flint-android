@@ -93,7 +93,7 @@ extension CommonControllerExt on AppController {
     required LoadingTag? tag,
     bool silence = false,
   }) async {
-    return globalState.safeRun(
+    return _ui.safeRun(
       futureFunction,
       silence: silence,
       title: title,

@@ -18,7 +18,7 @@ extension NetworkRulesCacheControllerExt on AppController {
   // rules are read in the same turn, from the database (bakeInTurn).
   Future<({List<NetworkRule> rules, Map<int, NetworkRulesBundle> bundles})>
   rebuildNetworkRulesCache() => bakeInTurn(
-    globalState.profileQueue,
+    _profileQueue,
     rules: () => database.networkRulesDao.watchAll().first,
     bake: _rebuildNetworkRulesCache,
   );

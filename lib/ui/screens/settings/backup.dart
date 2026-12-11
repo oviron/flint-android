@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flint/common/common.dart';
-import 'package:flint/state.dart';
+import 'package:flint/ui/ui_host.dart';
 import 'package:flint/common/dav_client.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
@@ -195,7 +195,7 @@ class _BackupViewState extends ConsumerState<BackupView> {
     if (option == null) return;
     final target = await appPath.backupFilePath;
     await withBackupArchive(target, () async {
-      final picked = await globalState.safeRun(() => picker.pickFileTo(target));
+      final picked = await uiHost.safeRun(() => picker.pickFileTo(target));
       if (picked != true) return;
       final passphrase = await _passphraseIfEncrypted();
       if (passphrase == null) return;

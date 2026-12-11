@@ -47,9 +47,8 @@ extension SystemControllerExt on AppController {
 
   void initLink() {
     linkManager.initAppLinksListen((url) async {
-      final accent =
-          globalState.navigatorKey.currentContext?.colorScheme.primary;
-      final res = await globalState.showMessage(
+      final accent = _ui.navigatorKey.currentContext?.colorScheme.primary;
+      final res = await _ui.showMessage(
         title: '${appLocalizations.add}${appLocalizations.profile}',
         message: TextSpan(
           children: [

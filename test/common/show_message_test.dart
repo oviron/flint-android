@@ -1,6 +1,6 @@
 import 'package:flint/common/app_localizations.dart';
+import 'package:flint/ui/ui_host.dart';
 import 'package:flint/l10n/l10n.dart';
-import 'package:flint/state.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,7 +17,7 @@ void main() {
       iskraHost(
         Builder(
           builder: (context) => TextButton(
-            onPressed: () => answer = globalState.showMessage(
+            onPressed: () => answer = uiHost.showMessage(
               context: context,
               title: 'External link',
               message: const TextSpan(text: 'https://example.test'),
@@ -60,14 +60,14 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
-        navigatorKey: globalState.navigatorKey,
+        navigatorKey: uiHost.navigatorKey,
         localizationsDelegates: const [AppLocalizations.delegate],
         locale: const Locale('en'),
         home: const Scaffold(),
       ),
     );
     await tester.pumpAndSettle();
-    await globalState.safeRun<bool>(
+    await uiHost.safeRun<bool>(
       () => throw appLocalizations.invalidBackupFile,
       title: 'Restore',
       silence: false,

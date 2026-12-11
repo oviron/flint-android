@@ -159,15 +159,15 @@ extension ProfilesControllerExt on AppController {
   }
 
   Future<void> addProfileFormURL(String url) async {
-    if (globalState.navigatorKey.currentState?.canPop() ?? false) {
-      globalState.navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    if (_ui.navigatorKey.currentState?.canPop() ?? false) {
+      _ui.navigatorKey.currentState?.popUntil((route) => route.isFirst);
     }
     toPage(PageLabel.dashboard);
     final profile = await loadingRun(tag: LoadingTag.profiles, () async {
       return await Profile.normal(
         url: url,
         label: _getLabelFromURL(url),
-      ).update();
+      ).update(lane: _profileQueue);
     }, title: appLocalizations.addProfile);
     if (profile != null) {
       putProfile(profile);
@@ -182,8 +182,8 @@ extension ProfilesControllerExt on AppController {
     if (isSubscriptionUrl(text)) {
       return addProfileFormURL(text);
     }
-    if (globalState.navigatorKey.currentState?.canPop() ?? false) {
-      globalState.navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    if (_ui.navigatorKey.currentState?.canPop() ?? false) {
+      _ui.navigatorKey.currentState?.popUntil((route) => route.isFirst);
     }
     toPage(PageLabel.dashboard);
     final profile = await loadingRun(tag: LoadingTag.profiles, () async {
@@ -193,7 +193,7 @@ extension ProfilesControllerExt on AppController {
       }
       return await Profile.normal(
         label: _quickStartLabel(text),
-      ).saveFile(bytes);
+      ).saveFile(bytes, lane: _profileQueue);
     }, title: appLocalizations.addProfile);
     if (profile != null) {
       putProfile(profile);
@@ -211,7 +211,7 @@ extension ProfilesControllerExt on AppController {
         return await Profile.normal(
           url: text,
           label: _getLabelFromURL(text),
-        ).update();
+        ).update(lane: _profileQueue);
       }
       final bytes = await _quickStartBytes(text);
       if (bytes == null) {
@@ -219,7 +219,7 @@ extension ProfilesControllerExt on AppController {
       }
       return await Profile.normal(
         label: _quickStartLabel(text),
-      ).saveFile(bytes);
+      ).saveFile(bytes, lane: _profileQueue);
     } on ProfileImportError {
       rethrow;
     } on NetworkFailure catch (e) {
@@ -233,7 +233,9 @@ extension ProfilesControllerExt on AppController {
   /// [ProfileImportError] with the core's reason.
   Future<Profile> importProfileFile(Uint8List bytes, String name) async {
     try {
-      return await Profile.normal(label: name).saveFile(bytes);
+      return await Profile.normal(
+        label: name,
+      ).saveFile(bytes, lane: _profileQueue);
     } catch (e) {
       throw ProfileImportError(errorText(e));
     }
@@ -243,9 +245,10 @@ extension ProfilesControllerExt on AppController {
   /// themselves.
   Future<Profile?> addEmptyProfile(String label) async {
     final profile = await loadingRun(tag: LoadingTag.profiles, () async {
-      return await Profile.normal(
-        label: label,
-      ).saveFile(Uint8List.fromList(utf8.encode('proxies: []\n')));
+      return await Profile.normal(label: label).saveFile(
+        Uint8List.fromList(utf8.encode('proxies: []\n')),
+        lane: _profileQueue,
+      );
     }, title: appLocalizations.addProfile);
     if (profile != null) putProfile(profile);
     return profile;
@@ -287,15 +290,17 @@ extension ProfilesControllerExt on AppController {
   }
 
   Future<void> addProfileFormFile() async {
-    final file = await globalState.safeRun(picker.pickFile);
+    final file = await _ui.safeRun(picker.pickFile);
     if (file == null) {
       return;
     }
-    if (globalState.navigatorKey.currentContext?.mounted != true) return;
-    globalState.navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    if (_ui.navigatorKey.currentContext?.mounted != true) return;
+    _ui.navigatorKey.currentState?.popUntil((route) => route.isFirst);
     toPage(PageLabel.dashboard);
     final profile = await loadingRun(tag: LoadingTag.profiles, () async {
-      return await Profile.normal(label: file.name).saveFile(file.bytes);
+      return await Profile.normal(
+        label: file.name,
+      ).saveFile(file.bytes, lane: _profileQueue);
     }, title: appLocalizations.addProfile);
     if (profile != null) {
       putProfile(profile);

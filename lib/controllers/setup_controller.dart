@@ -261,31 +261,28 @@ extension SetupControllerExt on AppController {
   /// place, its app set and port kept (they go with the config). Nothing
   /// when none was accepted, or nothing changed. Made on the accepted config
   /// the coordinator holds when it is written, never one replaced meanwhile.
-  Future<void> publishAcceptedSettings() =>
-      globalState.profileQueue.run(() async {
-        final transactions = _transactions;
-        final options = this.sharedState.vpnOptions;
-        if (transactions == null || options == null) return;
-        await onCurrentAccepted(transactions, (base) async {
-          final current = base.snapshot;
-          if (current == null) return null;
-          final next = current.withSettings(
-            options: options,
-            testUrl: _ref.read(
-              appSettingProvider.select((state) => state.testUrl),
-            ),
-            // Picks changed by hand since the apply go with the config they
-            // run on.
-            picks: (
-              profileId: _ref.read(currentProfileIdProvider),
-              revision: _ref.read(currentProfileProvider)?.revision,
-              selectedMap: _ref.read(selectedMapProvider),
-            ),
-          );
-          if (next == current) return null;
-          return transactions.writeAccepted(next, base: base.generation);
-        });
-      });
+  Future<void> publishAcceptedSettings() => _profileQueue.run(() async {
+    final transactions = _transactions;
+    final options = this.sharedState.vpnOptions;
+    if (transactions == null || options == null) return;
+    await onCurrentAccepted(transactions, (base) async {
+      final current = base.snapshot;
+      if (current == null) return null;
+      final next = current.withSettings(
+        options: options,
+        testUrl: _ref.read(appSettingProvider.select((state) => state.testUrl)),
+        // Picks changed by hand since the apply go with the config they
+        // run on.
+        picks: (
+          profileId: _ref.read(currentProfileIdProvider),
+          revision: _ref.read(currentProfileProvider)?.revision,
+          selectedMap: _ref.read(selectedMapProvider),
+        ),
+      );
+      if (next == current) return null;
+      return transactions.writeAccepted(next, base: base.generation);
+    });
+  });
 
   /// Whether «Только порт» may listen on its port now: true with the VPN,
   /// which does not live by it. A port another program holds is reported.
@@ -315,9 +312,7 @@ extension SetupControllerExt on AppController {
   Future<void> updateConfigDebounce() async {
     debouncer.call(FunctionTag.updateConfig, () async {
       // In turn with a profile's apply, which writes the same file.
-      await globalState.safeRun(
-        () => globalState.profileQueue.run(_updateConfig),
-      );
+      await _ui.safeRun(() => _profileQueue.run(_updateConfig));
     });
   }
 
@@ -591,13 +586,13 @@ extension SetupControllerExt on AppController {
     }
     // One turn of the lane for every try: a retry with the old scripts and
     // the fallback come before anything else queued meanwhile.
-    final (:outcome, :fellBack) = await globalState.profileQueue.run(
+    final (:outcome, :fellBack) = await _profileQueue.run(
       () => applyUntilSettled(
         fallbackProfileId: fallbackProfileId,
         step: (fallback) async =>
             await loadingRun<ApplyOutcome>(
               () => applyInTurn(
-                globalState.profileQueue,
+                _profileQueue,
                 setup: (onProfile) async {
                   // A group poll that began on the old config must not answer
                   // for this one, neither on screen nor in the check below.
@@ -657,7 +652,7 @@ extension SetupControllerExt on AppController {
       case ApplyDone(:final refusal):
         // Valid and taken by the core, just without a server to go through.
         if (noServers) {
-          globalState.showNotifier(appLocalizations.homeNoServersNotice);
+          _ui.showNotifier(appLocalizations.homeNoServersNotice);
         }
         if (fellBack) return ApplyVerdict.refused;
         if (refusal != null) {
@@ -667,7 +662,7 @@ extension SetupControllerExt on AppController {
           _ref
               .read(profileRefusalProvider.notifier)
               .report(ProfileRefusal(reason: refusal.reason, kept: kept));
-          globalState.showNotifier(
+          _ui.showNotifier(
             appLocalizations.homeProfileRefused(refusal.reason, kept),
           );
         }
@@ -677,7 +672,7 @@ extension SetupControllerExt on AppController {
       case ApplyUnanswered():
         // The profile stays selected and the tunnel as it is; applying it
         // again is the person's call.
-        globalState.showNotifier(appLocalizations.homeErrNoReplyTitle);
+        _ui.showNotifier(appLocalizations.homeErrNoReplyTitle);
         return ApplyVerdict.unknown;
       case ApplyRollback(:final keep):
         // A caller that puts its change back keeps the profile chosen.
@@ -688,12 +683,12 @@ extension SetupControllerExt on AppController {
       case ApplyKept(:final reason):
         // The core runs the config it accepted before, and the tunnel stays.
         if (stopOnFailure && reason.isNotEmpty) {
-          globalState.showNotifier(reason);
+          _ui.showNotifier(reason);
         }
         return ApplyVerdict.refused;
       case ApplyStop(:final reason):
         if (!stopOnFailure) return ApplyVerdict.refused;
-        if (reason.isNotEmpty) globalState.showNotifier(reason);
+        if (reason.isNotEmpty) _ui.showNotifier(reason);
         if (_ref.read(isStartProvider)) {
           await updateStatus(false);
         }
@@ -750,7 +745,7 @@ extension SetupControllerExt on AppController {
             await File(await appPath.getProfilePath('$id')).readAsString();
         return dropCoreDefaults(await _core.getConfigWithData(yaml), yaml);
       },
-      evaluateScript: globalState.handleEvaluate,
+      evaluateScript: _ref.read(scriptEvaluatorProvider).evaluate,
       loadScriptContent: (script) async =>
           scriptContents[script.id] ?? await script.content,
     );
@@ -784,7 +779,7 @@ extension SetupControllerExt on AppController {
         scriptContents: scriptContents,
       );
     } catch (e) {
-      globalState.showNotifier(errorText(e));
+      _ui.showNotifier(errorText(e));
     }
     return res;
   }
@@ -824,7 +819,7 @@ extension SetupControllerExt on AppController {
   Future<void> _setupConfig([
     Future<void> Function()? onConfigApplied,
     void Function(int? profileId)? onProfile,
-  ]) => globalState.profileQueue.run(
+  ]) => _profileQueue.run(
     () => _ref
         .read(appliedCoreProvider.notifier)
         .whileApplying(() => _setupConfigInner(onConfigApplied, onProfile)),
@@ -837,7 +832,9 @@ extension SetupControllerExt on AppController {
     commonPrint.log('setup ===>');
     var profile = _ref.read(currentProfileProvider);
     onProfile?.call(profile?.id);
-    final nextProfile = await profile?.checkAndUpdateAndCopy();
+    final nextProfile = await profile?.checkAndUpdateAndCopy(
+      lane: _profileQueue,
+    );
     if (nextProfile != null) {
       profile = nextProfile;
       _ref.read(profilesProvider.notifier).put(nextProfile);
@@ -1118,7 +1115,7 @@ extension SetupControllerExt on AppController {
       // dangling path) and surface the failure rather than a silent empty group.
       await file.safeWriteAsStringAtomic('proxies: []\n');
       if (!preview) {
-        globalState.showNotifier('$key: ${appLocalizations.networkException}');
+        _ui.showNotifier('$key: ${appLocalizations.networkException}');
       }
     } // else: upstream unreachable but a cache exists -> serve it (failover).
 

@@ -124,6 +124,7 @@ void main() {
       final result = h.read(profileApplyResultProvider);
       expect(result?.profileId, second.id);
       expect(result?.failure, contains('bad rule'));
+      expect(h.ui.notices, isEmpty);
       expect(h.read(isStartProvider), isTrue);
     });
   });

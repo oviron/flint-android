@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flint/common/common.dart';
-import 'package:flint/state.dart';
+import 'package:flint/ui/ui_host.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
@@ -365,7 +365,7 @@ class ProfileTile extends ConsumerWidget {
       case _ProfileAction.yaml:
         await IskraRoutes.openProfileYaml(context, profile.id);
       case _ProfileAction.export:
-        final saved = await globalState.safeRun<bool>(() async {
+        final saved = await uiHost.safeRun<bool>(() async {
           final file = await profile.file;
           return picker.saveFileFrom(profile.realLabel, file.path);
         });

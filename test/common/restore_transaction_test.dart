@@ -13,7 +13,6 @@ import 'package:flint/database/database.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/network_rules/model.dart';
-import 'package:flint/state.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
@@ -460,10 +459,12 @@ void main() {
     final db = openAt(home);
     final midway = Completer<void>();
     final release = Completer<void>();
+    // The lane of profile writes, which the restore holds.
+    final lane = SerialQueue();
     final commit = commitRestore(
       target(db),
       journalOf(),
-      hold: globalState.profileQueue,
+      hold: lane,
       afterStep: (done) {
         if (done != RestoreStep.files) return null;
         midway.complete();
@@ -475,7 +476,7 @@ void main() {
       id: 8,
       label: 'new-script',
       lastUpdateTime: DateTime.utc(2026),
-    ).save('// refreshed');
+    ).save('// refreshed', lane: lane);
     await pumpEventQueue();
 
     // Mid-commit the restored script is in place and the refresh waits.

@@ -3,13 +3,14 @@ import 'dart:io';
 
 import 'package:flint/common/common.dart';
 import 'package:flint/core/core.dart';
-import 'package:flint/state.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/cold_config.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/script_rollbacks.dart';
+import 'package:flint/services/profile_queue.dart';
+import 'package:flint/services/script_evaluator.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:material_ui/material_ui.dart';
@@ -89,10 +90,11 @@ Future<String?> checkScriptForProfiles(
   for (final profileId in scriptUsers(container, script.id)) {
     try {
       final raw = await (loadConfig ?? coreController.getConfig)(profileId);
-      final built = await (evaluate ?? globalState.handleEvaluate)(
-        content,
-        raw,
-      );
+      final built =
+          await (evaluate ?? container.read(scriptEvaluatorProvider).evaluate)(
+            content,
+            raw,
+          );
       final problem = await scriptedConfigProblem(
         built,
         before: raw,
@@ -124,6 +126,7 @@ Future<ScriptRefreshResult> refreshScript(
 }) async {
   final busy = isUpdatingProvider(script.updatingKey);
   if (container.read(busy)) return (outcome: ScriptRefresh.busy, error: null);
+  final lane = container.read(profileQueueProvider);
   final hold = container.listen(busy, (_, _) {});
   container.read(busy.notifier).value = true;
   final generations = container.read(scriptGenerationsProvider);
@@ -164,7 +167,9 @@ Future<ScriptRefreshResult> refreshScript(
       markScriptChanged(container, script.id);
       container
           .read(scriptsProvider.notifier)
-          .put(await (save ?? (s, c) => s.save(c))(current, previous!));
+          .put(
+            await (save ?? (s, c) => s.save(c, lane: lane))(current, previous!),
+          );
     }
 
     if (previous != null) {
@@ -188,7 +193,9 @@ Future<ScriptRefreshResult> refreshScript(
     // and writes as one step: neither lands inside the other.
     final saved = await container
         .read(settingsUndoJournalProvider)
-        .lane(() => (save ?? (s, c) => s.save(c))(current, content));
+        .lane(
+          () => (save ?? (s, c) => s.save(c, lane: lane))(current, content),
+        );
     if (gone()) {
       // Deleted while the file was written: take the file back out too.
       // (A manual edit cannot land here: the editor does not open while a
@@ -352,7 +359,12 @@ class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
               markScriptChanged(container, script.id);
               container
                   .read(scriptsProvider.notifier)
-                  .put(await script.save(oldContent));
+                  .put(
+                    await script.save(
+                      oldContent,
+                      lane: container.read(profileQueueProvider),
+                    ),
+                  );
             }
           },
           script: saved.id,
@@ -369,7 +381,10 @@ class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
     final unsaved = next;
     next = await container
         .read(settingsUndoJournalProvider)
-        .lane(() => unsaved.save(content));
+        .lane(
+          () =>
+              unsaved.save(content, lane: container.read(profileQueueProvider)),
+        );
     final url = _editingUrl;
     if (url != null) {
       if (url.isEmpty) {

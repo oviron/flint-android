@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flint/common/common.dart';
+import 'package:flint/ui/ui_host.dart';
 import 'package:flint/core/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/ingest/pipeline.dart';
@@ -10,7 +11,6 @@ import 'package:flint/profile_routing/reapply.dart';
 import 'package:flint/profile_routing/target_validation.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/services/quickstart_config_service.dart';
-import 'package:flint/state.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:yaml/yaml.dart';
 
@@ -29,7 +29,7 @@ void notifyRefusedLinks(List<String> refused) {
     appLocalizations,
     nothingImported: false,
   );
-  if (message != null) globalState.showNotifier(message);
+  if (message != null) uiHost.showNotifier(message);
 }
 
 @freezed
@@ -220,13 +220,14 @@ extension ProfileExtension on Profile {
 
   String get updatingKey => profileUpdatingKey(id);
 
-  Future<Profile?> checkAndUpdateAndCopy() async {
+  /// [lane]: the lane of profile writes ([profileQueueProvider]).
+  Future<Profile?> checkAndUpdateAndCopy({required SerialQueue lane}) async {
     final mFile = await _getFile(false);
     final isExists = await mFile.exists();
     if (isExists || url.isEmpty) {
       return null;
     }
-    return update();
+    return update(lane: lane);
   }
 
   Future<File> _getFile([bool autoCreate = true]) async {
@@ -243,7 +244,8 @@ extension ProfileExtension on Profile {
     return _getFile();
   }
 
-  Future<Profile> update() async {
+  /// [lane]: the lane of profile writes ([profileQueueProvider]).
+  Future<Profile> update({required SerialQueue lane}) async {
     // One ingestion path: resolve any wrapper, dual-fetch (honest + Happ, the
     // richer wins), and normalize. Convert to a self-contained config, or pass a
     // clash doc through so the native validateConfig surfaces an honest error.
@@ -264,7 +266,7 @@ extension ProfileExtension on Profile {
       autoUpdateDuration: meta.updateHours != null && meta.updateHours! > 0
           ? Duration(hours: meta.updateHours!)
           : autoUpdateDuration,
-    ).saveFile(bytes);
+    ).saveFile(bytes, lane: lane);
     await (await originalFile).safeWriteAsBytes(converted);
     return updated;
   }
@@ -289,7 +291,7 @@ extension ProfileExtension on Profile {
         configTargets(content),
       );
       if (dangling.isNotEmpty) {
-        globalState.showNotifier(
+        uiHost.showNotifier(
           appLocalizations.appRoutingDanglingTargets(dangling.length),
         );
       }
@@ -316,11 +318,11 @@ extension ProfileExtension on Profile {
       );
       if (!result.changed) return freshBytes;
       if (result.rerouted > 0) {
-        globalState.showNotifier(
+        uiHost.showNotifier(
           appLocalizations.edAAppsRerouted(result.rerouted, result.exit),
         );
       } else if (result.overlaid + result.conflicts > 0) {
-        globalState.showNotifier(
+        uiHost.showNotifier(
           appLocalizations.appRoutingRulesReapplied(
             result.overlaid,
             result.conflicts,
@@ -334,7 +336,8 @@ extension ProfileExtension on Profile {
     }
   }
 
-  Future<Profile> saveFile(Uint8List bytes) async {
+  /// [lane]: the lane of profile writes ([profileQueueProvider]).
+  Future<Profile> saveFile(Uint8List bytes, {required SerialQueue lane}) async {
     final path = await appPath.tempFilePath;
     final tempFile = File(path);
     await tempFile.safeWriteAsBytes(bytes);
@@ -351,7 +354,7 @@ extension ProfileExtension on Profile {
       final mFile = await file;
       // Inside an apply or an edit that updates the subscription it runs in
       // that turn.
-      await globalState.profileQueue.run(() => tempFile.copy(mFile.path));
+      await lane.run(() => tempFile.copy(mFile.path));
       _logImportWarnings(bytes);
       return copyWith(lastUpdateDate: DateTime.now());
     } finally {

@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:flint/common/common.dart';
+import 'package:flint/ui/ui_host.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flint/state.dart';
 import 'package:flint/telemetry/providers.dart';
 import 'package:flint/telemetry/telemetry.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -104,7 +104,7 @@ class TelemetryView extends ConsumerWidget {
               icon: IskraIcons.external,
               title: l.setTelemetryPrivacy,
               trailing: const IskraTrailing.chevron(),
-              onTap: () => globalState.openUrl(privacyUrl),
+              onTap: () => uiHost.openUrl(privacyUrl),
             ),
           ],
         ),

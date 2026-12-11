@@ -16,7 +16,7 @@ extension ProfileWriteController on AppController {
   // Writes [next] as the profile's file ([saveProfileText]) and applies it
   // when the profile is the active one. Returns why it was refused, or null.
   Future<String?> writeProfileText(int profileId, String next) =>
-      globalState.profileQueue.run(
+      _profileQueue.run(
         () async => saveProfileText(
           file: File(await appPath.getProfilePath(profileId.toString())),
           releasedApps: File(
@@ -101,7 +101,7 @@ extension ProfileWriteController on AppController {
         put: putProfile,
         download: (profile) async {
           try {
-            return await profile.update();
+            return await profile.update(lane: _profileQueue);
           } catch (e) {
             failure = e;
             rethrow;

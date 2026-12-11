@@ -117,7 +117,7 @@ extension ProxiesControllerExt on AppController {
     // tearing its connections down would drop live sessions for nothing. The
     // app already stored the pick, so say why the node on screen is not live.
     if (error.isNotEmpty) {
-      globalState.showNotifier(error);
+      _ui.showNotifier(error);
       return;
     }
     if (_ref.read(appSettingProvider).closeConnections) {
@@ -137,7 +137,7 @@ extension ProxiesControllerExt on AppController {
   }) {
     final isComputedSelected = groupType.isComputedSelected;
     if (!isComputedSelected && groupType != GroupType.Selector) {
-      globalState.showNotifier(appLocalizations.notSelectedTip);
+      _ui.showNotifier(appLocalizations.notSelectedTip);
       return false;
     }
     final current = _ref.read(getProxyNameProvider(groupName));

@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:collection';
 
+import 'package:flint/services/profile_queue.dart';
 import 'package:flint/common/common.dart';
+import 'package:flint/ui/ui_host.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/core/core.dart';
 import 'package:flint/enum/enum.dart';
@@ -15,7 +17,6 @@ import 'package:flint/providers/config.dart';
 import 'package:flint/providers/core_failure.dart';
 import 'package:flint/providers/state.dart';
 import 'package:flint/providers/tunnel_run.dart';
-import 'package:flint/state.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' show join;
@@ -73,10 +74,10 @@ class _CoreContainerState extends ConsumerState<CoreManager>
           .read(appControllerProvider)
           .applyProfileVerdict(force: true, silence: true),
       onRolledBack: () =>
-          globalState.showNotifier(appLocalizations.setChangeRefused),
-      needed: () => globalState.profileQueue.run(
-        ref.read(appControllerProvider).needSetup,
-      ),
+          uiHost.showNotifier(appLocalizations.setChangeRefused),
+      needed: () => ref
+          .read(profileQueueProvider)
+          .run(ref.read(appControllerProvider).needSetup),
     );
     ref.listenManual(coldConfigInputsProvider, (prev, next) {
       reapplyOnColdChange(prev, next, _coldQueue.changed);
@@ -94,7 +95,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     ref.listenManual(coreFailureProvider, (_, reason) {
       if (reason != null &&
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
-        globalState.showNotifier(reason);
+        uiHost.showNotifier(reason);
       }
     });
     ref.listenManual(isStartProvider, (prev, next) {
@@ -197,7 +198,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     if (log.logLevel == LogLevel.error &&
         !_isProbeNoise(log.payload) &&
         !isRuleListFailure(log.payload)) {
-      globalState.showNotifier(log.payload);
+      uiHost.showNotifier(log.payload);
     }
   }
 
@@ -220,7 +221,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
             coreController.updateExternalProvider(name: name, type: 'Rule'),
       );
       if (empty.isEmpty || !mounted) return;
-      globalState.showNotifier(
+      uiHost.showNotifier(
         [
           for (final (:name, :error) in empty)
             isMissingList(error)
