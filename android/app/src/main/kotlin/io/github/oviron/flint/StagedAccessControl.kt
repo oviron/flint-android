@@ -105,13 +105,20 @@ internal data class StartPlan(val staged: Staged, val state: SharedState, val ca
 // within a turn of the coordinator just before it does: the [planned] ones
 // while the accepted config is still the [plannedGeneration] the start applied;
 // the accepted ones ([accepted]) once another apply (the app's, while Android's
-// consent was up) replaced it, as the core runs that one now.
+// consent was up) replaced it, as the core runs that one now. None while an
+// apply is in [doubt] (its answer and the fence after it lost): the core may
+// run a config whose app set and port the tunnel would not have.
 internal fun establishOptions(
     planned: VpnOptions?,
     plannedGeneration: Long,
     acceptedGeneration: Long,
+    doubt: Long?,
     accepted: () -> VpnOptions?,
-): VpnOptions? = if (acceptedGeneration == plannedGeneration) planned else accepted()
+): VpnOptions? = when {
+    doubt != null -> null
+    acceptedGeneration == plannedGeneration -> planned
+    else -> accepted()
+}
 
 // Decided within a turn of the coordinator, which has settled what a crash
 // left, so the snapshot read ([settings], once) is the one config.yaml goes

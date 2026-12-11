@@ -171,8 +171,16 @@ class AcceptedSnapshotTest {
         val planned = options(apps("org.example.bank"))
         val accepted = options(apps("org.example.work"))
 
-        assertEquals(planned, establishOptions(planned, 5, 5) { error("not read") })
-        assertEquals(accepted, establishOptions(planned, 5, 6) { accepted })
+        assertEquals(planned, establishOptions(planned, 5, 5, doubt = null) { error("not read") })
+        assertEquals(accepted, establishOptions(planned, 5, 6, doubt = null) { accepted })
+    }
+
+    @Test
+    fun `no tunnel is established while an apply is in doubt, the plan's generation or not`() {
+        val planned = options(apps("org.example.bank"))
+
+        assertNull(establishOptions(planned, 5, 5, doubt = 6) { planned })
+        assertNull(establishOptions(planned, 5, 6, doubt = 7) { planned })
     }
 
     @Test

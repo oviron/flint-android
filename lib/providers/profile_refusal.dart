@@ -93,7 +93,17 @@ class ApplyStop extends ApplyOutcome {
 /// failed the proxy check.
 class ProfileSwitchGuard {
   int? _lastGood;
+  var _accepted = false;
   ({String reason, int kept})? _pending;
+
+  /// The core runs a config accepted before this engine (a start from the
+  /// tile, a switch without the app): the snapshot the Android side keeps
+  /// names its [profileId]. A refusal then keeps the tunnel, and that
+  /// profile is the way back until one applies here.
+  void knowAccepted(int? profileId) {
+    _accepted = true;
+    _lastGood ??= profileId;
+  }
 
   ApplyOutcome finish({
     required int? attempted,
@@ -106,6 +116,7 @@ class ProfileSwitchGuard {
     final pending = _pending;
     final restoring = pending != null && pending.kept == attempted;
     if (failure == null) {
+      _accepted = true;
       _lastGood = attempted;
       _pending = null;
       return ApplyDone(restoring ? pending : null);
@@ -113,11 +124,11 @@ class ProfileSwitchGuard {
     if (restoring) _pending = null;
     if (attempted != current) return const ApplyStale();
     final keep = _lastGood;
-    // A refusal leaves the core on what it ran: once anything was accepted
-    // in this run, that is a config the app knows, and the tunnel stays.
-    if (keep == null) return ApplyStop(failure);
+    // A refusal leaves the core on what it ran: once any config was
+    // accepted, in this run or before it, the tunnel stays on it.
+    if (!_accepted) return ApplyStop(failure);
     if (restoring) return ApplyKept(failure);
-    if (keep != attempted && profileIds.contains(keep)) {
+    if (keep != null && keep != attempted && profileIds.contains(keep)) {
       _pending = (reason: failure, kept: keep);
       return ApplyRollback(keep);
     }

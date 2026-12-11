@@ -121,6 +121,14 @@ class PendingConfigTest {
         }
 
     @Test
+    fun `a power loss at any step of keeping an apply the core turned out to run leaves one pair`() =
+        everyPowerLoss(old = "old" to 3L, new = "new" to 7L) { config ->
+            config.begin(1, snapshot(7)) { it.writeText("new") }
+            config.leaveUnknown(1)
+            config.resolve(ran = true)
+        }
+
+    @Test
     fun `a power loss at any step of a hot change leaves one pair`() =
         everyPowerLoss(old = "old" to 3L, new = "mixed-port: 7891" to 3L) { config ->
             config.begin(1, snapshot(3)) { it.writeText("mixed-port: 7891") }

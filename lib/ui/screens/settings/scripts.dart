@@ -184,7 +184,11 @@ Future<ScriptRefreshResult> refreshScript(
             },
           );
     }
-    final saved = await (save ?? (s, c) => s.save(c))(current, content);
+    // In the profile lane, where a take-back of an earlier version checks
+    // and writes as one step: neither lands inside the other.
+    final saved = await container
+        .read(settingsUndoJournalProvider)
+        .lane(() => (save ?? (s, c) => s.save(c))(current, content));
     if (gone()) {
       // Deleted while the file was written: take the file back out too.
       // (A manual edit cannot land here: the editor does not open while a
@@ -361,7 +365,11 @@ class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
             return stored != null && await stored.content == content;
           },
         );
-    next = await next.save(content);
+    // In the profile lane, as the take-back of an earlier save runs there.
+    final unsaved = next;
+    next = await container
+        .read(settingsUndoJournalProvider)
+        .lane(() => unsaved.save(content));
     final url = _editingUrl;
     if (url != null) {
       if (url.isEmpty) {

@@ -12,6 +12,7 @@ import 'package:flint/common/inbound_auth.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/services/profile_queue.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
@@ -239,6 +240,7 @@ class ColdCommand {
   /// Whether what is stored is still what this change wrote; its [undo]
   /// runs only then, so it never takes back a later save of the same thing.
   final Future<bool> Function() written;
+  final Lane _lane;
   ColdSettlement? _settlement;
 
   ColdCommand._(
@@ -248,6 +250,17 @@ class ColdCommand {
     required this.script,
     required this.undo,
     required this.written,
+    required Lane lane,
+  }) : _lane = lane;
+
+  /// Takes the change back if the store still holds what it wrote: the
+  /// check and the undo are one step of the profile lane, where every save
+  /// runs too, so a save cannot land between them and be overwritten. False
+  /// when a later save replaced it.
+  Future<bool> takeBack() => _lane(() async {
+    if (!await written()) return false;
+    await undo();
+    return true;
   });
 
   /// How it ended; null while it waits for its change to be applied.
@@ -266,10 +279,16 @@ class ColdCommand {
 class SettingsUndoJournal {
   /// The setup of the profile in use, as the settings apply sees it.
   final SetupState? Function() inUse;
+
+  /// The profile lane, where a take-back and every save run one at a time.
+  final Lane lane;
   final _pending = <ColdCommand>[];
   var _revision = 0;
 
-  SettingsUndoJournal({required this.inUse});
+  SettingsUndoJournal({required this.inUse, Lane? lane})
+    : lane = lane ?? _direct;
+
+  static Future<T> _direct<T>(Future<T> Function() step) => step();
 
   /// Records a change of [rules] or [script] about to be made, with its
   /// [undo]; [adds] for a rule that is new, which every profile takes in.
@@ -293,6 +312,7 @@ class SettingsUndoJournal {
       script: script,
       undo: undo,
       written: written ?? () async => true,
+      lane: lane,
     );
     if (command._names && !adds && !_touches(setup, command)) {
       command._settle(ColdSettlement.unvalidated);
@@ -332,9 +352,14 @@ class SettingsUndoJournal {
 }
 
 final settingsUndoJournalProvider = Provider<SettingsUndoJournal>(
-  (ref) =>
-      SettingsUndoJournal(inUse: () => ref.read(currentSetupStateProvider)),
+  (ref) => SettingsUndoJournal(
+    inUse: () => ref.read(currentSetupStateProvider),
+    lane: ref.read(profileQueueProvider).run,
+  ),
 );
+
+/// Runs a step alone in its lane.
+typedef Lane = Future<T> Function<T>(Future<T> Function() step);
 
 /// One settings change waiting to be applied: the state before and after
 /// it, and the database changes that came with it.
@@ -480,11 +505,10 @@ class ColdApplyQueue {
       ..sort((a, b) => b.revision.compareTo(a.revision));
     for (final command in newestFirst) {
       if (last != ApplyVerdict.refused) break;
-      if (!await command.written()) {
+      if (!await command.takeBack()) {
         command._settle(ColdSettlement.superseded);
         continue;
       }
-      await command.undo();
       command._settle(ColdSettlement.undone);
       onRolledBack();
       last = await apply();

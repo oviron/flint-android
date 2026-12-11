@@ -144,8 +144,19 @@ class PendingConfig(private val dir: File, private val disk: Disk = SyncedDisk) 
 
     // The core said whether the apply in doubt ran ([ran]): an open one is kept
     // or put back, and what runs is known again.
+    // The journal says "committed" before a file changes, so a power loss at
+    // any step recovers to the candidate with its snapshot, never one with
+    // the other's.
     fun resolve(ran: Boolean) {
-        readJournal()?.let { entry -> if (ran) settle(entry) else undo(entry) }
+        readJournal()?.let { entry ->
+            if (ran) {
+                val committed = entry.copy(state = COMMITTED)
+                writeJournal(committed)
+                settle(committed)
+            } else {
+                undo(entry)
+            }
+        }
         markKnown()
     }
 
