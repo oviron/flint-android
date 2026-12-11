@@ -22,7 +22,7 @@ const quickStartTunnelVersion = 5;
 Future<Config> migrateStoredConfig(
   Map<String, Object?>? configMap, {
   Future<void> Function()? seedAccepted,
-  Future<void> Function()? repairProfiles,
+  Future<bool> Function()? repairProfiles,
 }) async {
   final oldVersion = await preferences.getVersion();
   final Config config;
@@ -45,12 +45,12 @@ Future<Config> migrateStoredConfig(
         'tunnelAccessControl',
       ]);
     }
-    // The repair passes by a profile it cannot read; should it fail
-    // whole, the launch goes on and the next one tries it again.
+    // A profile the repair could not read, or a repair that fails whole,
+    // is left for the next launch, which tries it again; this one goes on.
     var repaired = true;
     if (oldVersion < quickStartTunnelVersion) {
       try {
-        await repairProfiles?.call();
+        repaired = await repairProfiles?.call() ?? true;
       } catch (e) {
         repaired = false;
         commonPrint.log(

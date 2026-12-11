@@ -202,7 +202,7 @@ void main() {
 
     String path(int id) => join(dir.path, '$id.yaml');
 
-    Future<void> repair({bool sync = true}) => repairQuickStartTunnels(
+    Future<bool> repair({bool sync = true}) => repairQuickStartTunnels(
       db.profilesDao,
       profilePath: (id) async => path(id),
       sync: sync ? (paths) async => synced.add(paths) : null,
@@ -279,7 +279,8 @@ void main() {
       File(path(1)).writeAsBytesSync([0xff, 0xfe, 0x00, 0xc3]);
       File(path(2)).writeAsStringSync(_flintAlone(_envelope()));
 
-      await repair();
+      // Left for the next launch to try again.
+      expect(await repair(), isFalse);
 
       expect(File(path(1)).readAsBytesSync(), [0xff, 0xfe, 0x00, 0xc3]);
       expect(
@@ -287,6 +288,27 @@ void main() {
         applyQuickStartRouting(_envelope()),
       );
       expect(lines.single, startsWith('quick start repair: profile 1 unread'));
+    });
+
+    test('a profile whose last download does not read is left for the next '
+        'launch', () async {
+      await db.profiles.put(
+        _profile(1, url: 'https://sub.example.com/a').toCompanion(),
+      );
+      File(path(1)).writeAsStringSync(_flintAlone(_envelope()));
+      File(join(dir.path, originalFileName('1')))
+        ..createSync(recursive: true)
+        ..writeAsBytesSync([0xff, 0xfe]);
+
+      expect(await repair(), isFalse);
+      expect(File(path(1)).readAsStringSync(), _flintAlone(_envelope()));
+    });
+
+    test('nothing left unread: done', () async {
+      await db.profiles.put(_profile(1).toCompanion());
+      File(path(1)).writeAsStringSync(_flintAlone(_envelope()));
+
+      expect(await repair(), isTrue);
     });
 
     test('an edited profile is not read at all', () async {

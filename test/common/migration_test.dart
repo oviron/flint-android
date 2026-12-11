@@ -306,7 +306,10 @@ void main() {
       () async {
         await store.setInt('version', 4);
         var repairs = 0;
-        Future<void> repair() async => repairs++;
+        Future<bool> repair() async {
+          repairs++;
+          return true;
+        }
 
         await migrateStoredConfig({}, repairProfiles: repair);
         expect(repairs, 1);
@@ -326,6 +329,20 @@ void main() {
       );
       expect(config, isA<Config>());
       expect(store.getInt('version'), 4);
+    });
+
+    test('a repair that left a profile unread is tried again at the next '
+        'launch', () async {
+      await store.setInt('version', 4);
+      var repairs = 0;
+      Future<bool> repair() async => ++repairs > 1;
+
+      await migrateStoredConfig({}, repairProfiles: repair);
+      expect(store.getInt('version'), 4);
+
+      await migrateStoredConfig({}, repairProfiles: repair);
+      expect(repairs, 2);
+      expect(store.getInt('version'), preferencesVersion);
     });
   });
 
