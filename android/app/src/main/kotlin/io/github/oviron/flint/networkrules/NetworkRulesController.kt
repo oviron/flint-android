@@ -40,7 +40,9 @@ import java.io.IOException
 import java.util.concurrent.atomic.AtomicLong
 
 // [decision] is what the rules want, applied unless [override] is set; [ruleId]
-// is the matched rule, null when the default action applies.
+// is the matched rule, null when the default action applies. [number] is the
+// decision's, which grows with each one: Dart drops a start a switch carried
+// for an older decision when a newer one does not want the VPN on.
 data class NetworkRulesStatus(
     val type: NetworkRuleType,
     val ssid: String?,
@@ -48,6 +50,7 @@ data class NetworkRulesStatus(
     val reason: String,
     val ruleId: Int?,
     val override: ManualOverride?,
+    val number: Long,
 )
 
 // The brain: reads the rules mirror, computes the decision for the current
@@ -99,10 +102,11 @@ object NetworkRulesController {
     // Set while the Flutter engine is attached. When present, a profile switch
     // is routed through Dart (applyProfile) so the UI/providers stay coherent
     // instead of the resident swapping config.yaml directly. Takes the profile,
-    // the request number Dart names the switch by (switchSettled), and whether
-    // Dart starts the tunnel once the switch has ended.
+    // the request number Dart names the switch by (switchSettled), whether
+    // Dart starts the tunnel once the switch has ended, and the number of the
+    // decision it belongs to (NetworkRulesStatus.number).
     @Volatile
-    var profileSwitchListener: ((Long, Long, Boolean) -> Unit)? = null
+    var profileSwitchListener: ((Long, Long, Boolean, Long) -> Unit)? = null
 
     // Dart says where the switch it got as [request] ended: [active] runs, the
     // rule's profile or, refused, the one before. Either is the engine's doing.
@@ -177,7 +181,11 @@ object NetworkRulesController {
         val resolution: NetworkResolution
         val override: ManualOverride?
         val active: Long?
+        val number: Long
         mutex.withLock {
+            // Numbered in the order decided, each told to Dart, the ones that
+            // change nothing here (the tunnel already down for a STOP) too.
+            number = decisions.incrementAndGet()
             // Under the mutex, so a reset queued by stop() cannot clear a newer one.
             lastSnapshot = snapshot
             lastSnapshotKey = key
@@ -209,16 +217,17 @@ object NetworkRulesController {
                 buildReason(snapshot, resolution),
                 resolution.ruleId,
                 override,
+                number,
             ),
         )
-        if (override == null) actuate(resolution, active)
+        if (override == null) actuate(resolution, active, number)
     }
 
-    // Each action carries this decision's number as its cause, so the run state it
+    // Each action carries this decision's [number] as its cause, so the run state it
     // brings about, however late, is not taken for a toggle by hand. The State
     // call runs OUTSIDE the mutex, never held across State.runLock.
-    private suspend fun actuate(resolution: NetworkResolution, active: Long?) {
-        val cause = RunCause.Engine(decisions.incrementAndGet())
+    private suspend fun actuate(resolution: NetworkResolution, active: Long?, number: Long) {
+        val cause = RunCause.Engine(number)
         ProfileApplier.decided(resolution)
         val foreground = profileSwitchListener
         val runState = State.runState
@@ -243,7 +252,7 @@ object NetworkRulesController {
                 engineProfile = request?.let { engineProfileApplied(profileTarget, active, it) }
             }
             val toDart = if (foreground != null && request != null) {
-                { id: Long -> foreground(id, request, startWithSwitch) }
+                { id: Long -> foreground(id, request, startWithSwitch, number) }
             } else {
                 null
             }

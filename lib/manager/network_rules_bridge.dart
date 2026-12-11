@@ -8,7 +8,7 @@ import 'package:flint/controllers/profile_applier.dart';
 import 'package:flint/controllers/network_rules_cache_controller.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/network_rules/mirror.dart';
-import 'package:flint/network_rules/model.dart';
+import 'package:flint/network_rules/engine.dart';
 import 'package:flint/network_rules/plugin.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/config.dart';
@@ -40,6 +40,9 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
     writeMirror: () => _writeQueue.schedule(_write, rebake: false),
     settle: _plugin.switchSettled,
   );
+
+  // What the engine decided last, for the start a switch carries.
+  final _decisions = EngineDecisions();
 
   @override
   void initState() {
@@ -130,27 +133,33 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
   // Engine asked (Flutter alive) for a profile switch: route it through the
   // app's own machinery so currentProfile + config + UI stay coherent, rather
   // than the resident swapping config.yaml behind Dart's back.
-  void _onSwitchProfile(int profileId, int request, bool start) => unawaited(
-    _switches.run(
-      request,
-      (settled) => switchForNetworkRule(
-        profileId,
-        request: request,
-        current: () => mounted ? ref.read(currentProfileIdProvider) : null,
-        lastApplied: loadAppliedProfileId,
-        switchProfile: ref.read(profileApplierProvider).switchProfile,
-        settled: settled,
-        // Queued now, not awaited: a start may wait on Android's consent.
-        thenStart: start
-            ? (request) async => unawaited(
-                ref
-                    .read(runControllerProvider)
-                    .want(true, source: WishSource.service, request: request),
-              )
-            : null,
-      ),
-    ),
-  );
+  void _onSwitchProfile(int profileId, int request, bool start, int? number) =>
+      unawaited(
+        _switches.run(
+          request,
+          (settled) => switchForNetworkRule(
+            profileId,
+            request: request,
+            current: () => mounted ? ref.read(currentProfileIdProvider) : null,
+            lastApplied: loadAppliedProfileId,
+            switchProfile: ref.read(profileApplierProvider).switchProfile,
+            settled: settled,
+            // Queued now, not awaited: a start may wait on Android's consent.
+            thenStart: start
+                ? (request) async => unawaited(
+                    ref
+                        .read(runControllerProvider)
+                        .want(
+                          true,
+                          source: WishSource.service,
+                          request: request,
+                        ),
+                  )
+                : null,
+            startStands: () => mounted && _decisions.startStands(number),
+          ),
+        ),
+      );
 
   Future<void> _onRulesChanged() async {
     await _rebakeMirror();
@@ -172,6 +181,7 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
   }
 
   void _onStatus(NetworkRuleStatus status) {
+    _decisions.heard(status);
     if (!mounted) return;
     ref.read(currentNetworkSnapshotProvider.notifier).update(status.snapshot);
     ref.read(lastNetworkRuleStatusProvider.notifier).update(status);
@@ -226,6 +236,34 @@ class RuleSwitches {
   }
 }
 
+/// The engine's decisions as the service tells them ([NetworkRuleStatus]), in
+/// the order of their numbers: told out of turn, an older one counts for
+/// nothing.
+class EngineDecisions {
+  int? _latest;
+  var _starts = false;
+
+  void heard(NetworkRuleStatus status) {
+    final number = status.number;
+    final latest = _latest;
+    if (number == null || (latest != null && number < latest)) return;
+    _latest = number;
+    _starts =
+        status.decision == NetworkDecision.start &&
+        status.manualOverride == null;
+  }
+
+  /// Whether the start that decision [number] handed over with a switch still
+  /// stands once the switch has ended: no later decision has said otherwise
+  /// (off, leave as is, or a change by hand). The phone may have moved to a
+  /// network whose rule keeps the VPN off; with the tunnel down the service
+  /// had nothing to stop, and the start must not bring it up there.
+  bool startStands(int? number) {
+    final latest = _latest;
+    return number == null || latest == null || latest < number || _starts;
+  }
+}
+
 /// A network rule's switch to [profileId] with the app open, handed over as
 /// [request]: one apply that carries the profile the core last took, so a
 /// refused one brings that back in the same step instead of the tunnel going
@@ -234,7 +272,8 @@ class RuleSwitches {
 /// rule's or the one before, so the service takes either for the rule's.
 /// With the tunnel down and the rule wanting it up, the switch carries the
 /// start ([thenStart], under [request]): a start of its own could bring the
-/// tunnel up on the profile loaded before the rule's is applied.
+/// tunnel up on the profile loaded before the rule's is applied. It runs only
+/// if it still [startStands] once the switch has ended.
 Future<void> switchForNetworkRule(
   int profileId, {
   required int request,
@@ -244,6 +283,7 @@ Future<void> switchForNetworkRule(
   switchProfile,
   required Future<void> Function(int? profileId) settled,
   Future<void> Function(int request)? thenStart,
+  bool Function()? startStands,
 }) async {
   int? fallback;
   try {
@@ -256,6 +296,8 @@ Future<void> switchForNetworkRule(
   } finally {
     final now = current();
     await settled(now == profileId || now == fallback ? now : null);
-    if (thenStart != null) await thenStart(request);
+    if (thenStart != null && (startStands?.call() ?? true)) {
+      await thenStart(request);
+    }
   }
 }

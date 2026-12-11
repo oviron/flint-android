@@ -16,12 +16,11 @@ object NetworkRulesPreview {
             NetworkRuleType.entries.firstOrNull { it.name == type } ?: NetworkRuleType.NONE,
             ssid,
         )
-        val rules = NetworkRulesCodec.parse(mirror)
-        val resolution = NetworkRulesEngine.resolveFull(rules, snapshot)
+        val (resolution, ordered) = NetworkRulesEngine.resolveWithOrder(NetworkRulesCodec.parse(mirror), snapshot)
         return mapOf(
             "decision" to resolution.decision.name,
             "ruleId" to resolution.ruleId,
-            "order" to rules.rules.sortedWith(networkRuleComparator).map {
+            "order" to ordered.map {
                 mapOf("id" to it.id, "tier" to it.specificity())
             },
         )
