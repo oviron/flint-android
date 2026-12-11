@@ -7,7 +7,14 @@ enum class RunPhase { PENDING, RUNNING, STOPPED }
 // profile, on and off as they are (PROFILE); or as a start with its profile,
 // for a tunnel an older decision stopped to restart and never brought back
 // (RESTART: a decision that leaves the VPN as it is keeps it on as it was).
-enum class ReplayMode { FULL, PROFILE, RESTART }
+enum class ReplayMode {
+    FULL, PROFILE, RESTART;
+
+    // The decision as it is acted on in this mode: a restart is a start with
+    // its profile, which with the app open the switch to it carries.
+    fun applyTo(resolution: NetworkResolution): NetworkResolution =
+        if (this == RESTART) resolution.copy(decision = NetworkDecision.START) else resolution
+}
 
 // The decision numbered [number] to act on again, as it was first: [decision]
 // carries what that needs (its profile, staged or switched to).
@@ -172,19 +179,29 @@ class DecisionReconciler<D>(private val log: (String) -> Unit = {}) {
     }
 
     // Whether what runs in [phase] is not what the latest decision wants.
-    private fun differs(phase: RunPhase): Boolean = when (wants) {
+    // Overridden by hand, on and off are the person's: nothing differs there.
+    private fun differs(phase: RunPhase): Boolean = when (wants.takeIf { override == null }) {
         true -> phase == RunPhase.STOPPED && startsItself
         false -> phase == RunPhase.RUNNING
         null -> false
     }
 
     // Whether the tunnel runs on another profile than the one the latest
-    // decision picks, whether it wants the VPN on or leaves it as it is: on and
-    // off stay as they are, the profile is switched.
+    // decision picks, whether it wants the VPN on or leaves it as it is, or the
+    // person turned it on or off by hand: on and off stay as they are, the
+    // profile is switched. A profile picked by hand stays.
     private fun otherProfile(phase: RunPhase, running: Long?): Boolean {
         val wanted = profile
-        return wants != false && phase == RunPhase.RUNNING &&
-            wanted != null && running != null && running != wanted
+        return (wants != false || override != null) && override != ManualOverride.PROFILE &&
+            phase == RunPhase.RUNNING && wanted != null && running != null && running != wanted
+    }
+
+    // The change by hand that holds on this network now, if any.
+    private var override: ManualOverride? = null
+
+    @Synchronized
+    fun overridden(override: ManualOverride?) {
+        this.override = override
     }
 
     // Whether decision [number] is still the latest: a replay checks it again

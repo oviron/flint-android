@@ -147,6 +147,20 @@ object NetworkRulesController {
         runStateJob = scope.launch {
             State.runStateFlow.drop(1).collect { onRunStateChanged(it) }
         }
+        State.revokeListener = { scope.launch { onRevoked() } }
+    }
+
+    // The person's off (a revoke) for a run a sync with :remote may already
+    // have found gone, whose STOP then carried no revoke: VPN_OFF all the same.
+    private suspend fun onRevoked() {
+        val changed = mutex.withLock {
+            val next = overrideAfterTransition(manualOverride, false, engineDesired, RunCause.Revoke)
+            if (next == manualOverride) return@withLock null
+            manualOverride = next
+            reconciler.overridden(next)
+            status?.copy(override = next)
+        }
+        changed?.let { publish(it) }
     }
 
     // A hot switch still queued is dropped, and what the controller knew is
@@ -159,6 +173,7 @@ object NetworkRulesController {
         observer = null
         runStateJob?.cancel()
         runStateJob = null
+        State.revokeListener = null
         ProfileApplier.dropQueued()
         scope.launch(start = CoroutineStart.UNDISPATCHED) { mutex.withLock { resetLocked() } }
     }
@@ -262,7 +277,7 @@ object NetworkRulesController {
         mode: ReplayMode = ReplayMode.FULL,
     ) {
         val cause = RunCause.Engine(number)
-        val resolution = if (mode == ReplayMode.RESTART) decided.copy(decision = NetworkDecision.START) else decided
+        val resolution = mode.applyTo(decided)
         ProfileApplier.decided(resolution)
         val foreground = profileSwitchListener
         val running = State.runState == RunState.START
@@ -319,16 +334,17 @@ object NetworkRulesController {
         val resolution = decided.resolution
         reconciler.decided(
             number,
-            wants = if (override != null) null else engineDesire(resolution.decision),
+            wants = engineDesire(resolution.decision),
             decision = decided,
             startsItself = engineStartsItself(
                 resolution,
                 running = State.runState == RunState.START,
                 switchToApp = profileSwitchListener != null,
             ),
-            // On or off by hand leaves the profile to the rule; one picked by hand stays.
-            profile = resolution.profileId.takeUnless { override == ManualOverride.PROFILE },
+            profile = resolution.profileId,
         )
+        // On or off by hand leaves the profile to the rule; one picked by hand stays.
+        reconciler.overridden(override)
     }
 
     // The profile the core runs, as its accepted config says; null when unknown.
@@ -371,6 +387,7 @@ object NetworkRulesController {
                     changed = status?.copy(override = next)
                 }
             }
+            reconciler.overridden(manualOverride)
             val replay = reconciler.settled(phase, by, runningProfile)
             val after = afterSettle(
                 replay,
