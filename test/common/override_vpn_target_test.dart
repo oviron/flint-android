@@ -49,14 +49,34 @@ void main() {
     },
   );
 
-  test('without any group the rule is left out, not sent nowhere', () async {
+  test('without any group the build is refused, not run without the rule', () {
+    // Left out, the rule would let its traffic fall to MATCH,DIRECT.
+    expect(
+      _rules(
+        {
+          'rules': ['MATCH,DIRECT'],
+        },
+        [vpnRule],
+      ),
+      throwsA(
+        isA<NoExitGroupException>().having(
+          (e) => '$e',
+          'text',
+          contains('no proxy group'),
+        ),
+      ),
+    );
+  });
+
+  test('without any group a config with no rule via VPN is built', () async {
+    const direct = Rule(id: 2, value: 'DOMAIN,a.example,DIRECT');
     final rules = await _rules(
       {
         'rules': ['MATCH,DIRECT'],
       },
-      [vpnRule],
+      [direct],
     );
-    expect(rules.join('\n'), isNot(contains('a.example')));
+    expect(rules, contains('DOMAIN,a.example,DIRECT'));
   });
 
   test('the exit group: MATCH target, scenario, visible selector, first', () {

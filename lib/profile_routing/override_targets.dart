@@ -5,6 +5,21 @@ import 'package:flint/profile_routing/exit_group.dart';
 /// a subscription that renames or replaces its groups.
 const overrideVpnTarget = '@VPN';
 
+/// Why a config is not built: Override rules send [rules] connections via
+/// VPN and the config has no proxy group to send them to. Left out, they
+/// would let that traffic fall to the rules below them, often straight past
+/// the VPN.
+class NoExitGroupException implements Exception {
+  final int rules;
+
+  const NoExitGroupException(this.rules);
+
+  @override
+  String toString() =>
+      '$rules Override rule(s) send traffic via VPN, '
+      'but the profile has no proxy group to send it to';
+}
+
 /// The exit group of a built config, read as the routing model reads a
 /// profile ([exitGroupOf]); null when the config has no groups.
 String? exitGroupOfConfig(Map<dynamic, dynamic> config) {
