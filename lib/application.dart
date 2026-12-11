@@ -1,9 +1,7 @@
 import 'dart:async';
 
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
-import 'package:flint/controllers/run_controller.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/ui/ui_host.dart';
 import 'package:flint/enum/enum.dart';
@@ -12,7 +10,6 @@ import 'package:flint/manager/manager.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flint/providers/vpn_reestablish_signal.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/shell/shell.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,7 +29,6 @@ class Application extends ConsumerStatefulWidget {
 class ApplicationState extends ConsumerState<Application> {
   // Read here once: the exit in dispose runs when the graph may be gone.
   late final AppController _controller = ref.read(appControllerProvider);
-  bool _preHasVpn = false;
 
   final _pageTransitionsTheme = const PageTransitionsTheme(
     builders: <TargetPlatform, PageTransitionsBuilder>{
@@ -58,14 +54,7 @@ class ApplicationState extends ConsumerState<Application> {
   @override
   void initState() {
     super.initState();
-    // Another network under the VPN: a tunnel that passes nothing may be set
-    // up again once more.
-    // The VPN's list of kinds may stay the same: the check looks again too.
-    app?.listenUnderlyingNetwork((id) {
-      if (ref.read(tunnelRecreateProvider.notifier).underlying(id)) {
-        ref.read(runControllerProvider).addCheckIp();
-      }
-    });
+    _controller.watchUnderlyingNetwork();
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) async {
       try {
         await _controller.launch();
@@ -91,15 +80,8 @@ class ApplicationState extends ConsumerState<Application> {
         child: CoreManager(
           child: NetworkRulesBridge(
             child: ConnectivityManager(
-              onConnectivityChanged: (results) async {
-                commonPrint.log('connectivityChanged ${results.toString()}');
-                unawaited(_controller.updateLocalIp());
-                final hasVpn = results.contains(ConnectivityResult.vpn);
-                if (_preHasVpn == hasVpn) {
-                  ref.read(runControllerProvider).addCheckIp();
-                }
-                _preHasVpn = hasVpn;
-              },
+              onConnectivityChanged: (results) async =>
+                  _controller.connectivityChanged(results),
               child: child,
             ),
           ),
@@ -160,7 +142,7 @@ class ApplicationState extends ConsumerState<Application> {
   @override
   void dispose() {
     linkManager.destroy();
-    unawaited(_controller.handleExit());
+    unawaited(_controller.close());
     super.dispose();
   }
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flint/ui/screens/home/tunnel_control.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/own_route.dart';
@@ -84,6 +85,25 @@ void main() {
       expect(PlatformDispatcher.instance.onError, same(platform));
     },
   );
+
+  test('another network looks at the IP again; the VPN coming or going '
+      'leaves it to the run state', () async {
+    final h = harness();
+    int checks() => h.read(checkIpNumProvider);
+    final before = checks();
+
+    h.controller.connectivityChanged([ConnectivityResult.wifi]);
+    expect(checks(), before + 1);
+    h.controller.connectivityChanged([ConnectivityResult.vpn]);
+    expect(checks(), before + 1, reason: 'the VPN came');
+    h.controller.connectivityChanged([
+      ConnectivityResult.vpn,
+      ConnectivityResult.mobile,
+    ]);
+    expect(checks(), before + 2);
+    h.controller.connectivityChanged([ConnectivityResult.mobile]);
+    expect(checks(), before + 2, reason: 'the VPN went');
+  });
 
   group('while the launch runs', () {
     test('a rebuild of a tunnel that was up runs after the launch, '

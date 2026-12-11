@@ -252,6 +252,8 @@ class Loading extends _$Loading with AutoDisposeNotifierMixin {
 
   @override
   bool build(LoadingTag tag) {
+    // The minimum display ends with the graph.
+    ref.onDispose(() => _timer?.cancel());
     return false;
   }
 

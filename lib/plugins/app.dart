@@ -20,7 +20,9 @@ class App implements ConfigTransactions {
 
   /// Hears the identity of the networks under the VPN: the one now, which
   /// was told before anyone listened, then each change.
-  void listenUnderlyingNetwork(void Function(String id) heard) {
+  /// Tells [heard] the network under the VPN now and at each change, until
+  /// the function it returns is called.
+  void Function() listenUnderlyingNetwork(void Function(String id) heard) {
     _onUnderlyingNetwork = heard;
     _heardUnderlying = false;
     unawaited(
@@ -32,6 +34,9 @@ class App implements ConfigTransactions {
           })
           .catchError((Object _) {}),
     );
+    return () {
+      if (identical(_onUnderlyingNetwork, heard)) _onUnderlyingNetwork = null;
+    };
   }
 
   App._internal() {

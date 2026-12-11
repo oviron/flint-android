@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flint/providers/own_route.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/controllers/config_builder.dart';
 import 'package:flint/controllers/profile_applier.dart';
@@ -17,6 +18,7 @@ import 'package:flint/plugins/app.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/providers/plugins.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/providers/vpn_reestablish_signal.dart';
 import 'package:flint/telemetry/consent.dart';
 import 'package:flint/telemetry/telemetry.dart';
 import 'package:flint/ui/ui_host.dart';
@@ -219,6 +221,39 @@ class AppController {
     }
   }
 
+  /// Lets go of the core's channel when the app's root goes, which happens
+  /// only as the app ends: it leaves by itself then.
+  Future<void> close() async {
+    await _core.destroy();
+    commonPrint.log('closed');
+  }
+
+  // Whether a VPN was among the device's networks at the last change.
+  bool _hadVpn = false;
+
+  /// The device's networks changed. Another network: the address and the
+  /// IP check look again. The VPN coming or going brings a run state of its
+  /// own, which checks.
+  void connectivityChanged(List<ConnectivityResult> results) {
+    commonPrint.log('connectivityChanged $results');
+    unawaited(updateLocalIp());
+    final hasVpn = results.contains(ConnectivityResult.vpn);
+    if (_hadVpn == hasVpn) _run.addCheckIp();
+    _hadVpn = hasVpn;
+  }
+
+  /// Hears the network under the VPN until this graph goes: on another one a
+  /// tunnel that passes nothing may be set up again once more, and as the
+  /// VPN's list of kinds may stay the same, the check looks again too.
+  void watchUnderlyingNetwork() {
+    final stop = app?.listenUnderlyingNetwork((id) {
+      if (_ref.read(tunnelRecreateProvider.notifier).underlying(id)) {
+        _run.addCheckIp();
+      }
+    });
+    if (stop != null) _ref.onDispose(stop);
+  }
+
   Future<void> handleBackOrExit() async {
     if (_ref.read(backBlockProvider)) {
       return;
@@ -269,7 +304,10 @@ class AppController {
 
   Future<void> updateLocalIp() async {
     _ref.read(localIpProvider.notifier).value = null;
-    _ref.read(localIpProvider.notifier).value = await utils.getLocalIpAddress();
+    final ip = await utils.getLocalIpAddress();
+    // The graph may have gone while the address was read.
+    if (!_ref.mounted) return;
+    _ref.read(localIpProvider.notifier).value = ip;
   }
 
   void savePreferencesDebounce() {
