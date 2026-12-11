@@ -8,13 +8,17 @@ import 'package:archive/archive.dart';
 import 'package:drift/native.dart';
 import 'package:flint/common/app_localizations.dart';
 import 'package:flint/common/backup_task.dart';
+import 'package:flint/common/constant.dart';
 import 'package:flint/common/future.dart';
 import 'package:flint/common/migration.dart';
 import 'package:flint/common/path.dart';
 import 'package:flint/common/restore_transaction.dart';
+import 'package:flint/common/yaml.dart';
 import 'package:flint/database/database.dart';
+import 'package:flint/ingest/synthesize.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/reapply.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flutter/widgets.dart';
@@ -264,6 +268,94 @@ void main() {
     await restoreTo(zip, restored);
 
     expect(profileFile(restored, '1.yaml').readAsStringSync(), 'mode: rule\n');
+  });
+
+  // A local profile from a pasted link as versions before the fix wrote it:
+  // Flint alone in the tunnel.
+  String flintAlone() =>
+      const RoutingModel(
+        exitGroup: quickStartExitGroup,
+        lists: [],
+        scenarios: [],
+        apps: [],
+        defaultRoute: toVpn,
+      ).patchOnto(
+        yaml.encode(
+          synthesize((
+            proxies: [
+              {
+                'name': 'n1',
+                'type': 'vless',
+                'server': '192.0.2.1',
+                'port': 443,
+              },
+            ],
+            groups: null,
+            skipped: 0,
+            refused: const [],
+          )),
+        ),
+      );
+
+  Future<void> writeLocalProfile(String text) async {
+    await Directory(join(home, 'profiles')).create(recursive: true);
+    final db = openAt(home);
+    await db.profiles.put(
+      const Profile(
+        id: 1,
+        label: 'p1',
+        autoUpdateDuration: Duration(hours: 1),
+      ).toCompanion(),
+    );
+    await db.close();
+    await profileFile(home, '1.yaml').writeAsString(text);
+  }
+
+  test('a pasted link\'s profile from an older backup lets every app into '
+      'the tunnel', () async {
+    final text = flintAlone();
+    await writeLocalProfile(text);
+    final zip = await backUp(['1.yaml'], configMap: const {'version': 4});
+    final restored = join(root.path, 'restored');
+
+    await restore(zip, restored);
+
+    final now = profileFile(restored, '1.yaml').readAsStringSync();
+    expect(ProfileRulesDocument(now).includedPackages, isEmpty);
+    expect(now, text.substring(0, text.indexOf('tun:')));
+  });
+
+  test('a backup written since is restored as it is', () async {
+    final text = flintAlone();
+    await writeLocalProfile(text);
+    final zip = await backUp(['1.yaml']);
+    final restored = join(root.path, 'restored');
+
+    await restore(zip, restored);
+
+    expect(profileFile(restored, '1.yaml').readAsStringSync(), text);
+  });
+
+  test('an empty whitelist an older version kept apart stays the person\'s '
+      'choice', () async {
+    await Directory(join(home, 'profiles')).create(recursive: true);
+    await writeV12Profile(
+      1,
+      '{"enable":true,"mode":"acceptSelected","acceptList":[]}',
+    );
+    final text = flintAlone();
+    await profileFile(home, '1.yaml').writeAsString(text);
+    final zip = await backUp(['1.yaml'], configMap: const {'version': 3});
+    final restored = join(root.path, 'restored');
+
+    await restore(zip, restored);
+
+    expect(
+      ProfileRulesDocument(
+        profileFile(restored, '1.yaml').readAsStringSync(),
+      ).includedPackages,
+      [runningPackageName],
+    );
   });
 
   group('a backup no Flint release wrote is refused, not half restored', () {

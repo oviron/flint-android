@@ -16,6 +16,7 @@ import 'package:flint/common/file.dart';
 import 'package:flint/common/migration.dart';
 import 'package:flint/common/path.dart';
 import 'package:flint/common/print.dart';
+import 'package:flint/common/quickstart_repair.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/database/database.dart';
 import 'package:flint/models/models.dart';
@@ -327,6 +328,14 @@ Future<MigrationData> _stageBackup(
         editedAt: edited ? DateTime.now() : null,
       ),
     );
+    // Before its edit times become the restore's, which hide that a
+    // profile was never edited.
+    if ((restoreConfigMap['version'] as int) < quickStartTunnelVersion) {
+      await repairQuickStartTunnels(
+        database.profilesDao,
+        profilePath: (id) async => profileFileUnder(stagingDirPath, id),
+      );
+    }
     final rows = await readRestoreRows(database);
     for (final profile in rows.profiles) {
       await _checkProfileFile(stagingDirPath, profile.id);
