@@ -228,7 +228,7 @@ extension ProfileWriteController on AppController {
   // working file back.
   Future<String?> _applyWritten(int profileId, {required bool hadProxy}) async {
     final loading = _ref.read(loadingProvider(LoadingTag.proxies).notifier);
-    // The apply compares the tunnel's app list with this off-graph YAML read.
+    // The Settings page shows the app set of this off-graph YAML read.
     _ref.invalidate(effectiveAccessControlProvider);
     loading.start();
     try {

@@ -39,16 +39,13 @@ extension CommonControllerExt on AppController {
       // A start request may find the tunnel up, so only a new one is read.
       if (isNew) {
         unawaited(
-          appPath.homeDirPath
-              .then(readTunnelApps)
-              .then((acl) async {
-                if (!tunnel.appsRead(startTime, acl)) return;
-                // An apply that landed before this read had nothing to compare.
-                checkTunnelApps(
-                  await _ref.read(effectiveAccessControlProvider.future),
-                );
-              })
-              .catchError((_) {}),
+          readTunnelRunApps(
+            tunnel,
+            startTime,
+            read: () async => readTunnelApps(await appPath.homeDirPath),
+            accepted: () => _ref.read(appliedCoreProvider).accessControl,
+            check: checkTunnelApps,
+          ),
         );
       }
       return;
@@ -174,4 +171,43 @@ bool reportRunUp(
     unawaited(tunnel.readBaseline(startTime, stats));
   }
   return true;
+}
+
+/// Reads ([read]) the app set the tunnel that started at [startTime] was
+/// established with, and has an apply that landed before the read, with
+/// nothing to compare then, compared now ([check]): the set accepted with
+/// the config the core runs ([accepted]), which a rebuild would take. None
+/// accepted yet: the apply to come compares.
+///
+/// A set that cannot be read is logged and stays unknown, so an app-set
+/// change rebuilds nothing until the next start. Taking unknown for changed
+/// would rebuild at every apply, the one after each rebuild's own start
+/// included, for as long as the file does not read.
+Future<void> readTunnelRunApps(
+  TunnelRunNotifier tunnel,
+  DateTime startTime, {
+  required Future<AccessControlProps?> Function() read,
+  required AccessControlProps? Function() accepted,
+  required void Function(AccessControlProps current) check,
+}) async {
+  final AccessControlProps? apps;
+  try {
+    apps = await read();
+  } catch (e) {
+    commonPrint.log(
+      "the tunnel's app set does not read: ${errorText(e)}",
+      logLevel: LogLevel.warning,
+    );
+    return;
+  }
+  if (apps == null) {
+    commonPrint.log(
+      "the tunnel's app set is not known ($tunnelAppsFileName is missing "
+      'or does not read): a change of the apps applies at the next start',
+      logLevel: LogLevel.warning,
+    );
+    return;
+  }
+  if (!tunnel.appsRead(startTime, apps)) return;
+  if (accepted() case final current?) check(current);
 }

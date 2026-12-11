@@ -5,6 +5,7 @@ import 'package:flint/controller.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/manager/effects/vpn_reestablish_effect.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/providers/applied_core.dart';
 import 'package:flint/providers/run_state.dart';
 import 'package:flint/providers/state.dart';
 import 'package:flint/providers/tunnel_run.dart';
@@ -110,10 +111,13 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
     _debounce = Timer(_window, _reestablish);
   }
 
-  // A later apply may have brought the app list back to the tunnel's.
+  // A later apply may have brought the app list back to the tunnel's. The
+  // set compared is the one accepted with the config the core runs, which
+  // the next establish is built with; the profile's set as a page shows it
+  // is read again after each edit and holds the old one while it is.
   bool get _appsChanged {
     final tunnel = ref.read(tunnelRunProvider).apps;
-    final current = ref.read(effectiveAccessControlProvider).value;
+    final current = ref.read(appliedCoreProvider).accessControl;
     return tunnel == null || current == null || !tunnel.sameTunnelApps(current);
   }
 
