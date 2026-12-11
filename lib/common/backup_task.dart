@@ -235,24 +235,40 @@ Future<MigrationData> stageBackup(
   required String stagingDirPath,
   Database Function(String dirPath) openDatabase = openStagedDatabase,
   Future<void> Function(String path, String text) writeFile = _writeAtomically,
+  Future<void> Function(String backupFilePath, String stagingDirPath) extract =
+      _extract,
+  Future<void> Function(Directory dir) createDir = _createDir,
 }) async {
   final dir = Directory(stagingDirPath);
-  if (await dir.exists()) await dir.delete(recursive: true);
-  await dir.create(recursive: true);
   try {
+    if (await dir.exists()) await dir.delete(recursive: true);
+    await createDir(dir);
     return await _refusingDamaged(
       () => _stageBackup(
         backupFilePath,
         stagingDirPath: stagingDirPath,
         openDatabase: openDatabase,
         writeFile: writeFile,
+        extract: extract,
       ),
     );
-  } catch (_) {
+  } catch (e) {
     await dir.safeDelete(recursive: true);
+    // Wherever the device ran out of room (the folder, the unpacking, a
+    // profile written), the backup is not what is wrong.
+    if (_noRoom(e)) {
+      throw BackupRefusedException(BackupRefusal.storage, detail: errorText(e));
+    }
     rethrow;
   }
 }
+
+/// Whether [error] is the device out of room: ENOSPC, or EDQUOT (122 on
+/// Linux and Android), as the system reported it. A file error without the
+/// system's word, such as text that does not decode, is not.
+bool _noRoom(Object error) =>
+    error is FileSystemException &&
+    const {28, 122}.contains(error.osError?.errorCode);
 
 Future<T> _refusingDamaged<T>(Future<T> Function() read) async {
   try {
@@ -272,22 +288,20 @@ Future<void> _refusingUnmoved(Future<void> Function() move) async {
     await move();
   } on BackupRefusedException {
     rethrow;
-  } on FileSystemException catch (e) {
-    // This device's storage, not the backup: no room, or a file of the
-    // restore folder that would not write.
-    throw BackupRefusedException(
-      BackupRefusal.storage,
-      detail: 'an app set does not write into its profile: ${errorText(e)}',
-    );
   } on Exception catch (e) {
-    // A profile file that does not read as one, or a tun the editor will
-    // not change: the backup's.
+    // No room is the device's, said by stageBackup.
+    if (_noRoom(e)) rethrow;
+    // A profile file that does not read as one (text that does not decode
+    // comes as a file error too), or a tun the editor will not change: the
+    // backup's.
     throw BackupRefusedException(
       BackupRefusal.invalid,
       detail: 'an app set does not move into its profile: ${errorText(e)}',
     );
   }
 }
+
+Future<void> _createDir(Directory dir) => dir.create(recursive: true);
 
 Future<void> _writeAtomically(String path, String text) =>
     File(path).writeAtomically(text);
@@ -304,8 +318,10 @@ Future<MigrationData> _stageBackup(
   required String stagingDirPath,
   required Database Function(String dirPath) openDatabase,
   required Future<void> Function(String path, String text) writeFile,
+  required Future<void> Function(String backupFilePath, String stagingDirPath)
+  extract,
 }) async {
-  await _extract(backupFilePath, stagingDirPath);
+  await extract(backupFilePath, stagingDirPath);
   final restoreConfigFile = File(join(stagingDirPath, configJsonName));
   if (!await restoreConfigFile.exists()) {
     throw const BackupRefusedException(BackupRefusal.invalid);
