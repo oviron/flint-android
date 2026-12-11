@@ -5,6 +5,8 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import java.io.File
 import java.io.IOException
+import java.io.RandomAccessFile
+import java.nio.file.Files
 import java.security.MessageDigest
 
 // Pointer file (filesDir/active-libs.json) naming, per core label, the directory to
@@ -34,12 +36,14 @@ object ActiveLibs {
     fun dirFor(context: Context, label: String, requiredSo: List<String>): String? =
         of(context).dirFor(label, requiredSo)
 
-    // Why [dir] may not be loaded, null when it may.
-    fun rejection(context: Context, dir: String, requiredSo: List<String>): String? =
-        of(context).rejection(dir, requiredSo)
+    // Whether [dir] may be loaded: the folder to load from, or why not.
+    fun check(context: Context, dir: String, requiredSo: List<String>): ActiveLibsFile.Check =
+        of(context).check(dir, requiredSo)
 
-    fun recordVerified(context: Context, dir: File, requiredSo: List<String>) =
-        of(context).recordVerified(dir, requiredSo)
+    fun recordVerified(context: Context, dir: File, requiredSo: List<String>, filesIn: File) =
+        of(context).recordVerified(dir, requiredSo, filesIn)
+
+    fun installed(context: Context): List<File> = of(context).installed()
 
     fun setActive(context: Context, label: String, dir: String?) = of(context).setActive(label, dir)
 
@@ -76,11 +80,27 @@ class ActiveLibsFile(private val filesDir: File) {
         return JsonObject()
     }
 
-    private fun update(change: (JsonObject) -> Unit) = synchronized(lock) {
-        val json = read().also(change)
-        val tmp = File(file.parentFile, "${file.name}.tmp")
-        tmp.writeText(json.toString())
-        tmp.renameTo(file)
+    // The main process and :remote both write the file: each change reads,
+    // changes and replaces it holding a lock on active-libs.lock, which the
+    // other process waits for (a FileLock is held per process, so threads of
+    // one take turns on [lock] first). The temp file is this write's own, and a
+    // replace that does not happen is an error, not a quiet success.
+    private fun update(change: (JsonObject) -> Unit): Unit = synchronized(lock) {
+        RandomAccessFile(File(filesDir, LOCK_FILE), "rw").use { locked ->
+            val held = locked.channel.lock()
+            try {
+                val json = read().also(change)
+                val tmp = File.createTempFile("active-libs", ".tmp", filesDir)
+                try {
+                    tmp.writeText(json.toString())
+                    if (!tmp.renameTo(file)) throw IOException("active-libs.json was not replaced")
+                } finally {
+                    tmp.delete()
+                }
+            } finally {
+                held.release()
+            }
+        }
     }
 
     private fun JsonObject.string(name: String): String? =
@@ -94,13 +114,21 @@ class ActiveLibsFile(private val filesDir: File) {
         return dir.takeIf { recorded(folder) != null && requiredSo.all { File(folder, it).isFile } }
     }
 
-    fun rejection(dir: String, requiredSo: List<String>): String? {
-        val folder = installedFolder(dir) ?: return "not a core Flint installed"
-        val hashes = recorded(folder) ?: return "not checked at install; install it again"
-        return requiredSo.firstNotNullOfOrNull { fileRejection(File(folder, it), hashes[it]) }
+    // Whether [dir] may be loaded: the folder to load from, resolved, or why not.
+    data class Check(val folder: File?, val rejection: String?)
+
+    fun check(dir: String, requiredSo: List<String>): Check {
+        val folder = installedFolder(dir) ?: return Check(null, "not a core Flint installed")
+        val hashes = recorded(folder) ?: return Check(null, "not checked at install; install it again")
+        val rejection = requiredSo.firstNotNullOfOrNull { fileRejection(File(folder, it), hashes[it]) }
+        return Check(folder.takeIf { rejection == null }, rejection)
     }
 
+    fun rejection(dir: String, requiredSo: List<String>): String? = check(dir, requiredSo).rejection
+
     private fun fileRejection(lib: File, recorded: String?): String? {
+        // The loader opens the name; a link would let it open other bytes than were hashed.
+        if (Files.isSymbolicLink(lib.toPath())) return "${lib.name} is a link"
         if (!lib.isFile) return "missing ${lib.name}"
         val hash = try {
             sha256(lib)
@@ -111,16 +139,34 @@ class ActiveLibsFile(private val filesDir: File) {
     }
 
     // [dir], extracted from a download whose signatures checked, may be loaded
-    // as its files are now. Records of folders since deleted go.
-    fun recordVerified(dir: File, requiredSo: List<String>) {
+    // with the files as they are now in [filesIn]: the installer records them
+    // while they are still unpacked apart, before it moves them to [dir], so
+    // [dir] never exists without its record. Records of folders since deleted go.
+    fun recordVerified(dir: File, requiredSo: List<String>, filesIn: File = dir) {
         val folder = installedFolder(dir.path) ?: throw IOException("${dir.path} is outside ${root.path}")
-        val hashes = JsonObject().apply { requiredSo.forEach { addProperty(it, sha256(File(folder, it))) } }
+        val hashes = JsonObject().apply { requiredSo.forEach { addProperty(it, sha256(File(filesIn, it))) } }
         update { json ->
             val verified = json.getAsJsonObject(VERIFIED)?.deepCopy() ?: JsonObject()
             verified.keySet().filterNot { File(it).isDirectory }.forEach(verified::remove)
             verified.add(folder.path, hashes)
             json.add(VERIFIED, verified)
         }
+    }
+
+    // The cores installed and usable: folders under the libs folder with their
+    // record. One without (left by an older version, or an install cut short)
+    // cannot be loaded, so it is removed rather than offered. Folders still
+    // being unpacked (.tmp) are left alone.
+    fun installed(): List<File> {
+        val folders = root.listFiles { f -> f.isDirectory && !f.name.endsWith(TMP) } ?: return emptyList()
+        val (usable, unusable) = folders.partition { folder ->
+            installedFolder(folder.path)?.let { recorded(it) } != null
+        }
+        unusable.forEach { folder ->
+            GlobalState.log("Removing unverified core folder ${folder.name}")
+            folder.deleteRecursively()
+        }
+        return usable
     }
 
     private fun recorded(folder: File): Map<String, String>? =
@@ -166,6 +212,8 @@ class ActiveLibsFile(private val filesDir: File) {
     private companion object {
         const val LIBS_DIR = "libs"
         const val VERIFIED = "verified"
+        const val LOCK_FILE = "active-libs.lock"
+        const val TMP = ".tmp"
 
         // One process writes at a time; the main process and :remote may still
         // overlap, as before, and the rename keeps each write whole.

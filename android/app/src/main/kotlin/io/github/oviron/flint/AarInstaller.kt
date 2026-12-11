@@ -40,15 +40,16 @@ object AarInstaller {
             }
         }
         val dest = File(libsRoot, spec.dirName)
+        // Read-only, as target 37 loads them, and recorded as checked before
+        // they move into place: :remote loads them only while they hash as now,
+        // and the settings list only folders with a record.
+        spec.requiredSo.forEach { File(tmp, it).setReadOnly() }
+        ActiveLibs.recordVerified(context, dest, spec.requiredSo, filesIn = tmp)
         if (dest.exists()) dest.deleteRecursively()
         if (!tmp.renameTo(dest)) {
             tmp.deleteRecursively()
             throw InstallException("failed to finalize ${dest.absolutePath}")
         }
-        // Read-only, as target 37 loads them, and recorded as checked: :remote
-        // loads these files only while they hash as they do now.
-        spec.requiredSo.forEach { File(dest, it).setReadOnly() }
-        ActiveLibs.recordVerified(context, dest, spec.requiredSo)
         return dest
     }
 

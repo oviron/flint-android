@@ -5,6 +5,7 @@ import io.github.oviron.flint.common.ActiveLibs
 import io.github.oviron.flint.common.Logger
 import io.github.oviron.libmihomo.Clash
 import java.io.File
+import java.io.IOException
 
 object LibraryLoader {
     private var attempted: Boolean = false
@@ -23,15 +24,18 @@ object LibraryLoader {
         // as hashed when its signatures checked. One that lost a file (deleted,
         // storage cleared) or changed would otherwise be skipped without a word,
         // or worse, loaded, while the user thinks it is the one they picked.
-        val rejection = selected?.let { ActiveLibs.rejection(context, it, ActiveLibs.MIHOMO_SO) }
+        val check = selected?.let { ActiveLibs.check(context, it, ActiveLibs.MIHOMO_SO) }
+        val rejection = check?.rejection
         if (selected != null && rejection != null) {
-            ActiveLibs.markFailed(context, label, selected, rejection)
+            markFailed(context, selected, rejection)
             Logger.e("LibraryLoader", "active mihomo dir refused ($rejection); pointer cleared")
         }
         val active = selected.takeIf { rejection == null }
+        // The folder as checked, links resolved: what was hashed is what loads.
+        val folder = check?.folder?.takeIf { active != null }
         // Target 37 refuses to System.load a writable .so; installs before that were writable.
-        active?.let { dir -> ActiveLibs.MIHOMO_SO.forEach { File(dir, it).setReadOnly() } }
-        val dir = active ?: context.applicationInfo.nativeLibraryDir
+        folder?.let { ActiveLibs.MIHOMO_SO.forEach { so -> File(it, so).setReadOnly() } }
+        val dir = folder?.path ?: context.applicationInfo.nativeLibraryDir
         Clash.load(dir)
         if (Clash.isLoaded()) {
             loadedFrom = active
@@ -43,10 +47,20 @@ object LibraryLoader {
         // linker caches by soname). Clear the pointer so the next launch loads bundled
         // cleanly. attempted stays false so a transient bundled failure can still retry.
         if (active != null) {
-            ActiveLibs.markFailed(context, label, active, loadFailureReason())
+            markFailed(context, active, loadFailureReason())
             Logger.e("LibraryLoader", "active mihomo dir failed to load; pointer cleared")
         }
         throw IllegalStateException("Clash.load failed (dir=$dir)")
+    }
+
+    // A failure that cannot be written is logged: the bundled core still loads,
+    // and the next start checks the selection again.
+    private fun markFailed(context: Context, dir: String, reason: String) {
+        try {
+            ActiveLibs.markFailed(context, ActiveLibs.MIHOMO, dir, reason)
+        } catch (e: IOException) {
+            Logger.e("LibraryLoader", "load failure not recorded: ${e.javaClass.simpleName}")
+        }
     }
 
     // Clash keeps why load() failed; assertReady() hands it out as the cause.
