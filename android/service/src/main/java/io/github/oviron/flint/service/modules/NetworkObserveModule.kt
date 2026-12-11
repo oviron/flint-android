@@ -28,16 +28,28 @@ internal data class NetworkInfo(
 }
 
 // Hands the core the DNS servers of the best network, only when they change.
-// The callbacks come on the connectivity thread, the module's install and
-// uninstall on the loader's: one lock keeps the last list and the update in step.
+// The core's DNS is one per process (Clash.updateDNS), so there is one
+// publisher per process ([process]) and only the observer that began last
+// speaks: one of a tunnel that ended, whose callback or uninstall comes late,
+// is not heard. The callbacks come on the connectivity thread, the module's
+// install and uninstall on the loader's: one lock keeps it all in step.
 internal class DnsPublisher(private val update: (String) -> Unit) {
+    private var current = 0L
     private var last = emptyList<String>()
 
+    // A new observer; those before it fall silent.
     @Synchronized
-    fun publish(dns: List<String>) {
-        if (dns == last) return
+    fun begin(): Long = ++current
+
+    @Synchronized
+    fun publish(observer: Long, dns: List<String>) {
+        if (observer != current || dns == last) return
         last = dns
         update(dns.toSet().joinToString(","))
+    }
+
+    companion object {
+        val process = DnsPublisher { Clash.updateDNS(it) }
     }
 }
 
@@ -47,7 +59,10 @@ class NetworkObserveModule(private val service: Service) : Module() {
     private val connectivity by lazy {
         service.getSystemService<ConnectivityManager>()
     }
-    private val dns = DnsPublisher { Clash.updateDNS(it) }
+    private val dns = DnsPublisher.process
+
+    @Volatile
+    private var observer = 0L
 
     private val request = NetworkRequest.Builder().apply {
         addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
@@ -85,6 +100,7 @@ class NetworkObserveModule(private val service: Service) : Module() {
 
 
     override fun onInstall() {
+        observer = dns.begin()
         onUpdateNetwork()
         connectivity?.registerNetworkCallback(request, callback)
     }
@@ -112,7 +128,7 @@ class NetworkObserveModule(private val service: Service) : Module() {
 
     private fun onUpdateNetwork() {
         val best = networkInfos.asSequence().minByOrNull { networkToInt(it) }?.value
-        dns.publish(best?.dnsList.orEmpty().map { it.asSocketAddressText(DNS_PORT) })
+        dns.publish(observer, best?.dnsList.orEmpty().map { it.asSocketAddressText(DNS_PORT) })
     }
 
     override fun onUninstall() {
