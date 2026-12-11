@@ -259,6 +259,16 @@ class PendingConfigTest {
     }
 
     @Test
+    fun `a generation past one the core holds is handed out above it, and never below the last`() {
+        val dir = home()
+        assertEquals(1L, config(dir).issueGeneration())
+        assertEquals(41L, config(dir).issueGeneration(after = 40))
+        // Kept on disk: a restart goes on above it.
+        assertEquals(42L, config(dir).issueGeneration())
+        assertEquals(43L, config(dir).issueGeneration(after = 5))
+    }
+
+    @Test
     fun `a copy without its journal is left over and goes`() {
         val dir = home("current")
         File(dir, "config.yaml.before").writeText("stale")

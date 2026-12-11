@@ -19,6 +19,10 @@ sealed interface CoreAnswer {
     // No answer in time, or an ask that may have reached the core: what it runs
     // is not known.
     data object None : CoreAnswer
+
+    // Refused unread: the core runs, or is fenced at, generation [bound], at or
+    // above the ask's. Not a verdict on the config; nothing changed.
+    data class Behind(val bound: Long) : CoreAnswer
 }
 
 // Whether a call to :remote reached it.
@@ -99,6 +103,11 @@ class CoreConfigApplier(
             return CoreAnswer.None
         }
         val reason = ask.refusal(text)
+        // Before the claim: the core keeps what it runs, its port included.
+        reason?.let(::staleBound)?.let { bound ->
+            log("${ask.name}: the core is at generation $bound already")
+            return CoreAnswer.Behind(bound)
+        }
         if (reason != null) log("${ask.name}: core did not take it: $reason")
         claim?.let { portsAfterConfig(it.at.port, taken = !it.free, took = reason == null) }?.let(ports::record)
         return if (reason == null) CoreAnswer.Took else CoreAnswer.Refused(reason)

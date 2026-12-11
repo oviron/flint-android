@@ -165,4 +165,15 @@ class CoreConfigApplierTest {
         // No claim given: the port is left to the caller.
         assertTrue(recorded.isEmpty())
     }
+
+    @Test
+    fun `a generation the core is past is no refusal and leaves the claim as it is`() = runTest {
+        val applier = applier()
+
+        val answer = applier.apply(ask("stale generation 3 ≤ 7"), applier.claim())
+
+        // The core read nothing and changed nothing: its port is still ours.
+        assertEquals(CoreAnswer.Behind(7), answer)
+        assertTrue(recorded.isEmpty())
+    }
 }

@@ -73,13 +73,15 @@ class PendingConfig(private val dir: File, private val disk: Disk = SyncedDisk) 
     // 0 for a mark that names none (an older build's).
     fun unknownOp(): Long? = if (!unknown.exists()) null else runCatching { unknown.readText().trim().toLong() }.getOrDefault(0L)
 
-    // A generation never handed out before, kept on disk before it is used.
-    fun issueGeneration(): Long {
+    // A generation never handed out before, kept on disk before it is used;
+    // above [after] too, a generation the core holds that this side lost.
+    fun issueGeneration(after: Long = 0L): Long {
         val last = maxOf(
             runCatching { counter.readText().trim().toLong() }.getOrDefault(0L),
             acceptedGeneration(),
             openId() ?: 0L,
             unknownOp() ?: 0L,
+            after,
         )
         val next = last + 1
         dir.mkdirs()
