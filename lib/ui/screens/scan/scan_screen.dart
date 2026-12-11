@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flint/l10n/l10n.dart';
+import 'package:flint/state.dart';
 import 'package:flint/common/picker.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/scan/scan_controller.dart';
@@ -60,7 +60,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     _picking = true;
     try {
       await controller.stop();
-      final text = await appController.safeRun(picker.pickerConfigQRCode);
+      final text = await globalState.safeRun(picker.pickerConfigQRCode);
       if (text != null && text.isNotEmpty) _finish(text);
     } finally {
       _picking = false;

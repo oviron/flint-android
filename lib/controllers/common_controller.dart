@@ -93,7 +93,7 @@ extension CommonControllerExt on AppController {
     required LoadingTag? tag,
     bool silence = false,
   }) async {
-    return safeRun(
+    return globalState.safeRun(
       futureFunction,
       silence: silence,
       title: title,
@@ -110,47 +110,6 @@ extension CommonControllerExt on AppController {
         _ref.read(loadingProvider(tag).notifier).stop();
       },
     );
-  }
-
-  Future<T?> safeRun<T>(
-    FutureOr<T> Function() futureFunction, {
-    String? title,
-    VoidCallback? onStart,
-    VoidCallback? onEnd,
-    bool silence = true,
-    bool rethrowOnError = false,
-  }) async {
-    try {
-      if (onStart != null) {
-        onStart();
-      }
-      final res = await futureFunction();
-      return res;
-    } catch (e, s) {
-      commonPrint.log(
-        '$title ===> ${errorText(e)}, $s',
-        logLevel: rethrowOnError ? LogLevel.error : LogLevel.warning,
-      );
-      if (silence) {
-        globalState.showNotifier(errorText(e));
-      } else {
-        unawaited(
-          globalState.showMessage(
-            title: title ?? appLocalizations.tip,
-            message: TextSpan(text: errorText(e)),
-            // A report, not a question: one button to close it.
-            confirmText: appLocalizations.actionClose,
-            cancelable: false,
-          ),
-        );
-      }
-      if (rethrowOnError) rethrow;
-      return null;
-    } finally {
-      if (onEnd != null) {
-        onEnd();
-      }
-    }
   }
 }
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flint/common/common.dart';
+import 'package:flint/state.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
@@ -22,7 +23,7 @@ import 'profile_actions.dart';
 /// Groups and nodes of a profile, read again whenever its file changes.
 final profileStatsProvider = FutureProvider.autoDispose
     .family<({int groups, int nodes, int providers}), (int, int?)>(
-      (ref, key) => appController.readProfileStats(key.$1),
+      (ref, key) => ref.read(appControllerProvider).readProfileStats(key.$1),
     );
 
 /// The profiles sheet: switch, update all, reorder and the row menu.
@@ -51,6 +52,7 @@ class _UpdateAllButtonState extends ConsumerState<_UpdateAllButton> {
     await updateProfiles(
       ref.read(profileUpdateErrorsProvider.notifier),
       ref.read(profilesProvider),
+      update: ref.read(appControllerProvider).updateProfileShown,
     );
     if (mounted) setState(() => _busy = false);
   }
@@ -93,7 +95,7 @@ class _ProfilesSheetBodyState extends ConsumerState<ProfilesSheetBody> {
     final moved = next.removeAt(from);
     next.insert(to, moved);
     setState(() => _order = next);
-    appController.reorder(next);
+    ref.read(appControllerProvider).reorder(next);
   }
 
   @override
@@ -356,14 +358,14 @@ class ProfileTile extends ConsumerWidget {
       case _ProfileAction.update:
         await updateProfiles(ref.read(profileUpdateErrorsProvider.notifier), [
           profile,
-        ]);
+        ], update: ref.read(appControllerProvider).updateProfileShown);
       case _ProfileAction.copyLink:
         await Clipboard.setData(ClipboardData(text: profile.url));
         if (context.mounted) showIskraToast(context, l10n.homeLinkCopied);
       case _ProfileAction.yaml:
         await IskraRoutes.openProfileYaml(context, profile.id);
       case _ProfileAction.export:
-        final saved = await appController.safeRun<bool>(() async {
+        final saved = await globalState.safeRun<bool>(() async {
           final file = await profile.file;
           return picker.saveFileFrom(profile.realLabel, file.path);
         });
@@ -401,5 +403,5 @@ Future<void> confirmDeleteProfile(
     confirmLabel: l10n.homeDelete,
     danger: true,
   );
-  if (ok) await appController.deleteProfile(profile.id);
+  if (ok) await ref.read(appControllerProvider).deleteProfile(profile.id);
 }

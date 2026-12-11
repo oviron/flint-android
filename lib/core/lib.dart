@@ -2,9 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flint/common/common.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
-import 'package:flint/models/core.dart';
+import 'package:flint/models/models.dart';
 import 'package:flint/plugins/service.dart';
 
 import 'interface.dart';
@@ -17,13 +16,13 @@ class CoreLib extends CoreHandlerInterface {
   CoreLib._internal();
 
   @override
-  Future<String> preload() async {
+  Future<String> preload(SharedState state) async {
     final res = await service?.init();
     if (res?.isEmpty != true) {
       return res ?? '';
     }
     _connectedCompleter.complete(true);
-    final syncRes = await service?.syncState(appController.sharedState);
+    final syncRes = await service?.syncState(state);
     return syncRes ?? '';
   }
 

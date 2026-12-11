@@ -69,7 +69,9 @@ class ServerSheetBody extends ConsumerWidget {
                   title: modeLabel(l10n, m),
                   subtitle: modeHint(l10n, m),
                   selected: m == mode,
-                  onTap: m == mode ? null : () => appController.changeMode(m),
+                  onTap: m == mode
+                      ? null
+                      : () => ref.read(appControllerProvider).changeMode(m),
                 ),
             ],
           ),
@@ -161,11 +163,13 @@ class GroupMembers extends ConsumerWidget {
             now: group.realNow.isEmpty || group.realNow == pin
                 ? null
                 : group.realNow,
-            onUnpin: () => appController.selectGroupMember(
-              groupName: group.name,
-              proxyName: pin,
-              groupType: group.type,
-            ),
+            onUnpin: () => ref
+                .read(appControllerProvider)
+                .selectGroupMember(
+                  groupName: group.name,
+                  proxyName: pin,
+                  groupType: group.type,
+                ),
           ),
         members,
       ],
@@ -197,11 +201,13 @@ class _MemberRow extends ConsumerWidget {
     final selected = manual
         ? ref.watch(getSelectedProxyNameProvider(group.name)) == proxy.name
         : group.realNow == proxy.name;
-    void pick() => appController.selectGroupMember(
-      groupName: group.name,
-      proxyName: proxy.name,
-      groupType: group.type,
-    );
+    void pick() => ref
+        .read(appControllerProvider)
+        .selectGroupMember(
+          groupName: group.name,
+          proxyName: proxy.name,
+          groupType: group.type,
+        );
     return MemberRow(
       name: proxy.name,
       note: nested == null

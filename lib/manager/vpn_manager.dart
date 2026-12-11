@@ -24,15 +24,17 @@ abstract class TunnelRebuild {
 }
 
 class _AppRebuild implements TunnelRebuild {
-  const _AppRebuild();
+  final AppController _controller;
+
+  const _AppRebuild(this._controller);
 
   @override
   Future<void> stop({int? request}) =>
-      appController.handleStop(request: request, rebuild: true);
+      _controller.handleStop(request: request, rebuild: true);
 
   @override
   Future<void> start({int? request}) =>
-      appController.updateStatus(true, request: request);
+      _controller.updateStatus(true, request: request);
 
   @override
   void notice({required bool recreate}) => globalState.showNotifier(
@@ -43,20 +45,19 @@ class _AppRebuild implements TunnelRebuild {
 class VpnManager extends ConsumerStatefulWidget {
   final Widget child;
 
-  /// The app's stop and start outside tests.
-  final TunnelRebuild rebuild;
+  /// The stop and start of a rebuild; none is the app's own.
+  final TunnelRebuild? rebuild;
 
-  const VpnManager({
-    super.key,
-    required this.child,
-    this.rebuild = const _AppRebuild(),
-  });
+  const VpnManager({super.key, required this.child, this.rebuild});
 
   @override
   ConsumerState<VpnManager> createState() => _VpnContainerState();
 }
 
 class _VpnContainerState extends ConsumerState<VpnManager> {
+  late final TunnelRebuild _rebuild =
+      widget.rebuild ?? _AppRebuild(ref.read(appControllerProvider));
+
   // VpnOptions (per-app ACL, TUN, ipv6…) are baked into the VpnService at
   // establish and can't be hot-reloaded; applying them means re-establishing
   // the tunnel, which drops live connections. Debounce to batch edit bursts.
@@ -133,12 +134,12 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
     _request = null;
     _recreate = false;
     try {
-      widget.rebuild.notice(recreate: recreate);
+      _rebuild.notice(recreate: recreate);
       await ref.read(statusQueueProvider).run(() async {
         // A stop queued ahead of this one wins.
         if (!ref.read(isStartProvider)) return;
-        await widget.rebuild.stop(request: request);
-        await widget.rebuild.start(request: request);
+        await _rebuild.stop(request: request);
+        await _rebuild.start(request: request);
       });
     } finally {
       _reestablishing = false;

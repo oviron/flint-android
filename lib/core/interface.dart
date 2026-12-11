@@ -24,7 +24,8 @@ class CoreNoAnswer implements Exception {
 mixin CoreInterface {
   Future<bool> init(InitParams params);
 
-  Future<String> preload();
+  /// Connects the service and hands it [state], what it runs a tunnel by.
+  Future<String> preload(SharedState state);
 
   Future<bool> shutdown(bool isUser);
 

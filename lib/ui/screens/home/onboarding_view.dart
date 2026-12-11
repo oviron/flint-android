@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flint/common/common.dart';
-import 'package:flint/controller.dart';
+import 'package:flint/state.dart';
 import 'package:flint/providers/core_failure.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/l10n/l10n.dart';
@@ -76,7 +76,7 @@ class _OnboardingInputState extends ConsumerState<OnboardingInput> {
 
   // A file goes through the same steps as a link, named after the file.
   Future<void> _file() async {
-    final file = await appController.safeRun(picker.pickFile);
+    final file = await globalState.safeRun(picker.pickFile);
     if (file == null) return;
     unawaited(
       ref.read(onboardingProvider.notifier).submitFile(file.bytes, file.name),

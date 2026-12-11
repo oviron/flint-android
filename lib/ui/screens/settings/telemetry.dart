@@ -135,14 +135,14 @@ Future<void> showReportProblem(BuildContext context) {
   );
 }
 
-class _ReportForm extends StatefulWidget {
+class _ReportForm extends ConsumerStatefulWidget {
   const _ReportForm();
 
   @override
-  State<_ReportForm> createState() => _ReportFormState();
+  ConsumerState<_ReportForm> createState() => _ReportFormState();
 }
 
-class _ReportFormState extends State<_ReportForm> {
+class _ReportFormState extends ConsumerState<_ReportForm> {
   final _text = TextEditingController();
   // The log names servers and groups: sent only when asked for.
   bool _withLog = false;
@@ -160,7 +160,9 @@ class _ReportFormState extends State<_ReportForm> {
     if (message.isEmpty) return;
     setState(() => _sending = true);
     try {
-      final log = _withLog ? await appController.reportLog() : null;
+      final log = _withLog
+          ? await ref.read(appControllerProvider).reportLog()
+          : null;
       await telemetry.sendReport(message, log: log);
       if (!mounted) return;
       showIskraToast(context, l.reportSent);

@@ -13,9 +13,7 @@ extension StateControllerExt on AppController {
     return _ref.read(groupsProvider);
   }
 
-  String get ua => _ref.read(appSettingProvider).userAgent.takeFirstValid([
-    globalState.packageInfo.ua,
-  ]);
+  String get ua => _RunOf(_ref).userAgent;
 
   /// A profile's apply is rebuilding the core's config.
   bool get applyingConfig => _ref.read(appliedCoreProvider).applying;

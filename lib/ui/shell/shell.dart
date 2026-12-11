@@ -11,7 +11,7 @@ import 'tabs.dart';
 
 /// The app around its tabs: the pages, the bottom bar, and the back button
 /// that leaves the app from a tab.
-class AppShell extends StatelessWidget {
+class AppShell extends ConsumerWidget {
   /// The tabs to show; tests swap in light pages.
   @visibleForTesting
   final List<ShellTab> tabs;
@@ -23,9 +23,10 @@ class AppShell extends StatelessWidget {
   const AppShell({super.key, this.tabs = shellTabs, this.onLeave});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return _ShellBack(
-      onLeave: onLeave ?? appController.handleBackOrExit,
+      onLeave:
+          onLeave ?? () => ref.read(appControllerProvider).handleBackOrExit(),
       child: Material(
         color: context.iskra.bg,
         child: Consumer(

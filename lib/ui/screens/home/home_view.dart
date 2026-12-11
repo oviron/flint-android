@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flint/common/active_polling.dart';
+import 'package:flint/state.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
@@ -469,14 +470,15 @@ class CoreFailedCard extends ConsumerWidget {
         EventAction(
           label: l10n.homeCoreRestart,
           variant: IskraButtonVariant.dangerSoft,
-          onPressed: () => unawaited(appController.restartCore()),
+          onPressed: () =>
+              unawaited(ref.read(appControllerProvider).restartCore()),
         ),
         if (downloaded != null)
           EventAction(
             label: l10n.homeCoreResetBundled,
             variant: IskraButtonVariant.text,
             onPressed: () => unawaited(
-              appController.safeRun(
+              globalState.safeRun(
                 () => ref
                     .read(libraryControllerProvider.notifier)
                     .resetToBundled(

@@ -98,6 +98,10 @@ extension ProfilesControllerExt on AppController {
     if (refusal != null) throw refusal;
   }
 
+  /// [updateProfile], shown as updating on its row.
+  Future<void> updateProfileShown(Profile profile) =>
+      updateProfile(profile, showLoading: true);
+
   // Shows the profile as updating while [task] runs.
   Future<T> whileUpdating<T>(int profileId, Future<T> Function() task) async {
     final updating = isUpdatingProvider(profileUpdatingKey(profileId));
@@ -283,7 +287,7 @@ extension ProfilesControllerExt on AppController {
   }
 
   Future<void> addProfileFormFile() async {
-    final file = await safeRun(picker.pickFile);
+    final file = await globalState.safeRun(picker.pickFile);
     if (file == null) {
       return;
     }

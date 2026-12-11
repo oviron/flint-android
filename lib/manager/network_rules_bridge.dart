@@ -120,7 +120,9 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
   // Bake the profiles' bundles BEFORE the mirror that names them, so the
   // resident never reads a rule whose bundle is absent.
   Future<void> _bake() async {
-    _lastBake = await appController.rebuildNetworkRulesCache();
+    _lastBake = await ref
+        .read(appControllerProvider)
+        .rebuildNetworkRulesCache();
   }
 
   // Engine asked (Flutter alive) for a profile switch: route it through the
@@ -134,12 +136,15 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
         request: request,
         current: () => mounted ? ref.read(currentProfileIdProvider) : null,
         lastApplied: loadAppliedProfileId,
-        switchProfile: appController.switchProfile,
+        switchProfile: ref.read(appControllerProvider).switchProfile,
         settled: settled,
         // Queued now, not awaited: a start may wait on Android's consent.
         thenStart: start
-            ? (request) async =>
-                  unawaited(appController.ensureStatus(true, request: request))
+            ? (request) async => unawaited(
+                ref
+                    .read(appControllerProvider)
+                    .ensureStatus(true, request: request),
+              )
             : null,
       ),
     ),

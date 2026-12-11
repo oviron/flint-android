@@ -71,35 +71,59 @@ part 'controllers/app_routing_controller.dart';
 part 'controllers/profile_write_controller.dart';
 part 'controllers/geo_controller.dart';
 
-class AppController {
-  late WidgetRef _ref;
-  bool isAttach = false;
+/// The app's controller: what the screens, the managers and the service's
+/// callbacks ask the app to do. Built from the provider graph, so it never
+/// exists without one.
+final appControllerProvider = Provider<AppController>(AppController.new);
 
-  // Opens when attach settles, pass or fail: until then attach owns connecting the core.
+class AppController {
+  final Ref _ref;
+
+  AppController(this._ref);
+
+  // Opens when the launch settles, pass or fail: until then the launch owns
+  // connecting the core.
   final _startup = Gate();
 
   // The launch's own start or apply is still to come. A start asked for
-  // before attach gets to it (the tile, Home's button) takes its place.
+  // before the launch gets to it (the tile, Home's button) takes its place.
   bool _launchStatusPending = true;
 
-  static AppController? _instance;
-
-  AppController._internal();
-
-  factory AppController() {
-    _instance ??= AppController._internal();
-    return _instance!;
-  }
-
-  Future<void> attach(WidgetRef ref) async {
-    _ref = ref;
+  /// Runs the launch: the dialogs a first start asks, the core, and the
+  /// tunnel as the settings say.
+  Future<void> launch() async {
+    commonPrint.attach(_sinkLog);
+    request.attach(_RunOf(_ref));
+    _ref.onDispose(() {
+      commonPrint.attach(null);
+      request.attach(null);
+    });
     try {
       await _init();
-      isAttach = true;
     } finally {
       _startup.open();
     }
   }
 }
 
-final appController = AppController();
+// The run as the app's own requests read it.
+class _RunOf implements RunView {
+  final Ref _ref;
+
+  const _RunOf(this._ref);
+
+  @override
+  String get userAgent => _ref
+      .read(appSettingProvider)
+      .userAgent
+      .takeFirstValid([globalState.packageInfo.ua]);
+
+  @override
+  bool get isStart => _ref.read(isStartProvider);
+
+  @override
+  Mode get mode => _ref.read(patchClashConfigProvider).mode;
+
+  @override
+  bool get applyingConfig => _ref.read(appliedCoreProvider).applying;
+}

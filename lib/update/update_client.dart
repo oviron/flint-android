@@ -6,7 +6,6 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flint/common/common.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/update/model.dart';
 import 'package:flint/update/update_plugin.dart';
 
@@ -59,6 +58,8 @@ abstract interface class DirectHttpTransport {
   });
 }
 
+bool _never() => false;
+
 class UpdateClient {
   final String repo;
   final String userAgent;
@@ -66,13 +67,19 @@ class UpdateClient {
   final DirectHttpTransport? _directTransport;
   final Future<Dio?> Function()? _proxyDioFactory;
 
+  /// Whether the app's own requests go through the VPN's tunnel now, with
+  /// the core able to carry them (no config being applied).
+  final bool Function() _throughTunnel;
+
   UpdateClient({
     this.repo = repository,
     required this.userAgent,
     Dio? dio,
     DirectHttpTransport? directTransport,
     Future<Dio?> Function()? proxyDioFactory,
+    bool Function() throughTunnel = _never,
   }) : _injectedDio = dio,
+       _throughTunnel = throughTunnel,
        _directTransport =
            directTransport ?? (dio == null ? updatePlugin : null),
        _proxyDioFactory = proxyDioFactory;
@@ -94,7 +101,7 @@ class UpdateClient {
     // With the VPN on, the app's own route is the tunnel, which the core
     // carries by the rules; off it, that route is the physical network the
     // first try took already.
-    if (!OwnRoute.tunnel || appController.applyingConfig) return null;
+    if (!_throughTunnel()) return null;
     return _buildDio();
   }
 

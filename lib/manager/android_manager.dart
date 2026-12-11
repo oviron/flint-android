@@ -135,7 +135,7 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
     debouncer.call(FunctionTag.saveSharedFile, () async {
       await preferences.saveShareState(ref.read(sharedStateProvider));
       try {
-        await appController.publishAcceptedSettings();
+        await ref.read(appControllerProvider).publishAcceptedSettings();
       } catch (e) {
         commonPrint.log('accepted settings: ${errorText(e)}');
       }
@@ -177,7 +177,7 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
 
   @override
   void onRunStateChanged(DateTime? startTime) {
-    unawaited(appController.applyRunState(startTime));
+    unawaited(ref.read(appControllerProvider).applyRunState(startTime));
     final since = _runningSince;
     if (startTime != null && since == null) {
       // A start reported late, when the app opens over a running tunnel, is

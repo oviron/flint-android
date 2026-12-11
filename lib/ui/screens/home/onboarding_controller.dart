@@ -169,11 +169,11 @@ class _AppOnboardingPort implements OnboardingPort {
 
   @override
   Future<Profile> importText(String text) =>
-      appController.importProfileText(text);
+      _ref.read(appControllerProvider).importProfileText(text);
 
   @override
   Future<Profile> importFile(Uint8List bytes, String name) =>
-      appController.importProfileFile(bytes, name);
+      _ref.read(appControllerProvider).importProfileFile(bytes, name);
 
   @override
   Future<Activation> activate(Profile profile) async {
@@ -195,15 +195,16 @@ class _AppOnboardingPort implements OnboardingPort {
     });
     try {
       if (_ref.read(currentProfileIdProvider) == profile.id) {
-        unawaited(appController.applyProfile(force: true));
+        unawaited(_ref.read(appControllerProvider).applyProfile(force: true));
       } else {
-        appController.putProfile(profile);
+        _ref.read(appControllerProvider).putProfile(profile);
         _ref.read(currentProfileIdProvider.notifier).value = profile.id;
       }
       return await settleImported(
         applied: applied.future,
         wait: _applyWait,
-        discard: () => appController.deleteProfile(profile.id),
+        discard: () =>
+            _ref.read(appControllerProvider).deleteProfile(profile.id),
         timeoutReason: appLocalizations.homeApplyTimeout,
       );
     } finally {

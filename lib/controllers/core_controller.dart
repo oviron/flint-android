@@ -23,7 +23,7 @@ extension CoreControllerExt on AppController {
 
   Future<void> _connectCore() async {
     _ref.read(coreStatusProvider.notifier).value = CoreStatus.connecting;
-    final message = await coreController.preload();
+    final message = await coreController.preload(this.sharedState);
     if (message.isNotEmpty) {
       _ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
       _ref.read(coreFailureProvider.notifier).report(coreFailureText(message));
@@ -65,6 +65,10 @@ extension CoreControllerExt on AppController {
       await applyProfile(force: true);
     }
   }
+
+  /// What a recycle of the core's process has this controller do.
+  CoreRecycle get coreRecycle =>
+      (stop: () => updateStatus(false), restartCore: restartCore);
 
   Future<bool> tryStartCore([bool start = false]) async {
     if (!_startup.isOpen) {

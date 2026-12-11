@@ -180,12 +180,13 @@ class _GlobalProxyWatchdogManagerState
         'global watchdog switching GLOBAL from '
         '$currentProxyName to ${proxy.name} (${delay.value}ms)',
       );
-      appController.updateCurrentSelectedMap(GroupName.GLOBAL.name, proxy.name);
-      await appController.changeProxy(
-        groupName: GroupName.GLOBAL.name,
-        proxyName: proxy.name,
-      );
-      appController.updateGroupsDebounce();
+      ref
+          .read(appControllerProvider)
+          .updateCurrentSelectedMap(GroupName.GLOBAL.name, proxy.name);
+      await ref
+          .read(appControllerProvider)
+          .changeProxy(groupName: GroupName.GLOBAL.name, proxyName: proxy.name);
+      ref.read(appControllerProvider).updateGroupsDebounce();
       _failureCount = 0;
       return;
     }
@@ -199,11 +200,11 @@ class _GlobalProxyWatchdogManagerState
   }) async {
     try {
       final pending = Delay(url: testUrl, name: proxyName, value: 0);
-      appController.setDelay(pending);
+      ref.read(appControllerProvider).setDelay(pending);
       final delay = await coreController
           .getDelay(testUrl, proxyName)
           .timeout(_probeTimeout);
-      appController.setDelay(delay);
+      ref.read(appControllerProvider).setDelay(delay);
       return delay;
     } catch (e) {
       _log('global watchdog candidate $proxyName failed: ${errorText(e)}');

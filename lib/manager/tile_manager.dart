@@ -37,7 +37,9 @@ class _TileContainerState extends ConsumerState<TileManager> with TileListener {
       unawaited(app?.tip(appLocalizations.startVpn));
     }
     unawaited(
-      appController.ensureStatus(true, request: request, restoring: restoring),
+      ref
+          .read(appControllerProvider)
+          .ensureStatus(true, request: request, restoring: restoring),
     );
     super.onStart(restoring: restoring, request: request);
   }
@@ -45,7 +47,9 @@ class _TileContainerState extends ConsumerState<TileManager> with TileListener {
   @override
   Future<void> onStop({int? request}) async {
     if (isStart) unawaited(app?.tip(appLocalizations.stopVpn));
-    unawaited(appController.ensureStatus(false, request: request));
+    unawaited(
+      ref.read(appControllerProvider).ensureStatus(false, request: request),
+    );
     super.onStop(request: request);
   }
 

@@ -1,5 +1,4 @@
 import 'package:flint/common/app_localizations.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/state.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -68,7 +67,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await appController.safeRun<bool>(
+    await globalState.safeRun<bool>(
       () => throw appLocalizations.invalidBackupFile,
       title: 'Restore',
       silence: false,

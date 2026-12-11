@@ -49,12 +49,12 @@ class _CoreContainerState extends ConsumerState<CoreManager>
       (prev, next) {
         // A network-rule switch applies itself, fallback included.
         if (needsFullSetup(prev, next, ref.read(selfAppliedSwitchProvider))) {
-          appController.fullSetup();
+          ref.read(appControllerProvider).fullSetup();
         }
       },
     );
     ref.listenManual(updateParamsProvider, (prev, next) {
-      if (prev != next) appController.updateConfigDebounce();
+      if (prev != next) ref.read(appControllerProvider).updateConfigDebounce();
     });
     // DNS, rules for all profiles, scripts, site detection, hosts, ports and
     // the rest the core only takes with a full apply.
@@ -62,16 +62,21 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     // taken back alone.
     _coldQueue = ColdApplyQueue(
       read: ref.read,
-      apply: () => appController.applyProfileVerdict(
-        force: true,
-        silence: true,
-        stopOnFailure: false,
-      ),
-      applyFinal: () =>
-          appController.applyProfileVerdict(force: true, silence: true),
+      apply: () => ref
+          .read(appControllerProvider)
+          .applyProfileVerdict(
+            force: true,
+            silence: true,
+            stopOnFailure: false,
+          ),
+      applyFinal: () => ref
+          .read(appControllerProvider)
+          .applyProfileVerdict(force: true, silence: true),
       onRolledBack: () =>
           globalState.showNotifier(appLocalizations.setChangeRefused),
-      needed: () => globalState.profileQueue.run(appController.needSetup),
+      needed: () => globalState.profileQueue.run(
+        ref.read(appControllerProvider).needSetup,
+      ),
     );
     ref.listenManual(coldConfigInputsProvider, (prev, next) {
       reapplyOnColdChange(prev, next, _coldQueue.changed);
@@ -160,8 +165,8 @@ class _CoreContainerState extends ConsumerState<CoreManager>
   // (new picks, delay order) are read once the reports pause, not per report.
   @override
   void onGroupDelay(List<Delay> delays) {
-    appController.setDelays(delays.map(displayDelay));
-    appController.updateGroupsDebounce();
+    ref.read(appControllerProvider).setDelays(delays.map(displayDelay));
+    ref.read(appControllerProvider).updateGroupsDebounce();
   }
 
   @override

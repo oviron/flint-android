@@ -537,11 +537,11 @@ class AppProfileEditRepo extends ProfileEditRepo {
 
   @override
   Future<String> readYaml(int profileId) =>
-      appController.readProfileText(profileId);
+      _ref.read(appControllerProvider).readProfileText(profileId);
 
   @override
   Future<String?> writeChecked(int profileId, String text) =>
-      appController.writeProfileText(profileId, text);
+      _ref.read(appControllerProvider).writeProfileText(profileId, text);
 
   @override
   AppFilterStash? appFilterStash(int profileId) =>
@@ -553,10 +553,13 @@ class AppProfileEditRepo extends ProfileEditRepo {
       .updateProfile(profileId, (p) => p.copyWith(appFilterStash: stash));
 
   @override
-  Future<String?> download(int profileId, {String? url}) =>
-      appController.whileUpdating(
+  Future<String?> download(int profileId, {String? url}) => _ref
+      .read(appControllerProvider)
+      .whileUpdating(
         profileId,
-        () => appController.updateProfileChecked(profileId, url: url),
+        () => _ref
+            .read(appControllerProvider)
+            .updateProfileChecked(profileId, url: url),
       );
 
   @override
@@ -592,7 +595,9 @@ class AppProfileEditRepo extends ProfileEditRepo {
     int profileId, {
     SetupState Function(SetupState current)? change,
     String? yaml,
-  }) => appController.buildProfileConfig(profileId, change: change, yaml: yaml);
+  }) => _ref
+      .read(appControllerProvider)
+      .buildProfileConfig(profileId, change: change, yaml: yaml);
 
   @override
   Future<String> validateConfig(Map<dynamic, dynamic> config) async =>
@@ -606,13 +611,16 @@ class AppProfileEditRepo extends ProfileEditRepo {
   Future<String?> applyOverride(
     int profileId, {
     Future<void> Function()? revert,
-  }) => appController.applyOverride(profileId, revert: revert);
+  }) =>
+      _ref.read(appControllerProvider).applyOverride(profileId, revert: revert);
 
   @override
-  void putProfile(Profile profile) => appController.putProfile(profile);
+  void putProfile(Profile profile) =>
+      _ref.read(appControllerProvider).putProfile(profile);
 
   @override
-  Future<List<Package>> installedApps() => appController.getPackages();
+  Future<List<Package>> installedApps() =>
+      _ref.read(appControllerProvider).getPackages();
 
   @override
   Future<bool> appListRestricted() async =>
@@ -634,8 +642,9 @@ class AppProfileEditRepo extends ProfileEditRepo {
   }
 
   @override
-  Future<String> compiledYaml(int profileId) async =>
-      encodeYamlTask(await appController.getProfileWithId(profileId));
+  Future<String> compiledYaml(int profileId) async => encodeYamlTask(
+    await _ref.read(appControllerProvider).getProfileWithId(profileId),
+  );
 
   @override
   Future<pipeline.Ingested> ingest(String input) => pipeline.ingest(input);
@@ -650,11 +659,12 @@ class AppProfileEditRepo extends ProfileEditRepo {
 
   @override
   Future<void> deleteProfile(int profileId) =>
-      appController.deleteProfile(profileId);
+      _ref.read(appControllerProvider).deleteProfile(profileId);
 
   @override
-  Future<String> updateRuleProvider(ExternalProvider provider) =>
-      appController.updateProvider(provider, showLoading: true);
+  Future<String> updateRuleProvider(ExternalProvider provider) => _ref
+      .read(appControllerProvider)
+      .updateProvider(provider, showLoading: true);
 }
 
 // The routing of one profile as the editor's routing pages show it. Every

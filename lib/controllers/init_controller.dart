@@ -34,12 +34,9 @@ extension InitControllerExt on AppController {
     await _connectCore();
     if (await _initCore()) await _initStatus();
     _ref.read(initProvider.notifier).value = true;
-    unawaited(
-      Future<void>.delayed(const Duration(seconds: 5), () {
-        if (!_ref.context.mounted) return;
-        unawaited(_ref.read(appUpdateProvider.notifier).maybeAutoCheck());
-      }),
-    );
+    // Once the launch has applied the profile and brought the tunnel up as
+    // the settings say, so the check goes the way the app's requests go.
+    unawaited(_ref.read(appUpdateProvider.notifier).maybeAutoCheck());
   }
 
   Future<void> _handleFailedPreference() async {

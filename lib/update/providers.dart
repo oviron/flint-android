@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flint/common/common.dart';
+import 'package:flint/providers/applied_core.dart';
 import 'package:flint/providers/config.dart';
 import 'package:flint/state.dart';
 import 'package:flint/update/model.dart';
@@ -43,6 +44,10 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
     }
     return UpdateState(enabled: enabled);
   }
+
+  // The app's requests go through the tunnel, which the core carries.
+  bool _throughTunnel() =>
+      OwnRoute.tunnel && !ref.read(appliedCoreProvider).applying;
 
   String get _currentVersion => globalState.packageInfo.version;
 
@@ -163,7 +168,10 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
     try {
       final plugin = updatePlugin;
       final abis = await plugin?.supportedAbis() ?? const <String>[];
-      final client = UpdateClient(userAgent: '$appName/$_currentVersion');
+      final client = UpdateClient(
+        userAgent: '$appName/$_currentVersion',
+        throughTunnel: _throughTunnel,
+      );
       final release = await client.fetchLatest(
         supportedAbis: abis,
         channel: _channel ?? UpdateChannel.stable,
@@ -277,7 +285,10 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
     try {
       final cache = await getTemporaryDirectory();
       final apkPath = p.join(cache.path, 'updates', release.assetName);
-      final client = UpdateClient(userAgent: '$appName/$_currentVersion');
+      final client = UpdateClient(
+        userAgent: '$appName/$_currentVersion',
+        throughTunnel: _throughTunnel,
+      );
       final file = await client.downloadApk(
         release,
         apkPath,

@@ -89,22 +89,25 @@ class _AppServersActions extends ServersActions {
   _AppServersActions(this._ref);
 
   @override
-  bool select(Group group, String proxyName) => appController.selectGroupMember(
-    groupName: group.name,
-    proxyName: proxyName,
-    groupType: group.type,
-  );
+  bool select(Group group, String proxyName) => _ref
+      .read(appControllerProvider)
+      .selectGroupMember(
+        groupName: group.name,
+        proxyName: proxyName,
+        groupType: group.type,
+      );
 
   @override
   Future<void> testNode(String proxyName, String? testUrl) =>
-      appController.testProxyDelay(proxyName, testUrl);
+      _ref.read(appControllerProvider).testProxyDelay(proxyName, testUrl);
 
   @override
   Future<void> testGroups(List<Group> groups) =>
-      appController.testGroupsDelay(groups);
+      _ref.read(appControllerProvider).testGroupsDelay(groups);
 
   @override
-  void changeMode(Mode mode) => appController.changeMode(mode);
+  void changeMode(Mode mode) =>
+      _ref.read(appControllerProvider).changeMode(mode);
 
   @override
   void changeSort(ProxiesSortType type) => _ref
@@ -113,7 +116,7 @@ class _AppServersActions extends ServersActions {
 
   @override
   void rememberOpenGroup(String name) =>
-      appController.updateCurrentGroupName(name);
+      _ref.read(appControllerProvider).updateCurrentGroupName(name);
 
   final _locks = ProviderLocks();
 
@@ -147,7 +150,7 @@ class _AppServersActions extends ServersActions {
     provider,
     () => confirmedProviderAction(
       loadedAt: () => _loadedAt(provider),
-      act: () => appController.updateProvider(provider),
+      act: () => _ref.read(appControllerProvider).updateProvider(provider),
       noAnswer: appLocalizations.srvProviderUpdateNoAnswer,
     ),
   );
@@ -155,7 +158,7 @@ class _AppServersActions extends ServersActions {
   @override
   Future<String> updateProvider(ExternalProvider provider) async {
     final message = await _update(provider);
-    appController.updateGroupsDebounce();
+    _ref.read(appControllerProvider).updateGroupsDebounce();
     return message;
   }
 
@@ -164,7 +167,7 @@ class _AppServersActions extends ServersActions {
     List<ExternalProvider> providers,
   ) async {
     final messages = await updateAll(providers, _locks, _update);
-    appController.updateGroupsDebounce();
+    _ref.read(appControllerProvider).updateGroupsDebounce();
     return messages;
   }
 
@@ -210,11 +213,16 @@ class _AppServersActions extends ServersActions {
     );
     if (message == null) return null;
     if (message.isEmpty) {
-      appController.setProvider(
-        await coreController.getExternalProvider(provider.name, provider.type),
-      );
+      _ref
+          .read(appControllerProvider)
+          .setProvider(
+            await coreController.getExternalProvider(
+              provider.name,
+              provider.type,
+            ),
+          );
     }
-    appController.updateGroupsDebounce();
+    _ref.read(appControllerProvider).updateGroupsDebounce();
     return message;
   }
 
@@ -234,7 +242,9 @@ class _AppServersActions extends ServersActions {
           await file.exists() ? await file.readAsBytes() : null,
       write: (bytes) => _writeAtomic(file, bytes),
       removeFile: file.safeDelete,
-      reapply: () => appController.applyProfile(force: true, silence: true),
+      reapply: () => _ref
+          .read(appControllerProvider)
+          .applyProfile(force: true, silence: true),
       held: () async {
         if (await loadAppliedProfileId() != pinned) return null;
         final held = await coreController.getExternalProvider(

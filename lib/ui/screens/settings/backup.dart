@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flint/common/common.dart';
+import 'package:flint/state.dart';
 import 'package:flint/common/dav_client.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
@@ -126,15 +127,13 @@ class _BackupViewState extends ConsumerState<BackupView> {
         await File(decrypted).rename(path);
       }
     });
-    await appController.restore(option);
+    await ref.read(appControllerProvider).restore(option);
   }
 
   Future<bool?> _run(Future<bool> Function() action, String title) {
-    return appController.loadingRun<bool>(
-      action,
-      tag: LoadingTag.backup_restore,
-      title: title,
-    );
+    return ref
+        .read(appControllerProvider)
+        .loadingRun<bool>(action, tag: LoadingTag.backup_restore, title: title);
   }
 
   Future<void> _backupToDav(DAVClient client) async {
@@ -143,7 +142,7 @@ class _BackupViewState extends ConsumerState<BackupView> {
     final passphrase = await _passphrase(confirm: true);
     if (passphrase == null || passphrase.isEmpty) return;
     final ok = await _run(() async {
-      final path = await appController.backup();
+      final path = await ref.read(appControllerProvider).backup();
       if (path.isEmpty) return false;
       final encrypted = '$path.enc';
       try {
@@ -182,7 +181,7 @@ class _BackupViewState extends ConsumerState<BackupView> {
     // Read before the first await: the page may be gone after it.
     final l = _l;
     final ok = await _run(() async {
-      final path = await appController.backup();
+      final path = await ref.read(appControllerProvider).backup();
       if (path.isEmpty) return false;
       return picker.saveFileWithPath(utils.getBackupFileName(), path);
     }, l.setBackupMake);
@@ -196,9 +195,7 @@ class _BackupViewState extends ConsumerState<BackupView> {
     if (option == null) return;
     final target = await appPath.backupFilePath;
     await withBackupArchive(target, () async {
-      final picked = await appController.safeRun(
-        () => picker.pickFileTo(target),
-      );
+      final picked = await globalState.safeRun(() => picker.pickFileTo(target));
       if (picked != true) return;
       final passphrase = await _passphraseIfEncrypted();
       if (passphrase == null) return;
@@ -220,11 +217,13 @@ class _BackupViewState extends ConsumerState<BackupView> {
       confirmLabel: l.setTransferAction,
     );
     if (!ok) return;
-    final res = await appController.loadingRun<bool>(
-      appController.transferFromSibling,
-      tag: LoadingTag.backup_restore,
-      title: l.transferFrom(sibling),
-    );
+    final res = await ref
+        .read(appControllerProvider)
+        .loadingRun<bool>(
+          ref.read(appControllerProvider).transferFromSibling,
+          tag: LoadingTag.backup_restore,
+          title: l.transferFrom(sibling),
+        );
     if (res == true) _done(l.transferSuccess);
   }
 

@@ -75,7 +75,10 @@ extension GeoControllerExt on AppController {
   // not, or null. One it loaded is kept until its process is fresh.
   Future<String?> _runWithGeo({required bool replacing}) async {
     if (replacing) {
-      await recycleRemote(wasRunning: _ref.read(isStartProvider));
+      await recycleRemote(
+        wasRunning: _ref.read(isStartProvider),
+        recycle: coreRecycle,
+      );
     } else {
       await applyProfile(force: true);
     }

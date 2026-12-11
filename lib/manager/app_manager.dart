@@ -66,12 +66,12 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     });
     ref.listenManual(configProvider, (prev, next) {
       if (prev != next) {
-        appController.savePreferencesDebounce();
+        ref.read(appControllerProvider).savePreferencesDebounce();
       }
     });
     ref.listenManual(needUpdateGroupsProvider, (prev, next) {
       if (prev != next) {
-        appController.updateGroupsDebounce();
+        ref.read(appControllerProvider).updateGroupsDebounce();
       }
     });
   }
@@ -89,7 +89,9 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
       all: ref.read(groupsProvider),
     );
     if (server == null) return;
-    await appController.testProxyDelay(server.name, server.testUrl);
+    await ref
+        .read(appControllerProvider)
+        .testProxyDelay(server.name, server.testUrl);
     if (!mounted) return;
     final delay = ref.read(
       getDelayProvider(proxyName: server.name, testUrl: server.testUrl),
@@ -122,13 +124,13 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
       // One-way on purpose: gating the repair on isStartProvider made a wrong
       // value self-confirming, but letting the pull also stop things made it
       // race an in-flight start. Stops come from the service push.
-      unawaited(appController.syncRunStateUp());
+      unawaited(ref.read(appControllerProvider).syncRunStateUp());
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (wasBackground) {
-          appController.clearDelay();
+          ref.read(appControllerProvider).clearDelay();
         }
-        appController.tryCheckIp();
-        appController.tryStartCore();
+        ref.read(appControllerProvider).tryCheckIp();
+        ref.read(appControllerProvider).tryStartCore();
         // Pick up a location grant/revoke made in system Settings while we
         // were backgrounded, so the network-rules banner never lies.
         ref.read(locationPermissionProvider.notifier).refresh();
@@ -139,7 +141,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
 
   @override
   void didChangePlatformBrightness() {
-    appController.updateBrightness();
+    ref.read(appControllerProvider).updateBrightness();
   }
 
   @override
@@ -173,7 +175,7 @@ class _GroupsPollingState extends ConsumerState<_GroupsPolling>
   Future<void> poll() async {
     if (!_pages.contains(ref.read(currentPageLabelProvider))) return;
     if (!ref.read(isStartProvider) || ref.read(delayTestsProvider) > 0) return;
-    await appController.updateGroups();
+    await ref.read(appControllerProvider).updateGroups();
   }
 
   @override

@@ -24,12 +24,18 @@ import 'diag_logic.dart';
 class DiagSource {
   /// The profile edits Diagnostics makes go through the editor's
   /// ([ProfileEditRepo]).
-  const DiagSource({this.edits = _noEdits});
+  const DiagSource({this.edits = _noEdits, this.controller = _noController});
 
   final ProfileEditRepo Function() edits;
 
+  /// The app's controller, for what Diagnostics asks of the app itself.
+  final AppController Function() controller;
+
   static ProfileEditRepo _noEdits() =>
       throw StateError('Diagnostics has no profile editor here');
+
+  static AppController _noController() =>
+      throw StateError('Diagnostics has no app controller here');
 
   Future<List<TrackerInfo>> connections() => coreController.getConnections();
 
@@ -52,7 +58,7 @@ class DiagSource {
 
   /// The reading taken when the tunnel came up, or null when this run joined
   /// a tunnel that was already up.
-  HealthStats? get healthBaseline => appController.healthBaseline;
+  HealthStats? get healthBaseline => controller().healthBaseline;
 
   /// The country of [ip], cached; null for private addresses and failures.
   Future<IpInfo?> country(String ip) {
@@ -118,16 +124,16 @@ class DiagSource {
     }
   }
 
-  Future<void> restartCore() => appController.restartCore();
+  Future<void> restartCore() => controller().restartCore();
 
   /// The route of [app] in [profileId]'s apps.
   Future<void> openAppRoute(BuildContext context, int profileId, String app) =>
       IskraRoutes.openAppsRouting(context, profileId, app: app);
 
-  Future<bool?> exportDebugLog() => appController.exportDebugLog();
+  Future<bool?> exportDebugLog() => controller().exportDebugLog();
 
   /// Saves the log lines shown; false when the picker was dismissed.
-  Future<bool> exportLogs(List<Log> logs) => appController.exportLogs(logs);
+  Future<bool> exportLogs(List<Log> logs) => controller().exportLogs(logs);
 
   /// The group «через VPN» means in [profileId], and the addresses of its
   /// own servers, which must stay outside the tunnel.
@@ -196,5 +202,8 @@ class DiagSource {
 }
 
 final diagSourceProvider = Provider<DiagSource>(
-  (ref) => DiagSource(edits: () => ref.read(profileEditRepoProvider)),
+  (ref) => DiagSource(
+    edits: () => ref.read(profileEditRepoProvider),
+    controller: () => ref.read(appControllerProvider),
+  ),
 );

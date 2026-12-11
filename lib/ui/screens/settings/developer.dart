@@ -56,11 +56,13 @@ class DeveloperView extends ConsumerWidget {
               title: l.logsTest,
               onTap: () {
                 for (var i = 0; i < 1000; i++) {
-                  appController.addLog(
-                    Log.app(
-                      '[$i]${utils.generateRandomString(maxLength: 200, minLength: 20)}',
-                    ),
-                  );
+                  ref
+                      .read(appControllerProvider)
+                      .addLog(
+                        Log.app(
+                          '[$i]${utils.generateRandomString(maxLength: 200, minLength: 20)}',
+                        ),
+                      );
                 }
               },
             ),
@@ -80,7 +82,10 @@ class DeveloperView extends ConsumerWidget {
                   if (ok) unawaited(coreController.crash());
                 },
               ),
-            IskraRow(title: l.pruneCache, onTap: appController.shakingStore),
+            IskraRow(
+              title: l.pruneCache,
+              onTap: ref.read(appControllerProvider).shakingStore,
+            ),
             // A tool for building screens: debug builds only.
             if (kDebugMode)
               IskraRow(

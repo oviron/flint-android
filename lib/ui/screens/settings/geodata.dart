@@ -80,7 +80,7 @@ class _GeodataViewState extends ConsumerState<GeodataView> {
     final l = AppLocalizations.of(context);
     final error = await runGeoUpdate(
       ProviderScope.containerOf(context, listen: false),
-      update: appController.updateGeoDatabases,
+      update: ref.read(appControllerProvider).updateGeoDatabases,
     );
     if (!mounted || error == null) return;
     if (error.isEmpty) {
@@ -103,7 +103,7 @@ class _GeodataViewState extends ConsumerState<GeodataView> {
     final path = await appPath.tempFilePath;
     if (!await picker.pickFileTo(path)) return;
     try {
-      await appController.importGeoDatabase(item, path);
+      await ref.read(appControllerProvider).importGeoDatabase(item, path);
       container
         ..invalidate(geoFileInfoProvider(item))
         ..invalidate(geoCategoriesProvider);

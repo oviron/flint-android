@@ -3,7 +3,6 @@
 import 'dart:async';
 
 import 'package:flint/common/common.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
@@ -45,10 +44,9 @@ String shortReason(Object error) {
 Future<void> updateProfiles(
   ProfileUpdateErrors errors,
   Iterable<Profile> profiles, {
-  Future<void> Function(Profile profile)? update,
+  required Future<void> Function(Profile profile) update,
 }) async {
-  final run =
-      update ?? (p) => appController.updateProfile(p, showLoading: true);
+  final run = update;
   await Future.wait([
     for (final profile in profiles)
       if (profile.type == ProfileType.url)

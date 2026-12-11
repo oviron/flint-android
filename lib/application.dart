@@ -29,6 +29,8 @@ class Application extends ConsumerStatefulWidget {
 }
 
 class ApplicationState extends ConsumerState<Application> {
+  // Read here once: the exit in dispose runs when the graph may be gone.
+  late final AppController _controller = ref.read(appControllerProvider);
   Timer? _autoUpdateProfilesTaskTimer;
   bool _preHasVpn = false;
 
@@ -61,28 +63,28 @@ class ApplicationState extends ConsumerState<Application> {
     // The VPN's list of kinds may stay the same: the check looks again too.
     app?.listenUnderlyingNetwork((id) {
       if (ref.read(tunnelRecreateProvider.notifier).underlying(id)) {
-        appController.addCheckIp();
+        _controller.addCheckIp();
       }
     });
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) async {
       try {
-        await appController.attach(ref);
+        await _controller.launch();
       } catch (e, s) {
         commonPrint.log(
-          'AppController.attach failed: ${errorText(e)}\n$s',
+          'the launch failed: ${errorText(e)}\n$s',
           logLevel: LogLevel.error,
         );
         return;
       }
       _autoUpdateProfilesTask();
-      appController.initLink();
+      _controller.initLink();
       unawaited(app?.initShortcuts());
     });
   }
 
   void _autoUpdateProfilesTask() {
     _autoUpdateProfilesTaskTimer = Timer(const Duration(minutes: 20), () async {
-      await appController.autoUpdateProfiles();
+      await _controller.autoUpdateProfiles();
       _autoUpdateProfilesTask();
     });
   }
@@ -99,10 +101,10 @@ class ApplicationState extends ConsumerState<Application> {
             child: ConnectivityManager(
               onConnectivityChanged: (results) async {
                 commonPrint.log('connectivityChanged ${results.toString()}');
-                unawaited(appController.updateLocalIp());
+                unawaited(_controller.updateLocalIp());
                 final hasVpn = results.contains(ConnectivityResult.vpn);
                 if (_preHasVpn == hasVpn) {
-                  appController.addCheckIp();
+                  _controller.addCheckIp();
                 }
                 _preHasVpn = hasVpn;
               },
@@ -167,7 +169,7 @@ class ApplicationState extends ConsumerState<Application> {
   void dispose() {
     linkManager.destroy();
     _autoUpdateProfilesTaskTimer?.cancel();
-    unawaited(appController.handleExit());
+    unawaited(_controller.handleExit());
     super.dispose();
   }
 }

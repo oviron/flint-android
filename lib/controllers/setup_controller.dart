@@ -315,7 +315,9 @@ extension SetupControllerExt on AppController {
   Future<void> updateConfigDebounce() async {
     debouncer.call(FunctionTag.updateConfig, () async {
       // In turn with a profile's apply, which writes the same file.
-      await safeRun(() => globalState.profileQueue.run(_updateConfig));
+      await globalState.safeRun(
+        () => globalState.profileQueue.run(_updateConfig),
+      );
     });
   }
 

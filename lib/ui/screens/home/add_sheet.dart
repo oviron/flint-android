@@ -51,9 +51,9 @@ Future<String?> scanCode(BuildContext context) =>
 void importText(WidgetRef ref, String text) {
   // The steps show on Home: close the sheets over it first.
   globalState.navigatorKey.currentState?.popUntil((route) => route.isFirst);
-  appController.toPage(PageLabel.dashboard);
+  ref.read(appControllerProvider).toPage(PageLabel.dashboard);
   if (isSubscriptionUrl(text)) {
-    unawaited(appController.addProfileFromText(text));
+    unawaited(ref.read(appControllerProvider).addProfileFromText(text));
   } else {
     unawaited(ref.read(onboardingProvider.notifier).submit(text));
   }
@@ -108,12 +108,14 @@ class _AddProfileSheetBodyState extends ConsumerState<AddProfileSheetBody> {
 
   void _file() {
     Navigator.of(context).pop();
-    unawaited(appController.addProfileFormFile());
+    unawaited(ref.read(appControllerProvider).addProfileFormFile());
   }
 
   Future<void> _empty(String label) async {
     Navigator.of(context).pop();
-    final profile = await appController.addEmptyProfile(label);
+    final profile = await ref
+        .read(appControllerProvider)
+        .addEmptyProfile(label);
     final host = globalState.navigatorKey.currentContext;
     if (profile == null || host == null || !host.mounted) return;
     await IskraRoutes.openProfileEditor(host, profile.id);

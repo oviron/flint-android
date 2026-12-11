@@ -29,8 +29,8 @@ class CoreController {
   /// See [CoreHandlerInterface.markLost].
   void markLost() => _interface.markLost();
 
-  Future<String> preload() {
-    return _interface.preload();
+  Future<String> preload(SharedState state) {
+    return _interface.preload(state);
   }
 
   Future<bool> init(int version) async {

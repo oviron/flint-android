@@ -7,7 +7,6 @@ import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/common/own_probe.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/core/core.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
@@ -17,10 +16,45 @@ import 'package:flint/plugins/app.dart';
 /// once it is.
 const checkIpBusy = 'config is being applied';
 
+/// What the app's own requests read of the app's run, at each request. The
+/// client is reached from code outside the provider graph (the ingest
+/// pipeline), so the graph hands it this ([Request.attach]).
+abstract interface class RunView {
+  /// The User-Agent of a subscription's request.
+  String get userAgent;
+
+  bool get isStart;
+
+  Mode get mode;
+
+  /// A profile's apply is rebuilding the core's config.
+  bool get applyingConfig;
+}
+
+// Before the app attaches its run: stopped, and the app's name for a client.
+class _NoRun implements RunView {
+  const _NoRun();
+
+  @override
+  String get userAgent => appName;
+
+  @override
+  bool get isStart => false;
+
+  @override
+  Mode get mode => Mode.rule;
+
+  @override
+  bool get applyingConfig => false;
+}
+
 class Request {
   late final Dio dio;
   late final Dio _clashDio;
-  String? userAgent;
+  RunView _run = const _NoRun();
+
+  /// Reads the app's run from [run] from now on; null goes back to none.
+  void attach(RunView? run) => _run = run ?? const _NoRun();
 
   Request() {
     dio = Dio(BaseOptions(headers: {'User-Agent': browserUa}));
@@ -29,7 +63,7 @@ class Request {
     _clashDio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) =>
-            handler.next(withUserAgent(options, appController.ua)),
+            handler.next(withUserAgent(options, _run.userAgent)),
       ),
     );
   }
@@ -149,12 +183,10 @@ class Request {
     // Running (tunnel or port only) → the core's probe (mode-aware target,
     // bypasses user rules: its exit, never a route). Stopped → the sites
     // below, direct.
-    if (appController.isStart) {
+    if (_run.isStart) {
       try {
         final info = _coreProbeInfo(
-          await coreController.probeCurrentProxyIp(
-            mode: appController.mode.name,
-          ),
+          await coreController.probeCurrentProxyIp(mode: _run.mode.name),
         );
         if (info != null) return Result.success(info);
       } catch (e) {
@@ -162,7 +194,7 @@ class Request {
       }
       // While a config is applied the fallback below goes direct, and its
       // answer would pass for the tunnel's: say there is none yet.
-      if (appController.applyingConfig) return Result.error(checkIpBusy);
+      if (_run.applyingConfig) return Result.error(checkIpBusy);
       // Without the tunnel («Только порт») the sites below see the phone's
       // own address, which is not the one of the proxy.
       if (!OwnRoute.tunnel) return Result.success(null);
@@ -198,15 +230,11 @@ class Request {
     // off while it waited for its turn, or while it ran, ends it.
     ({Result<IpInfo?> result, CheckRoute route}) cancelled() =>
         (result: Result<IpInfo?>.error('cancelled'), route: CheckRoute.none);
-    return _checkTurns.takeFor(
-      () => (appController.isStart, OwnRoute.tunnel),
-      () async {
-        if (cancelToken?.isCancelled ?? false) return cancelled();
-        onTurn?.call();
-        return _checkRoute(cancelToken: cancelToken, onAppAnswer: onAppAnswer);
-      },
-      stale: cancelled,
-    );
+    return _checkTurns.takeFor(() => (_run.isStart, OwnRoute.tunnel), () async {
+      if (cancelToken?.isCancelled ?? false) return cancelled();
+      onTurn?.call();
+      return _checkRoute(cancelToken: cancelToken, onAppAnswer: onAppAnswer);
+    }, stale: cancelled);
   }
 
   Future<({Result<IpInfo?> result, CheckRoute route})> _checkRoute({
@@ -216,13 +244,13 @@ class Request {
     final watch = Stopwatch()..start();
     Future<OwnCheck> appProbe() =>
         _ownCheck(answered: (_) => onAppAnswer?.call(watch.elapsed));
-    if (!appController.isStart || !OwnRoute.tunnel) {
+    if (!_run.isStart || !OwnRoute.tunnel) {
       final result = await checkIp(cancelToken: cancelToken);
       _logCheck(result, CheckRoute.none);
       return (result: result, route: CheckRoute.none);
     }
     final Future<IpInfo?> core = coreController
-        .probeCurrentProxyIp(mode: appController.mode.name)
+        .probeCurrentProxyIp(mode: _run.mode.name)
         .then<IpInfo?>(_coreProbeInfo)
         .catchError((Object e) {
           commonPrint.log('probeCurrentProxyIp failed: ${errorText(e)}');
@@ -244,7 +272,7 @@ class Request {
         route: CheckRoute.none,
       );
     }
-    if (appController.applyingConfig) {
+    if (_run.applyingConfig) {
       final busy = Result<IpInfo?>.error(checkIpBusy);
       _logCheck(busy, CheckRoute.none);
       return (result: busy, route: CheckRoute.none);

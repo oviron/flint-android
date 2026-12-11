@@ -5,6 +5,26 @@ extension LogsControllerExt on AppController {
     _ref.read(logsProvider).add(log);
   }
 
+  // The app's log lines: the ones a person can act on to the Logs screen
+  // (the app's own debugging stays in logcat), and all of them to the core's
+  // debug file while the core is connected.
+  void _sinkLog(String text, LogLevel level) {
+    if (showsInAppLogs(level)) {
+      addLog(Log.app(text).copyWith(logLevel: level));
+    }
+    try {
+      if (!coreController.isCompleted) return;
+      coreController.forwardHostLog(
+        level: level,
+        tag: 'dart',
+        payload: '[APP] $text',
+      );
+    } catch (e) {
+      // Not through the logger, which would come back here.
+      debugPrint('[APP] log not forwarded to the core: ${errorText(e)}');
+    }
+  }
+
   // Saves [logs], the lines on screen, one per line: time, level, text.
   Future<bool> exportLogs(List<Log> logs) async {
     final tempFilePath = await appPath.tempFilePath;

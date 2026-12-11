@@ -35,10 +35,12 @@ final tunnelControlProvider = Provider<TunnelControl>(
     coreFailed: () => ref.read(coreFailureProvider) != null,
     requestStart: () {
       ref.read(tunnelRecreateProvider.notifier).newConnection();
-      return appController.updateStatus(true, isInit: !ref.read(initProvider));
+      return ref
+          .read(appControllerProvider)
+          .updateStatus(true, isInit: !ref.read(initProvider));
     },
-    requestRestart: () => appController.restartCore(true),
-    requestStop: () => appController.updateStatus(false),
+    requestRestart: () => ref.read(appControllerProvider).restartCore(true),
+    requestStop: () => ref.read(appControllerProvider).updateStatus(false),
     listen: service?.addListener,
     unlisten: service?.removeListener,
     // A check that ran while Android's dialog was open saw the direct IP.

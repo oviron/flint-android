@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:animations/animations.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flint/common/restore_transaction.dart';
+import 'package:flint/enum/enum.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/app.dart';
 import 'package:flint/providers/config.dart';
@@ -257,6 +258,50 @@ class GlobalState {
       return;
     }
     navigatorKey.currentContext?.showNotifier(text, actionState: actionState);
+  }
+
+  /// Runs [futureFunction] and tells what went wrong instead of throwing:
+  /// a notice, or with [silence] off a dialog titled [title]. Null on a
+  /// failure, unless [rethrowOnError].
+  Future<T?> safeRun<T>(
+    FutureOr<T> Function() futureFunction, {
+    String? title,
+    VoidCallback? onStart,
+    VoidCallback? onEnd,
+    bool silence = true,
+    bool rethrowOnError = false,
+  }) async {
+    try {
+      if (onStart != null) {
+        onStart();
+      }
+      final res = await futureFunction();
+      return res;
+    } catch (e, s) {
+      commonPrint.log(
+        '$title ===> ${errorText(e)}, $s',
+        logLevel: rethrowOnError ? LogLevel.error : LogLevel.warning,
+      );
+      if (silence) {
+        showNotifier(errorText(e));
+      } else {
+        unawaited(
+          showMessage(
+            title: title ?? appLocalizations.tip,
+            message: TextSpan(text: errorText(e)),
+            // A report, not a question: one button to close it.
+            confirmText: appLocalizations.actionClose,
+            cancelable: false,
+          ),
+        );
+      }
+      if (rethrowOnError) rethrow;
+      return null;
+    } finally {
+      if (onEnd != null) {
+        onEnd();
+      }
+    }
   }
 
   Future<void> openUrl(String url) async {
