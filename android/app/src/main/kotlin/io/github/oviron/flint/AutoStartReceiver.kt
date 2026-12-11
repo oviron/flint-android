@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import io.github.oviron.flint.common.RunCause
+import io.github.oviron.flint.networkrules.NetworkRulesManager
 
 
 // What counts as the system coming up for the app: a boot, and an update of
@@ -27,7 +28,14 @@ val BOOT_ACTIONS = setOf(
 
 class AutoStartReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action !in BOOT_ACTIONS) return
+        if (!startsAtBoot(intent.action, NetworkRulesManager.isEnabled(context))) return
         State.request { handleStartServiceAction(RunCause.System) }
     }
 }
+
+// Whether "connect at boot" starts the tunnel on [action]: not with network
+// rules on ([rulesOn]), which own on and off. Their service starts at boot too
+// (NetworkRulesBootReceiver), and its first decision starts the tunnel with the
+// profile it picks; a start of this one's own would race it with the profile
+// that ran before. The app's auto-start waits for the rules the same way.
+internal fun startsAtBoot(action: String?, rulesOn: Boolean): Boolean = action in BOOT_ACTIONS && !rulesOn
