@@ -70,11 +70,6 @@ sealed class NetworkCondition {
 
   Map<String, dynamic> toJson();
 
-  // Higher = more specific. A named Wi-Fi (2) wins over a type-level clause
-  // (1) regardless of user priority, so a `Home` rule is never shadowed by an
-  // `any wifi` rule. Keep in sync with the Kotlin engine.
-  int get specificity;
-
   static NetworkCondition fromJson(Map<String, dynamic> json) {
     final kind = json['kind'] as String?;
     switch (kind) {
@@ -125,9 +120,6 @@ class WifiNamed extends NetworkCondition {
   };
 
   @override
-  int get specificity => 2;
-
-  @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is WifiNamed &&
@@ -151,9 +143,6 @@ class Not extends NetworkCondition {
   Map<String, dynamic> toJson() => {'kind': 'not', 'condition': inner.toJson()};
 
   @override
-  int get specificity => 1;
-
-  @override
   bool operator ==(Object other) =>
       identical(this, other) || other is Not && other.inner == inner;
 
@@ -169,9 +158,6 @@ class AnyWifi extends NetworkCondition {
 
   @override
   Map<String, dynamic> toJson() => const {'kind': 'any_wifi'};
-
-  @override
-  int get specificity => 1;
 
   @override
   bool operator ==(Object other) => identical(this, other) || other is AnyWifi;
@@ -190,9 +176,6 @@ class AnyCellular extends NetworkCondition {
   Map<String, dynamic> toJson() => const {'kind': 'any_cellular'};
 
   @override
-  int get specificity => 1;
-
-  @override
   bool operator ==(Object other) =>
       identical(this, other) || other is AnyCellular;
 
@@ -208,9 +191,6 @@ class AnyEthernet extends NetworkCondition {
 
   @override
   Map<String, dynamic> toJson() => const {'kind': 'any_ethernet'};
-
-  @override
-  int get specificity => 1;
 
   @override
   bool operator ==(Object other) =>
@@ -235,9 +215,6 @@ class ProfileIs extends NetworkCondition {
     'kind': 'profile_is',
     'profileId': profileId,
   };
-
-  @override
-  int get specificity => 2;
 
   @override
   bool operator ==(Object other) =>
@@ -368,23 +345,4 @@ bool _conditionsEqual(List<NetworkCondition> a, List<NetworkCondition> b) {
     if (a[i] != b[i]) return false;
   }
   return true;
-}
-
-int networkRuleSpecificity(NetworkRule rule) {
-  var best = 0;
-  for (final c in rule.conditions) {
-    if (c.specificity > best) best = c.specificity;
-  }
-  return best;
-}
-
-// Evaluation order: most specific first, then user priority (lower first),
-// then id. The rules are listed and numbered in it, so it must match the
-// Kotlin engine's networkRuleComparator, which evaluates them.
-int compareNetworkRules(NetworkRule a, NetworkRule b) {
-  final sa = networkRuleSpecificity(a);
-  final sb = networkRuleSpecificity(b);
-  if (sa != sb) return sb.compareTo(sa);
-  if (a.priority != b.priority) return a.priority.compareTo(b.priority);
-  return a.id.compareTo(b.id);
 }

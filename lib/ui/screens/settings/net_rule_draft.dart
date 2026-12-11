@@ -1,7 +1,7 @@
 // The rule being edited in the network-rule sheet, and when it may be saved.
 
 import 'package:flint/models/models.dart';
-import 'package:flint/network_rules/model.dart';
+import 'package:flint/network_rules/engine.dart';
 import 'package:flint/network_rules/probe.dart';
 
 /// Why a draft cannot be saved yet.
@@ -121,39 +121,38 @@ NetworkCondition? conditionForNetwork(NetworkSnapshot snapshot) {
 
 /// The ids of [ordered] with the rule at [index] moved one place by [delta]
 /// (−1 earlier, +1 later), as the repository stores them. Only
-/// rules of equal specificity trade places: an exact network always comes
+/// rules of one tier trade places: an exact network always comes
 /// before a general one, so moving across that line would change nothing.
 /// Null when the move is not possible.
-List<int>? moveAmongEqual(List<NetworkRule> ordered, int index, int delta) {
+List<int>? moveAmongEqual(
+  List<RankedNetworkRule> ordered,
+  int index,
+  int delta,
+) {
   if (!canMoveAmongEqual(ordered, index, delta)) return null;
   final to = index + delta;
-  final ids = [for (final r in ordered) r.id];
-  ids[index] = ordered[to].id;
-  ids[to] = ordered[index].id;
+  final ids = [for (final r in ordered) r.rule.id];
+  ids[index] = ordered[to].rule.id;
+  ids[to] = ordered[index].rule.id;
   return ids;
 }
 
 /// Whether [moveAmongEqual] can move the rule at [index] by [delta]; cheap
-/// enough to ask for every card drawn.
-bool canMoveAmongEqual(List<NetworkRule> ordered, int index, int delta) {
+/// enough to ask for every card drawn. Not while the engine has not ranked
+/// them.
+bool canMoveAmongEqual(List<RankedNetworkRule> ordered, int index, int delta) {
   final to = index + delta;
   if (index < 0 || index >= ordered.length) return false;
   if (to < 0 || to >= ordered.length) return false;
-  return networkRuleSpecificity(ordered[index]) ==
-      networkRuleSpecificity(ordered[to]);
+  final tier = ordered[index].tier;
+  return tier != null && tier == ordered[to].tier;
 }
 
-/// Who a rule ties with on specificity, and so whose order decides: the
+/// Who a rule ties with on its tier, and so whose order decides: the
 /// 0-based index of the rule just before it, else just after it; null when
-/// it stands alone.
-int? equalNeighbourOf(List<NetworkRule> ordered, int index) {
-  final s = networkRuleSpecificity(ordered[index]);
-  if (index > 0 && networkRuleSpecificity(ordered[index - 1]) == s) {
-    return index - 1;
-  }
-  if (index + 1 < ordered.length &&
-      networkRuleSpecificity(ordered[index + 1]) == s) {
-    return index + 1;
-  }
+/// it stands alone or is not ranked yet.
+int? equalNeighbourOf(List<RankedNetworkRule> ordered, int index) {
+  if (canMoveAmongEqual(ordered, index, -1)) return index - 1;
+  if (canMoveAmongEqual(ordered, index, 1)) return index + 1;
   return null;
 }
