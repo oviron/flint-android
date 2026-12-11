@@ -28,9 +28,10 @@ void resetBackup(WidgetRef ref) {
       );
 }
 
-/// The WebDAV client of [DAVProps]: one per server and login, which checks
-/// the connection once.
-final davClientProvider = Provider.family<DAVClient, DAVProps>(
+/// The WebDAV client of [DAVProps] while the page shows it: one per server
+/// and login, which checks the connection when it is made, so each opening
+/// of the page checks it anew.
+final davClientProvider = Provider.autoDispose.family<DAVClient, DAVProps>(
   (_, dav) => DAVClient(dav),
 );
 
