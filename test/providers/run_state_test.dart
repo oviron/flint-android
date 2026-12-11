@@ -222,19 +222,23 @@ void main() {
       ran = [];
     });
 
-    // As the app asks: the request is weighed when it comes, and run in turn.
+    // As the app asks: a start or stop is recorded when it comes, a restore
+    // weighed in its turn; each runs in turn.
     Future<void> ask(
       String name,
       bool isStart, {
       bool restoring = false,
     }) async {
-      if (!lane.ask(isStart, restoring: restoring)) return;
-      await lane.run(() async => ran.add(name));
+      if (!restoring) lane.ask(isStart);
+      await lane.run(() async {
+        if (restoring && !lane.mayRestore()) return;
+        ran.add(name);
+      });
     }
 
     test('queued behind a stop asked for, brings nothing back', () async {
       final stopping = Completer<void>();
-      expect(lane.ask(false), isTrue);
+      lane.ask(false);
       final stop = lane.run(() async {
         ran.add('stop');
         // The core dies while the stop waits for its listeners.
@@ -263,6 +267,19 @@ void main() {
       await ask('start', true);
       await ask('restore', true, restoring: true);
       expect(ran, ['stop', 'start', 'restore']);
+    });
+
+    test('a wish recorded for an earlier one does not cover a newer one', () {
+      lane.ask(true);
+      final since = lane.lastWish;
+      // A start asked for while what began at [since] still runs.
+      lane.ask(true);
+      expect(lane.askFor(false, since: since), isFalse);
+      expect(lane.mayRestore(), isTrue);
+
+      final now = lane.lastWish;
+      expect(lane.askFor(false, since: now), isTrue);
+      expect(lane.mayRestore(), isFalse);
     });
   });
 
