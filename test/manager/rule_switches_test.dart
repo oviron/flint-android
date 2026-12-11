@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flint/manager/network_rules_bridge.dart';
+import 'package:flint/network_rules/engine.dart';
+import 'package:flint/network_rules/plugin.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // A network rule's profile switches with the app open, and the rules mirror
@@ -79,5 +81,103 @@ void main() {
     await failed;
     await write();
     expect(events.last, 'write 3');
+  });
+
+  // A Wi-Fi rule turns the VPN on with its profile: the start waits for the
+  // switch. The phone moves meanwhile to cellular, whose rule turns it off.
+  // The service, with the tunnel already down, has nothing to stop, but it
+  // tells the decision, and the start that belonged to the Wi-Fi goes.
+  group('the start a switch carries', () {
+    late EngineDecisions decisions;
+    late List<int> starts;
+
+    NetworkRuleStatus status(int number, NetworkDecision decision) =>
+        NetworkRulesPlugin.parseStatus({
+          'type': decision == NetworkDecision.start ? 'WIFI' : 'CELLULAR',
+          'decision': decision == NetworkDecision.start ? 'START' : 'STOP',
+          'number': number,
+        });
+
+    setUp(() {
+      decisions = EngineDecisions();
+      starts = [];
+    });
+
+    // The switch decision [number] handed over; [during] runs while the
+    // profile is applied.
+    Future<void> switchFor(int number, {void Function()? during}) =>
+        switchForNetworkRule(
+          2,
+          request: 9,
+          current: () => 1,
+          lastApplied: () async => 1,
+          settled: (_) async {},
+          switchProfile: (_, {fallbackProfileId}) async {
+            during?.call();
+            return true;
+          },
+          thenStart: (request) async => starts.add(request),
+          startStands: () => decisions.startStands(number),
+        );
+
+    test('runs once the switch ends', () async {
+      decisions.heard(status(4, NetworkDecision.start));
+      await switchFor(4);
+      expect(starts, [9]);
+    });
+
+    test('is dropped when a later decision turns the VPN off', () async {
+      decisions.heard(status(4, NetworkDecision.start));
+      await switchFor(
+        4,
+        during: () => decisions.heard(status(5, NetworkDecision.stop)),
+      );
+      expect(starts, isEmpty);
+    });
+
+    test('is dropped when a later decision leaves the VPN as it is', () async {
+      decisions.heard(status(4, NetworkDecision.start));
+      await switchFor(
+        4,
+        during: () => decisions.heard(
+          NetworkRulesPlugin.parseStatus({'decision': 'LEAVE', 'number': 5}),
+        ),
+      );
+      expect(starts, isEmpty);
+    });
+
+    // A later decision that wants it on as well, the same network read again
+    // say, hands over no switch of its own: the start stands.
+    test('stands when a later decision wants the VPN on too', () async {
+      await switchFor(
+        4,
+        during: () => decisions.heard(status(5, NetworkDecision.start)),
+      );
+      expect(starts, [9]);
+    });
+
+    // The person turned it off by hand meanwhile: the service says so with
+    // the same decision's number.
+    test('is dropped when the VPN was turned off by hand meanwhile', () async {
+      decisions.heard(status(4, NetworkDecision.start));
+      await switchFor(
+        4,
+        during: () => decisions.heard(
+          NetworkRulesPlugin.parseStatus({
+            'decision': 'START',
+            'number': 4,
+            'override': 'VPN_OFF',
+          }),
+        ),
+      );
+      expect(starts, isEmpty);
+    });
+
+    // Told out of turn: an older decision does not undo a newer one.
+    test('a decision heard late does not count over a newer one', () {
+      decisions.heard(status(6, NetworkDecision.start));
+      decisions.heard(status(5, NetworkDecision.stop));
+      expect(decisions.startStands(4), isTrue);
+    });
   });
 }

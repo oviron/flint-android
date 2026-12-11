@@ -19,12 +19,17 @@ class NetworkRuleStatus {
   /// Set while a manual change holds until the network changes.
   final NetworkManualOverride? manualOverride;
 
+  /// The engine's decision number, which grows with each decision; a change
+  /// by hand is told with the number of the decision it overrides.
+  final int? number;
+
   const NetworkRuleStatus({
     required this.snapshot,
     required this.decision,
     required this.reason,
     this.ruleId,
     this.manualOverride,
+    this.number,
   });
 
   bool get overridden => manualOverride != null;
@@ -107,10 +112,11 @@ class NetworkRulesPlugin {
 
   /// [onSwitchProfile] gets the profile, the number the switch is named by,
   /// which its stop, start and [switchSettled] echo, and whether the tunnel
-  /// is to start once it has ended.
+  /// is to start once it has ended, and the number of the decision it belongs
+  /// to ([NetworkRuleStatus.number]).
   void setHandlers({
     required void Function(NetworkRuleStatus status) onStatus,
-    required void Function(int profileId, int request, bool start)
+    required void Function(int profileId, int request, bool start, int? number)
     onSwitchProfile,
   }) {
     _channel.setMethodCallHandler((call) async {
@@ -123,6 +129,7 @@ class NetworkRulesPlugin {
             args['profileId'] as int,
             args['request'] as int,
             args['start'] == true,
+            args['number'] as int?,
           );
       }
       return null;
@@ -142,6 +149,7 @@ class NetworkRulesPlugin {
       reason: (map['reason'] as String?) ?? '',
       ruleId: map['ruleId'] as int?,
       manualOverride: _override(map['override'] as String?),
+      number: map['number'] as int?,
     );
   }
 

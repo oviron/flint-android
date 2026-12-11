@@ -13,6 +13,7 @@ void main() {
         'reason': 'matched',
         'ruleId': 4,
         'override': 'VPN_OFF',
+        'number': 12,
       });
       expect(s.snapshot.type.name, 'wifi');
       expect(s.snapshot.ssid, 'Home');
@@ -21,6 +22,8 @@ void main() {
       expect(s.ruleId, 4);
       expect(s.manualOverride, NetworkManualOverride.vpnOff);
       expect(s.overridden, true);
+      // The engine's decision number orders it against a switch's start.
+      expect(s.number, 12);
     });
 
     test('override direction maps each wire value', () {
@@ -150,11 +153,11 @@ void main() {
     });
 
     test('comes with the number the switch is named by', () async {
-      final switches = <(int, int, bool)>[];
+      final switches = <(int, int, bool, int?)>[];
       plugin.setHandlers(
         onStatus: (_) {},
-        onSwitchProfile: (profileId, request, start) =>
-            switches.add((profileId, request, start)),
+        onSwitchProfile: (profileId, request, start, number) =>
+            switches.add((profileId, request, start, number)),
       );
       Future<void> push(Map<String, Object> arguments) =>
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -168,8 +171,9 @@ void main() {
       await push({'profileId': 4, 'request': 9, 'start': false});
       // The tunnel down, the rule wants it up with the profile: the start
       // goes with the switch.
-      await push({'profileId': 5, 'request': 10, 'start': true});
-      expect(switches, [(4, 9, false), (5, 10, true)]);
+      // With the number of the decision it belongs to.
+      await push({'profileId': 5, 'request': 10, 'start': true, 'number': 7});
+      expect(switches, [(4, 9, false, null), (5, 10, true, 7)]);
     });
 
     test('is said to have ended with its number and the profile', () async {

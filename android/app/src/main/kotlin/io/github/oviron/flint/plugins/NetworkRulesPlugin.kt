@@ -39,8 +39,8 @@ class NetworkRulesPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         )
         channel.setMethodCallHandler(this)
         NetworkRulesController.statusListener = { pushStatus(it) }
-        NetworkRulesController.profileSwitchListener = { profileId, request, start ->
-            pushSwitchProfile(profileId, request, start)
+        NetworkRulesController.profileSwitchListener = { profileId, request, start, number ->
+            pushSwitchProfile(switchPayload(profileId, request, start, number))
         }
     }
 
@@ -63,7 +63,7 @@ class NetworkRulesPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             }
 
             NetworkRulesMethod.GET_STATUS -> result.success(
-                NetworkRulesController.status?.let { encode(it) },
+                NetworkRulesController.status?.let(::statusPayload),
             )
 
             NetworkRulesMethod.REEVALUATE -> {
@@ -102,34 +102,36 @@ class NetworkRulesPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private fun pushStatus(status: NetworkRulesStatus) {
         mainHandler.post {
             try {
-                channel.invokeMethod(NetworkRulesMethod.STATUS_CHANGED, encode(status))
+                channel.invokeMethod(NetworkRulesMethod.STATUS_CHANGED, statusPayload(status))
             } catch (e: Throwable) {
                 GlobalState.log("NetworkRulesPlugin push failed: $e")
             }
         }
     }
 
-    // [request] names the switch for Dart to echo in its start, stop and
-    // switchSettled; [start]: Dart starts the tunnel once the switch has ended.
-    private fun pushSwitchProfile(profileId: Long, request: Long, start: Boolean) {
+    private fun pushSwitchProfile(payload: Map<String, Any>) {
         mainHandler.post {
             try {
-                channel.invokeMethod(
-                    NetworkRulesMethod.SWITCH_PROFILE,
-                    mapOf("profileId" to profileId, "request" to request, "start" to start),
-                )
+                channel.invokeMethod(NetworkRulesMethod.SWITCH_PROFILE, payload)
             } catch (e: Throwable) {
                 GlobalState.log("NetworkRulesPlugin switchProfile push failed: $e")
             }
         }
     }
-
-    private fun encode(status: NetworkRulesStatus): Map<String, Any?> = mapOf(
-        "type" to status.type.name,
-        "ssid" to status.ssid,
-        "decision" to status.decision.name,
-        "reason" to status.reason,
-        "ruleId" to status.ruleId,
-        "override" to status.override?.name,
-    )
 }
+
+// [request] names the switch for Dart to echo in its start, stop and
+// switchSettled; [start]: Dart starts the tunnel once the switch has ended,
+// unless a decision after [number] does not want it on.
+internal fun switchPayload(profileId: Long, request: Long, start: Boolean, number: Long): Map<String, Any> =
+    mapOf("profileId" to profileId, "request" to request, "start" to start, "number" to number)
+
+internal fun statusPayload(status: NetworkRulesStatus): Map<String, Any?> = mapOf(
+    "type" to status.type.name,
+    "ssid" to status.ssid,
+    "decision" to status.decision.name,
+    "reason" to status.reason,
+    "ruleId" to status.ruleId,
+    "override" to status.override?.name,
+    "number" to status.number,
+)
