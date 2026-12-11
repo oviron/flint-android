@@ -145,6 +145,24 @@ void main() {
       await switchFor(4);
       expect(events, ['dropped 1']);
     });
+
+    // The profile the core runs, not the one picked in the app: one picked
+    // while its apply is still on its way may be refused and taken back, and
+    // that taking back must not read as a pick by hand.
+    test('names the profile the core runs, not the one picked', () async {
+      heard(5);
+      await switchForNetworkRule(
+        2,
+        request: 9,
+        current: () => 3,
+        lastApplied: () async => 1,
+        settled: (profileId) async => events.add('settled $profileId'),
+        dropped: (running) async => events.add('dropped $running'),
+        switchProfile: (id, {fallbackProfileId}) async => true,
+        stands: () => decisions.switchStands(4),
+      );
+      expect(events, ['dropped 1']);
+    });
   });
 
   group('the start a switch carries', () {

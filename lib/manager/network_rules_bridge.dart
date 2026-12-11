@@ -411,10 +411,11 @@ Future<void> switchForNetworkRule(
   // Asked when its turn comes, as its start is: one whose decision a change
   // by hand or a later decision superseded switches nothing and starts
   // nothing, and the service is told it was [dropped], not that it ended,
-  // with the profile that runs: it expects that one instead, so it is not
-  // taken for a pick by hand, and a later pick of another still is.
+  // with the profile the core runs ([lastApplied], not the one picked, whose
+  // apply may still be refused and taken back): it expects that one instead,
+  // so it is not taken for a pick by hand, and a later pick of another is.
   if (stands?.call() == false) {
-    await dropped?.call(current());
+    await dropped?.call(await lastApplied());
     return;
   }
   int? fallback;
