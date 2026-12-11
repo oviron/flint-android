@@ -367,9 +367,16 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
         return;
       }
       // The installer's own message is English and technical: logged above.
+      // What it means is said from its code.
+      final refused = UpdatePlugin.mapInstallError(e);
       state = state.copyWith(
         stage: UpdateStage.idle,
-        error: appLocalizations.updateInstallFailed,
+        error: refused == null
+            ? appLocalizations.updateInstallFailed
+            : appUpdateErrorText(
+                refused,
+                fallback: appLocalizations.updateInstallFailed,
+              ),
       );
     } catch (e) {
       if (!ref.mounted) return;
@@ -419,6 +426,13 @@ String appUpdateErrorText(Object error, {required String fallback}) {
       UpdateFailure.damaged => appLocalizations.updateErrDamaged,
       UpdateFailure.storage => appLocalizations.updateErrStorage,
       UpdateFailure.invalid => fallback,
+      UpdateFailure.verificationOffline =>
+        appLocalizations.updateErrVerificationOffline,
+      UpdateFailure.verificationBlocked =>
+        appLocalizations.updateErrVerificationBlocked,
+      UpdateFailure.notThisApp => appLocalizations.updateErrNotThisApp,
+      UpdateFailure.permission => appLocalizations.updateErrPermission,
+      UpdateFailure.busy => appLocalizations.updateErrBusy,
     };
   }
   return switch (error) {

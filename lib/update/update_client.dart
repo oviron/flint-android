@@ -26,6 +26,21 @@ enum UpdateFailure {
 
   /// A request the app should not have made; nothing the person can act on.
   invalid,
+
+  /// Android's developer verification needs a network it did not have.
+  verificationOffline,
+
+  /// Android's developer verification refused the update.
+  verificationBlocked,
+
+  /// The file is not a newer build of this app, signed as it is.
+  notThisApp,
+
+  /// Flint may not install apps.
+  permission,
+
+  /// Another install of the update is still running.
+  busy,
 }
 
 class UpdateException implements Exception {

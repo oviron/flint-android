@@ -65,6 +65,55 @@ void main() {
       expect(failure('invalid_args'), UpdateFailure.invalid);
     });
 
+    test('an install refusal becomes the reason it stands for', () {
+      UpdateFailure? failure(String code, [Object? details]) =>
+          UpdatePlugin.mapInstallError(
+            PlatformException(code: code, message: 'native', details: details),
+          )?.failure;
+      expect(
+        failure('verification_blocked', {'reason': 'network'}),
+        UpdateFailure.verificationOffline,
+      );
+      expect(
+        failure('verification_blocked', {'reason': 'blocked'}),
+        UpdateFailure.verificationBlocked,
+      );
+      expect(
+        failure('verification_blocked'),
+        UpdateFailure.verificationBlocked,
+      );
+      expect(failure('verification_failed'), UpdateFailure.notThisApp);
+      expect(failure('permission_denied'), UpdateFailure.permission);
+      expect(failure('already_installing'), UpdateFailure.busy);
+      // Nothing more to say than that the install failed.
+      expect(failure('install_failed'), isNull);
+      expect(failure('invalid_args'), isNull);
+      // Said apart, with the Android versions.
+      expect(failure('needs_newer_android'), isNull);
+    });
+
+    test('each install reason has its own sentence', () {
+      final l10n = appLocalizations;
+      final expected = {
+        UpdateFailure.verificationOffline: l10n.updateErrVerificationOffline,
+        UpdateFailure.verificationBlocked: l10n.updateErrVerificationBlocked,
+        UpdateFailure.notThisApp: l10n.updateErrNotThisApp,
+        UpdateFailure.permission: l10n.updateErrPermission,
+        UpdateFailure.busy: l10n.updateErrBusy,
+      };
+      for (final MapEntry(key: failure, value: text) in expected.entries) {
+        expect(
+          appUpdateErrorText(
+            UpdateException(failure, 'native'),
+            fallback: 'fallback',
+          ),
+          text,
+          reason: '$failure',
+        );
+      }
+      expect(expected.values.toSet(), hasLength(expected.length));
+    });
+
     test('a cancel, a TLS failure and the rest are told apart', () {
       expect(
         mapped('cancelled'),

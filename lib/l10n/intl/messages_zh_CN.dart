@@ -2590,11 +2590,24 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateAvailable": m253,
     "updateCheckFailed": MessageLookupByLibrary.simpleMessage("检查更新失败"),
     "updateDownloading": MessageLookupByLibrary.simpleMessage("正在下载更新…"),
+    "updateErrBusy": MessageLookupByLibrary.simpleMessage("更新已在安装中"),
     "updateErrDamaged": MessageLookupByLibrary.simpleMessage("下载的更新已损坏，请重试。"),
+    "updateErrNotThisApp": MessageLookupByLibrary.simpleMessage(
+      "下载的文件不是此 Flint 的更新，因此未安装",
+    ),
+    "updateErrPermission": MessageLookupByLibrary.simpleMessage(
+      "Flint 无权安装应用。请在设置中允许后重试。",
+    ),
     "updateErrStorage": MessageLookupByLibrary.simpleMessage("无法在此设备上保存更新"),
     "updateErrTooLarge": MessageLookupByLibrary.simpleMessage("更新超出允许的大小"),
     "updateErrUntrusted": MessageLookupByLibrary.simpleMessage(
       "更新并非来自 Flint 的发布页面",
+    ),
+    "updateErrVerificationBlocked": MessageLookupByLibrary.simpleMessage(
+      "Android 开发者验证阻止了此更新",
+    ),
+    "updateErrVerificationOffline": MessageLookupByLibrary.simpleMessage(
+      "Android 需要网络连接来验证更新的开发者。请连接网络后重试。",
     ),
     "updateInstall": MessageLookupByLibrary.simpleMessage("安装"),
     "updateInstallFailed": MessageLookupByLibrary.simpleMessage("安装更新失败"),

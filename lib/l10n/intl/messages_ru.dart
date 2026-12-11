@@ -3506,8 +3506,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateDownloading": MessageLookupByLibrary.simpleMessage(
       "Загрузка обновления…",
     ),
+    "updateErrBusy": MessageLookupByLibrary.simpleMessage(
+      "Обновление уже устанавливается",
+    ),
     "updateErrDamaged": MessageLookupByLibrary.simpleMessage(
       "Загруженное обновление повреждено. Попробуйте ещё раз.",
+    ),
+    "updateErrNotThisApp": MessageLookupByLibrary.simpleMessage(
+      "Загруженный файл — не обновление этого Flint, поэтому он не установлен",
+    ),
+    "updateErrPermission": MessageLookupByLibrary.simpleMessage(
+      "Flint не разрешено устанавливать приложения. Разрешите это в настройках и попробуйте ещё раз.",
     ),
     "updateErrStorage": MessageLookupByLibrary.simpleMessage(
       "Не удалось сохранить обновление на устройстве",
@@ -3517,6 +3526,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "updateErrUntrusted": MessageLookupByLibrary.simpleMessage(
       "Обновление пришло не со страницы релизов Flint",
+    ),
+    "updateErrVerificationBlocked": MessageLookupByLibrary.simpleMessage(
+      "Проверка разработчика в Android заблокировала это обновление",
+    ),
+    "updateErrVerificationOffline": MessageLookupByLibrary.simpleMessage(
+      "Android нужна сеть, чтобы проверить разработчика обновления. Подключитесь и попробуйте ещё раз.",
     ),
     "updateInstall": MessageLookupByLibrary.simpleMessage("Установить"),
     "updateInstallFailed": MessageLookupByLibrary.simpleMessage(
