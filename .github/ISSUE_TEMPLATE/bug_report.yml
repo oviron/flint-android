@@ -25,7 +25,7 @@ body:
     id: version
     attributes:
       label: Flint version
-      description: Settings, About. For example 0.2.8.
+      description: Settings, About. For example 0.3.0.
     validations:
       required: true
   - type: dropdown

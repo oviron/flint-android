@@ -2,7 +2,7 @@
 
 Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`) are not listed here: each carries its source commit in its own release notes.
 
-## [Unreleased]
+## v0.3.0 - 2026-12-11
 
 Android 10 or newer is now required: Android 7–9 devices stay on v0.2.8, which gets no further updates.
 
