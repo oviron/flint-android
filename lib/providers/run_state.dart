@@ -92,9 +92,76 @@ class RunStateNotifier extends Notifier<RunState> {
   }
 }
 
+/// Who asked for a [RunWish].
+enum WishSource {
+  /// The person, in the app.
+  user,
+
+  /// A request the service handed over: the tile, a network rule.
+  service,
+
+  /// The launch, for a tunnel that runs or starts with the app.
+  launch,
+
+  /// A start that did not run, on behalf of the wish it carried out.
+  failure,
+}
+
+/// Whether what runs should run: the last word, by [seq], whatever order
+/// the lane then carries the wishes out in.
+@immutable
+class RunWish {
+  final bool on;
+
+  /// Numbered when asked for; a higher one is newer.
+  final int seq;
+  final WishSource source;
+
+  /// The number the service handed over with it, which the start or stop
+  /// carrying it out echoes; none for the app's own.
+  final int? request;
+
+  const RunWish({
+    required this.on,
+    required this.seq,
+    required this.source,
+    this.request,
+  });
+
+  @override
+  String toString() =>
+      'wish #$seq ${on ? 'on' : 'off'} (${source.name}'
+      '${request == null ? '' : ', request $request'})';
+}
+
 /// The lane start and stop requests run in, in call order: a stop's awaits
 /// overlapping the next start's could otherwise reach the service after it.
 class StatusQueue extends SerialQueue {
+  RunWish? _wish;
+  int _seq = 0;
+
+  /// What runs should do, as last asked; null before anything was.
+  RunWish? get wish => _wish;
+
+  /// Records what is asked for now, before its turn: the newest wish.
+  RunWish want(bool on, {WishSource source = WishSource.user, int? request}) {
+    final wish = RunWish(on: on, seq: ++_seq, source: source, request: request);
+    commonPrint.log('$wish');
+    return _wish = wish;
+  }
+
+  /// The start carried out for the wish numbered [seq] did not run: off on
+  /// its behalf, unless a newer one was asked for meanwhile, which stays
+  /// the last word. True when it was turned off.
+  bool failed(int? seq) {
+    if (_wish?.seq != seq) {
+      commonPrint.log('a failed start leaves the newer $_wish');
+      return false;
+    }
+    want(false, source: WishSource.failure);
+    return true;
+  }
+
   // The last start (true) or stop asked for, as it came; null before any.
   bool? _asked;
 

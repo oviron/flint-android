@@ -213,6 +213,47 @@ void main() {
     });
   });
 
+  group('the wish', () {
+    late StatusQueue lane;
+
+    setUp(() => lane = container.read(statusQueueProvider));
+
+    test('is the last one recorded, whatever order the lane runs them in', () {
+      expect(lane.wish, isNull);
+      final start = lane.want(true, source: WishSource.service, request: 7);
+      final stop = lane.want(false);
+
+      expect(stop.seq, greaterThan(start.seq));
+      expect(lane.wish, same(stop));
+      expect(start.request, 7);
+      expect(stop.request, isNull);
+    });
+
+    test('a start that did not run turns it off on its behalf', () {
+      final start = lane.want(true);
+
+      expect(lane.failed(start.seq), isTrue);
+
+      expect(lane.wish?.on, isFalse);
+      expect(lane.wish?.source, WishSource.failure);
+      expect(lane.wish!.seq, greaterThan(start.seq));
+    });
+
+    test('a newer wish outlives the failure of an older one', () {
+      final older = lane.want(true);
+      final newer = lane.want(true);
+
+      expect(lane.failed(older.seq), isFalse);
+
+      expect(lane.wish, same(newer));
+    });
+
+    test('a failure before anything was asked turns it off', () {
+      expect(lane.failed(null), isTrue);
+      expect(lane.wish?.on, isFalse);
+    });
+  });
+
   group('a restore from the service', () {
     late StatusQueue lane;
     late List<String> ran;
