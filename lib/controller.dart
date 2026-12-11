@@ -186,6 +186,12 @@ class AppController {
     commonPrint.log('init status');
     final running = _ref.read(isStartProvider);
     final decisions = _ref.read(engineDecisionsProvider);
+    final rules = _ref.read(networkRulesSettingsProvider).enabled;
+    if (rules && !running && _ref.read(appSettingProvider).autoRun) {
+      // The auto-start decides on the rules' current status, which the
+      // bridge reads as the app opens; not on none.
+      await decisions.whenKnown(within: const Duration(seconds: 3));
+    }
     await _run.launchRun(
       on: running || _ref.read(appSettingProvider).autoRun,
       // While the network rules are on, the current decision owns on and

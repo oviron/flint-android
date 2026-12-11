@@ -597,6 +597,51 @@ void main() {
       expect(h.read(isStartProvider), isFalse);
     });
 
+    // The bridge reads Android's status while the launch runs: a decision
+    // told only then is the one the auto-start follows.
+    test('with the rules on, its auto-start waits for the rules\' status: a '
+        'stop told meanwhile keeps the VPN off', () async {
+      final h = harness(
+        settings: const AppSettingProps(
+          disclaimerAccepted: true,
+          crashReports: false,
+          usageStats: false,
+          autoRun: true,
+        ),
+      );
+      h.read(networkRulesSettingsProvider.notifier).setEnabled(true);
+
+      final launch = h.controller.launch();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      h
+          .read(engineDecisionsProvider)
+          .heard(
+            NetworkRulesPlugin.parseStatus({'decision': 'STOP', 'number': 1}),
+          );
+      await launch.timeout(const Duration(seconds: 5));
+
+      expect(calls, isNot(contains('service.start')));
+      expect(h.read(isStartProvider), isFalse);
+    });
+
+    test('with the rules on and no decision in their status, its auto-start '
+        'goes ahead', () async {
+      final h = harness(
+        settings: const AppSettingProps(
+          disclaimerAccepted: true,
+          crashReports: false,
+          usageStats: false,
+          autoRun: true,
+        ),
+      );
+      h.read(networkRulesSettingsProvider.notifier).setEnabled(true);
+      h.read(engineDecisionsProvider).read();
+
+      await h.controller.launch().timeout(const Duration(seconds: 5));
+
+      expect(calls, contains('service.start'));
+    });
+
     test('with the rules on, a tunnel that runs already is the service\'s to '
         'stop, not the launch\'s', () async {
       final h = harness(
@@ -828,6 +873,42 @@ void main() {
         expect(h.service.consent(), isTrue);
       },
     );
+
+    // The listeners take their time to close, and Android brings the
+    // tunnel back meanwhile.
+    test('closing what it opened does not hide a restore the service told '
+        'of meanwhile', () async {
+      final h = harness();
+      await h.controller.launch();
+      h.service.nativeStarting = true;
+      h.read(tunnelPhaseProvider.notifier).set(TunnelPhase.restoring);
+      final listening = h.core.holdListeners = Completer();
+      final closing = h.core.holdStopListener = Completer();
+      var stands = true;
+      calls.clear();
+
+      final start = h.run.want(
+        true,
+        source: WishSource.service,
+        request: 7,
+        stands: () => stands,
+      );
+      while (!calls.contains('core.startListener')) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      stands = false;
+      listening.complete();
+      while (!calls.contains('core.stopListener')) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(h.service.consent(), isTrue);
+      h.read(tunnelPhaseProvider.notifier).set(TunnelPhase.none);
+      await h.run.applyRunState(h.service.runTime);
+      closing.complete();
+      await start.timeout(const Duration(seconds: 5));
+
+      expect(h.read(isStartProvider), isTrue);
+    });
 
     test('a start the core did not come back for is not carried out: a later '
         'decision still takes it back', () async {

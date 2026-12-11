@@ -44,18 +44,23 @@ Future<void> _interleaving(int seed) async {
   final steps = <String>[];
   final pending = <Future<void>>[];
   var request = 100;
-  // The service began a start of its own after the last stop asked for:
-  // only such a stop ends it (a start, or one that did not run, does not),
-  // so what runs is then the service's word, not a wish's.
-  var serviceLast = false;
   final decisions = <_Decision>[];
 
-  // A start that throws is the start's own error, told to its caller.
-  // Since the service's own start began: whether a stop was asked for,
-  // and how many of its starts a stop had cancelled before. Only a stop
-  // asked for may cancel it.
+  // The service's own start, the last one it began: only a stop asked for
+  // since may cancel it (a start of the app's, or one that did not run,
+  // does not). Neither cancelled nor taken over by a start of the app's,
+  // what runs is the service's word, not a wish's.
+  var serviceBegan = false;
   var stopSinceService = false;
   var cancelsBefore = 0;
+  var takeoversBefore = 0;
+  void serviceStarts() {
+    serviceBegan = true;
+    stopSinceService = false;
+    cancelsBefore = h.service.nativeCancels;
+    takeoversBefore = h.service.nativeTakeovers;
+  }
+
   void checkServiceStart() => expect(
     h.service.nativeCancels == cancelsBefore || stopSinceService,
     isTrue,
@@ -64,12 +69,10 @@ Future<void> _interleaving(int seed) async {
         'by no stop asked for',
   );
 
+  // A start that throws is the start's own error, told to its caller.
   void ask(String step, Future<void> Function() run, {bool stop = false}) {
     steps.add(step);
-    if (stop) {
-      serviceLast = false;
-      stopSinceService = true;
-    }
+    if (stop) stopSinceService = true;
     pending.add(run().catchError((Object _) {}));
   }
 
@@ -96,22 +99,33 @@ Future<void> _interleaving(int seed) async {
   // With auto-start on and the rules on, the network's rule keeps the VPN
   // off: the launch's own start does not override it.
   final rulesKeepOff = autoRun && random.nextInt(3) == 0;
+  // Android's status, read as the launch begins or only while it runs.
+  final toldLate = rulesKeepOff && random.nextBool();
+  void tellStop() => h
+      .read(engineDecisionsProvider)
+      .heard(NetworkRulesPlugin.parseStatus({'decision': 'STOP', 'number': 1}));
   if (rulesKeepOff) {
-    steps.add('opens where the rules keep it off');
+    steps.add(
+      'opens where the rules keep it off${toldLate ? ', told late' : ''}',
+    );
     h.read(networkRulesSettingsProvider.notifier).setEnabled(true);
-    h
-        .read(engineDecisionsProvider)
-        .heard(
-          NetworkRulesPlugin.parseStatus({'decision': 'STOP', 'number': 1}),
-        );
+    if (!toldLate) tellStop();
   }
   if (restoring) {
     steps.add('opens while the service restores');
-    serviceLast = true;
     h.service.nativeStarting = true;
+    serviceStarts();
     h.read(tunnelPhaseProvider.notifier).set(TunnelPhase.restoring);
   }
-  await h.controller.launch();
+  final launch = h.controller.launch();
+  if (toldLate) {
+    // After the launch would have decided on none.
+    await Future<void>.delayed(
+      Duration(milliseconds: 50 + random.nextInt(100)),
+    );
+    tellStop();
+  }
+  await launch.timeout(_wait);
   if (restoring) {
     expect(h.service.stops, isEmpty, reason: '#$seed: the launch stopped it');
   }
@@ -171,9 +185,7 @@ Future<void> _interleaving(int seed) async {
             : TunnelPhase.consent;
         checkServiceStart();
         steps.add('service starts (${phase.name})');
-        serviceLast = true;
-        stopSinceService = false;
-        cancelsBefore = h.service.nativeCancels;
+        serviceStarts();
         h.service.nativeStarting = true;
         // What an earlier start waited for is over by now.
         h.read(tunnelPhaseProvider.notifier)
@@ -239,8 +251,10 @@ Future<void> _interleaving(int seed) async {
   // The last word is one that still stands: a rule's start a later decision
   // does not want gives it back to the wish before it.
   expect(wish?.stands?.call() ?? true, isTrue, reason: '$reason: stands');
-  if (serviceLast) {
-    // Newer than any wish: Dart shows what the service runs.
+  if (serviceBegan &&
+      h.service.nativeCancels == cancelsBefore &&
+      h.service.nativeTakeovers == takeoversBefore) {
+    // Left to the service: Dart shows what it runs.
     expect(h.read(isStartProvider), h.service.runTime != null, reason: reason);
     return;
   }
