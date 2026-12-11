@@ -68,9 +68,9 @@ final class ConfigNotSent extends ConfigOutcome {
   int get hashCode => 0;
 }
 
-/// No answer: what the core runs is not known since [op], until it takes a
-/// whole config again. Never asked again: a second ask could not tell which
-/// of the two the core answered.
+/// No answer to the apply numbered [op]. It is never sent again: the next
+/// transaction first fences the core past it, which says whether it ran, and
+/// the coordinator keeps or puts back its config accordingly.
 final class ConfigUnknown extends ConfigOutcome {
   final int op;
 
@@ -98,8 +98,8 @@ final class ConfigStale extends ConfigOutcome {
   int get hashCode => generation.hashCode;
 }
 
-/// What the core runs is not known since [op]: a change on top of it is not
-/// made; an apply of the whole profile is.
+/// The apply numbered [op] is still in doubt: the core did not answer the
+/// fence either, so nothing was asked of it.
 final class ConfigUnresolved extends ConfigOutcome {
   final int op;
 

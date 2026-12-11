@@ -17,7 +17,7 @@ import java.io.IOException
 class HotSwitch(
     private val applier: CoreConfigApplier,
     private val turn: ConfigCoordinator.ConfigTurn,
-    private val setupConfig: (id: String, picks: Map<String, String>) -> CoreAsk,
+    private val setupConfig: (id: String, picks: Map<String, String>, generation: Long) -> CoreAsk,
     private val log: (String) -> Unit,
 ) {
     suspend fun switch(
@@ -28,9 +28,9 @@ class HotSwitch(
     ): HotSwitchResult<File> {
         for (candidate in candidates) {
             val outcome = try {
-                turn.tryCandidate(snapshot, { candidate.copyTo(it, overwrite = true) }) {
+                turn.tryCandidate(snapshot, { candidate.copyTo(it, overwrite = true) }) { generation ->
                     // A switch is quick to try the port: one probe.
-                    applier.apply(setupConfig("nr-$profileId-${turn.op}", picks), applier.claim(tries = 1))
+                    applier.apply(setupConfig("nr-$profileId-$generation", picks, generation), applier.claim(tries = 1))
                 }
             } catch (e: IOException) {
                 log("network-rules: config swap failed for $profileId: $e")
@@ -38,7 +38,7 @@ class HotSwitch(
             }
             when (outcome) {
                 is ConfigOutcome.Accepted -> return HotSwitchResult(candidate)
-                is ConfigOutcome.Unknown -> return HotSwitchResult(null, unanswered = true)
+                is ConfigOutcome.Unknown, is ConfigOutcome.Unresolved -> return HotSwitchResult(null, unanswered = true)
                 else -> Unit
             }
         }

@@ -57,10 +57,12 @@ class PendingConfigTest {
         }
     }
 
-    // The config in place and the snapshot read with it, after a recovery.
+    // The config in place and the snapshot read with it, after a recovery and,
+    // for an apply left in doubt, the core's word that it never ran.
     private fun recovered(dir: File): Pair<String?, Long?> {
         val config = config(dir)
         config.recover()
+        if (config.openUnknown() != null) config.resolve(ran = false)
         assertNull(config.openId())
         return config.file.takeIf { it.exists() }?.readText() to PendingConfig.profileOf(config.readAccepted())
     }
@@ -112,16 +114,17 @@ class PendingConfigTest {
         }
 
     @Test
-    fun `a power loss at any step of a rollback leaves what ran`() =
+    fun `a power loss at any step of an apply left in doubt leaves what ran, once it never ran`() =
         everyPowerLoss(old = "old" to 3L, new = "old" to 3L) { config ->
             config.begin(1, snapshot(7)) { it.writeText("new") }
-            config.rollback(1, unknown = true)
+            config.leaveUnknown(1)
         }
 
     @Test
     fun `a power loss at any step of a hot change leaves one pair`() =
         everyPowerLoss(old = "old" to 3L, new = "mixed-port: 7891" to 3L) { config ->
-            config.write(1, snapshot(3)) { it.writeText("mixed-port: 7891") }
+            config.begin(1, snapshot(3)) { it.writeText("mixed-port: 7891") }
+            config.commit(1)
         }
 
     @Test
@@ -157,21 +160,30 @@ class PendingConfigTest {
     }
 
     @Test
-    fun `one never answered leaves no profile known until the core takes one`() {
+    fun `one never answered stays in doubt, candidate in place, until the core says whether it ran`() {
         val dir = home()
         val config = config(dir)
         config.begin(1, snapshot(7)) { it.writeText("new") }
-        config.rollback(1, unknown = true)
-        assertEquals("old", config.file.readText())
+        config.leaveUnknown(1)
+        assertEquals("new", config.file.readText())
         assertNull(config.appliedProfileId())
         // Named by the apply that went unanswered, and kept through a later one.
         assertEquals(1L, config.unknownOp())
+        assertEquals(1L, config.openUnknown())
         config.markUnknown(5)
         assertEquals(1L, config.unknownOp())
 
+        config.resolve(ran = false)
+        assertEquals("old", config.file.readText())
+        assertEquals(3L, config.appliedProfileId())
+
         config.begin(2, snapshot(8)) { it.writeText("newer") }
-        config.commit(2)
+        config.leaveUnknown(2)
+        config.resolve(ran = true)
+        assertEquals("newer", config.file.readText())
         assertEquals(8L, config.appliedProfileId())
+        assertEquals(2L, config.acceptedGeneration())
+        assertEquals(listOf("accepted.json", "config.yaml"), files(dir))
     }
 
     @Test
@@ -183,13 +195,15 @@ class PendingConfigTest {
         try {
             config(dir, CrashingDisk(begun + 2)).apply {
                 begin(1, snapshot(7)) { it.writeText("new") }
-                rollback(1, unknown = true)
+                leaveUnknown(1)
             }
         } catch (_: PowerLoss) {
-            // After the mark, before the restore.
+            // After the mark, before the journal says unknown.
         }
-        assertEquals("old" to 3L, recovered(dir))
-        assertNull(config(dir).appliedProfileId())
+        val config = config(dir)
+        config.recover()
+        assertEquals(1L, config.openUnknown())
+        assertNull(config.appliedProfileId())
     }
 
     @Test
@@ -203,16 +217,37 @@ class PendingConfigTest {
     }
 
     @Test
-    fun `a candidate left by a dead process goes at the next start`() {
+    fun `a candidate left by a dead process is in doubt, as the core may have taken it`() {
         val dir = home()
         config(dir).begin(1, snapshot(7)) { it.writeText("new") }
+        config(dir).recover()
+        assertEquals(1L, config(dir).openUnknown())
+        assertNull(config(dir).appliedProfileId())
         assertEquals("old" to 3L, recovered(dir))
 
         File(dir, "config.yaml").delete()
         config(dir).begin(2, snapshot(7)) { it.writeText("new") }
         config(dir).recover()
+        config(dir).resolve(ran = false)
         assertFalse(File(dir, "config.yaml").exists())
         assertNull(config(dir).openId())
+    }
+
+    @Test
+    fun `generations only rise, through a restart and past what was accepted`() {
+        val dir = home()
+        assertEquals(1L, config(dir).issueGeneration())
+        assertEquals(2L, config(dir).issueGeneration())
+        config(dir).apply {
+            begin(9, snapshot(7)) { it.writeText("new") }
+            commit(9)
+        }
+        assertEquals(9L, config(dir).acceptedGeneration())
+        assertEquals(10L, config(dir).issueGeneration())
+        // New settings for the config in place keep its generation.
+        config(dir).writeAccepted(snapshot(7))
+        assertEquals(9L, config(dir).acceptedGeneration())
+        assertEquals(snapshot(7), config(dir).readAccepted())
     }
 
     @Test
@@ -237,7 +272,8 @@ class PendingConfigTest {
     fun `a hot change and its snapshot are kept as one`() {
         val dir = home()
         val config = config(dir)
-        config.write(1, """{"profileId":3,"port":7891}""") { it.writeText("mixed-port: 7891") }
+        config.begin(1, """{"profileId":3,"port":7891}""") { it.writeText("mixed-port: 7891") }
+        config.commit(1)
         assertEquals("mixed-port: 7891", config.file.readText())
         assertEquals("""{"profileId":3,"port":7891}""", config.readAccepted())
         assertEquals(listOf("accepted.json", "config.yaml"), files(dir))

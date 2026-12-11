@@ -155,6 +155,27 @@ class AcceptedSnapshotTest {
     }
 
     @Test
+    fun `the tunnel is built on the port of the config the start applies`() {
+        val dir = home()
+        val bundle = ProfileBundle(dir = "9-2", accessControl = "", revision = 1900, name = "Work")
+        SharedFiles.networkRulesBundleFile(dir, "9-2").apply { parentFile!!.mkdirs() }.writeText("mixed-port: 7999\n")
+
+        val plan = planStart(dir, 9, { if (it == 9L) bundle else null }, settingsOf(dir))
+
+        assertEquals(7999, plan.tunnelOptions()!!.port)
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `a config applied while consent was up replaces the plan's options at establishment`() {
+        val planned = options(apps("org.example.bank"))
+        val accepted = options(apps("org.example.work"))
+
+        assertEquals(planned, establishOptions(planned, 5, 5) { error("not read") })
+        assertEquals(accepted, establishOptions(planned, 5, 6) { accepted })
+    }
+
+    @Test
     fun `a staged profile whose bundle went runs the saved config with its own settings`() {
         val dir = home()
         val plan = planStart(dir, 9, { null }, settingsOf(dir))

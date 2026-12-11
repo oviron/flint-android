@@ -14,6 +14,22 @@ fun setupConfigRefusal(reply: String): String? = reply.takeUnless { setupConfigT
 // The core's answer to quickSetup: empty is a yes, anything else says why not.
 fun quickSetupRefusal(reply: String): String? = reply.takeIf { it.isNotEmpty() }
 
+// The params of an apply ([json], an object) numbered [generation]: the core
+// refuses it at or below the generation it runs, or below a fence.
+fun withGeneration(json: String, generation: Long): String = runCatching {
+    JsonParser.parseString(json.ifEmpty { "{}" }).asJsonObject.apply { addProperty("generation", generation) }.toString()
+}.getOrElse { throw IllegalArgumentException("apply params are not an object", it) }
+
+// The generation the core runs, from its answer to fenceConfig: {"applied": N}
+// as the action's data, an object or its JSON text; null for any other reply.
+fun fencedApplied(reply: String): Long? = runCatching {
+    val envelope = JsonParser.parseString(reply).asJsonObject
+    if (envelope.get("code")?.asInt != 0) return@runCatching null
+    val data = envelope.get("data")
+    val answer = if (data.isJsonObject) data.asJsonObject else JsonParser.parseString(data.asString).asJsonObject
+    answer.get("applied")?.asLong
+}.getOrNull()
+
 // What a refusal says, as Dart reads a core call's reply: the reply's data,
 // or the reply itself when it is not an action's.
 fun refusalMessage(reply: String): String =

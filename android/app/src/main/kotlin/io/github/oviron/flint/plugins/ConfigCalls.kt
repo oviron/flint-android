@@ -124,9 +124,9 @@ private suspend fun applyConfig(coordinator: ConfigCoordinator, call: MethodCall
     val setup = call.argument<String>("setup").orEmpty()
     return coordinator.turn {
         val previous = appliedProfileId()
-        val outcome = tryCandidate(snapshot, { it.writeText(yaml) }) {
+        val outcome = tryCandidate(snapshot, { it.writeText(yaml) }) { generation ->
             // The app tries and claims the port itself (lib/core/port_gate.dart).
-            CoreApply.applier.apply(CoreApply.action("app-$op", "setupConfig", setup), claim = null)
+            CoreApply.applier.apply(CoreApply.action("app-$generation", "setupConfig", setup, generation), claim = null)
         }
         outcome.toMap(previousProfileId = previous)
     }
@@ -141,8 +141,8 @@ private suspend fun updateConfig(coordinator: ConfigCoordinator, call: MethodCal
     val yaml = call.argument<String>("yaml")
     val snapshot = call.argument<String>("snapshot")?.let { call.snapshot() }
     return coordinator.turn {
-        changeOnTop(base, snapshot, yaml?.let { text -> { file: File -> file.writeText(text) } }) {
-            CoreApply.applier.apply(CoreApply.action("app-$op", "updateConfig", params), claim = null)
+        changeOnTop(base, snapshot, yaml?.let { text -> { file: File -> file.writeText(text) } }) { generation ->
+            CoreApply.applier.apply(CoreApply.action("app-$generation", "updateConfig", params, generation), claim = null)
         }.toMap()
     }
 }

@@ -454,10 +454,10 @@ extension SetupControllerExt on AppController {
           accessControl: accessControl,
         );
       case ConfigUnresolved():
-        // What the core runs is not known: an apply of the whole profile
-        // makes it known, with these settings in it.
-        commonPrint.log('update waits for a full apply: what runs is unknown');
-        applyProfileDebounce(force: true, silence: true);
+        // An earlier apply is still in doubt and the core did not answer the
+        // fence either: nothing was sent. The next change asks again.
+        applied.forget();
+        throw coreNoReply;
       case ConfigStale():
         commonPrint.log('update not made: the accepted config kept changing');
       case ConfigUnknown():
@@ -890,13 +890,14 @@ extension SetupControllerExt on AppController {
       // and its snapshot hold again. No answer says nothing of what it runs:
       // no profile is known until the core takes one, and the next start
       // applies one first. It is not asked again.
-      final unanswered = outcome is ConfigUnknown;
+      final unanswered =
+          outcome is ConfigUnknown || outcome is ConfigUnresolved;
       final message = switch (outcome) {
         ConfigAccepted() => '',
         ConfigRefused(:final reason) => reason.isEmpty ? coreNoReply : reason,
         _ => coreNoReply,
       };
-      if (outcome is ConfigUnknown) {
+      if (unanswered) {
         _ref.read(appliedCoreProvider.notifier).forget();
       }
       final previousProfileId = result.previousProfileId;

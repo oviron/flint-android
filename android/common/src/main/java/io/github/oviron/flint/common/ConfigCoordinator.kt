@@ -1,6 +1,8 @@
 package io.github.oviron.flint.common
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -9,7 +11,7 @@ import java.io.IOException
 
 // How one config transaction ended. Every transaction gets exactly one.
 sealed interface ConfigOutcome {
-    // The core took it; [generation] names the accepted pair it left.
+    // The core took it as [generation], the accepted config's now.
     data class Accepted(val generation: Long) : ConfigOutcome
 
     // The core said no: it runs what it ran, and the files hold that again.
@@ -18,16 +20,16 @@ sealed interface ConfigOutcome {
     // The ask never reached :remote: nothing changed.
     data object NotSent : ConfigOutcome
 
-    // No answer: the files hold what ran before, and what the core runs is not
-    // known since [op] until the core takes another config.
+    // No answer to generation [op]: whether the core runs it is settled with
+    // the core at the start of the next turn (ConfigCoordinator.turn).
     data class Unknown(val op: Long) : ConfigOutcome
 
     // Built on a generation that is not the accepted one any more ([generation]
     // is): nothing was asked, and the change is to be built again on it.
     data class Stale(val generation: Long) : ConfigOutcome
 
-    // What the core runs is not known since [op]: a change on top of the
-    // accepted config is not made, an apply of a whole config is.
+    // Generation [op] is still in doubt: the core did not answer the fence
+    // either, and nothing is asked of it meanwhile.
     data class Unresolved(val op: Long) : ConfigOutcome
 }
 
@@ -37,43 +39,48 @@ sealed interface ConfigOutcome {
 // rule's switch are each one turn, taken one at a time: candidate, the core's
 // answer, keep or put back and the outcome happen within it, and nothing of a
 // turn is held across calls from another process or from Dart. A turn runs in
-// [scope], so a caller that goes away (an engine detached, a network change
-// that cancels its job) does not cut it short: its outcome is settled all the
-// same, with the core's answer or as unknown.
+// a supervisor scope of its own under [scope], so a caller that goes away (an
+// engine detached, a network change that cancels its job) does not cut it
+// short, and a turn that fails (a full disk) fails alone.
 //
-// [generation] numbers the accepted pair in this process: a change built on it
-// (a hot update, new settings) is made only while it is still the one in place.
-// Each turn has an operation id ([ConfigTurn.op]); an apply that never got an
-// answer leaves its id as the reason what runs is not known.
+// Every ask of the core carries a generation (PendingConfig.issueGeneration),
+// which the core refuses at or below the one it runs: a late ask can never
+// land over a newer config. One that went unanswered is settled at the start
+// of the next turn with [fence]: the core is fenced at a newer generation, so
+// the one in doubt can no longer land, and says which generation it runs; the
+// candidate is then kept if that is it, or put back.
 class ConfigCoordinator(
     private val config: PendingConfig,
-    private val scope: CoroutineScope,
-    private val clock: () -> Long = System::currentTimeMillis,
+    scope: CoroutineScope,
+    private val fence: suspend (generation: Long) -> Long?,
 ) {
+    private val turns = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]))
     private val mutex = Mutex()
-    private var lastOp = 0L
 
-    // Distinct from any value a caller of another process lifetime saw.
-    private var generation = clock()
-
-    private fun nextOp(): Long = maxOf(clock(), lastOp + 1).also { lastOp = it }
-
-    // Runs [block] as one turn, after what a dead process left is settled.
-    suspend fun <T> turn(block: suspend ConfigTurn.() -> T): T = scope.async {
+    // Runs [block] as one turn, after what a dead process left and an apply in
+    // doubt are settled.
+    suspend fun <T> turn(block: suspend ConfigTurn.() -> T): T = turns.async {
         mutex.withLock {
-            if (config.recover()) generation++
-            ConfigTurn(nextOp()).block()
+            config.recover()
+            ConfigTurn(settleDoubt()).block()
         }
     }.await()
 
-    // A turn's view of the accepted pair and the steps that change it.
-    inner class ConfigTurn internal constructor(val op: Long) {
-        val generation: Long
-            get() = this@ConfigCoordinator.generation
+    // The generation still in doubt after asking the core; null once known.
+    private suspend fun settleDoubt(): Long? {
+        val doubt = config.openUnknown() ?: config.unknownOp() ?: return null
+        val applied = runCatching { fence(config.issueGeneration()) }.getOrNull() ?: return doubt
+        if (config.openId() == null && applied == doubt) config.stampAccepted(doubt)
+        config.resolve(ran = applied == doubt)
+        return null
+    }
 
-        // The apply that left what the core runs not known; null when known.
-        val unknownOp: Long?
-            get() = config.unknownOp()
+    // A turn's view of the accepted pair and the steps that change it.
+    // [doubt]: a generation the core may run, not settled this turn.
+    inner class ConfigTurn internal constructor(private val doubt: Long?) {
+        // The accepted config's generation, which a change built on it names.
+        val generation: Long
+            get() = config.acceptedGeneration()
 
         val file: File
             get() = config.file
@@ -84,64 +91,65 @@ class ConfigCoordinator(
 
         fun appliedProfileId(): Long? = config.appliedProfileId()
 
-        // Puts the candidate [write] makes in place of config.yaml while [ask]
-        // has the core decide on it, and keeps it with [snapshot] only when the
-        // core took it. A failure to put it in place throws before anything is
-        // asked; one while asking is taken as no answer.
-        suspend fun tryCandidate(snapshot: String, write: (File) -> Unit, ask: suspend () -> CoreAnswer): ConfigOutcome {
+        // The generation in doubt, if this turn could not settle it.
+        val unknownOp: Long?
+            get() = doubt
+
+        // Puts the candidate [write] makes in place of config.yaml, journaled
+        // with its generation, while [ask] has the core decide on it under that
+        // generation, and keeps it with [snapshot] only when the core took it.
+        // A failure to put it in place throws before anything is asked; one
+        // while asking is taken as no answer.
+        suspend fun tryCandidate(
+            snapshot: String,
+            write: (File) -> Unit,
+            ask: suspend (generation: Long) -> CoreAnswer,
+        ): ConfigOutcome {
+            doubt?.let { return ConfigOutcome.Unresolved(it) }
+            val generation = config.issueGeneration()
             try {
-                config.begin(op, snapshot, write)
+                config.begin(generation, snapshot, write)
             } catch (e: IOException) {
-                config.rollback(op)
+                config.rollback(generation)
                 throw e
             }
-            val answer = runCatching { ask() }.getOrDefault(CoreAnswer.None)
-            return when (answer) {
-                CoreAnswer.Took -> {
-                    config.commit(op)
-                    ConfigOutcome.Accepted(++this@ConfigCoordinator.generation)
-                }
-                is CoreAnswer.Refused -> ConfigOutcome.Refused(answer.reason).also { config.rollback(op) }
-                CoreAnswer.NotSent -> ConfigOutcome.NotSent.also { config.rollback(op) }
-                CoreAnswer.None -> ConfigOutcome.Unknown(op).also { config.rollback(op, unknown = true) }
+            return when (val answer = runCatching { ask(generation) }.getOrDefault(CoreAnswer.None)) {
+                CoreAnswer.Took -> ConfigOutcome.Accepted(generation).also { config.commit(generation) }
+                is CoreAnswer.Refused -> ConfigOutcome.Refused(answer.reason).also { config.rollback(generation) }
+                CoreAnswer.NotSent -> ConfigOutcome.NotSent.also { config.rollback(generation) }
+                CoreAnswer.None -> ConfigOutcome.Unknown(generation).also { config.leaveUnknown(generation) }
             }
         }
 
-        // Has the core take the accepted config as it is ([ask]): once it does,
-        // what runs is known again.
-        suspend fun applyInPlace(ask: suspend () -> CoreAnswer): ConfigOutcome =
-            when (val answer = runCatching { ask() }.getOrDefault(CoreAnswer.None)) {
-                CoreAnswer.Took -> ConfigOutcome.Accepted(generation).also { config.markKnown() }
+        // Has the core take the config in place as it is ([ask]), under a new
+        // generation the accepted snapshot is stamped with once it does.
+        suspend fun applyInPlace(ask: suspend (generation: Long) -> CoreAnswer): ConfigOutcome {
+            doubt?.let { return ConfigOutcome.Unresolved(it) }
+            val generation = config.issueGeneration()
+            return when (val answer = runCatching { ask(generation) }.getOrDefault(CoreAnswer.None)) {
+                CoreAnswer.Took -> ConfigOutcome.Accepted(generation).also { config.stampAccepted(generation) }
                 is CoreAnswer.Refused -> ConfigOutcome.Refused(answer.reason)
                 CoreAnswer.NotSent -> ConfigOutcome.NotSent
-                CoreAnswer.None -> ConfigOutcome.Unknown(op).also { config.markUnknown(op) }
+                CoreAnswer.None -> ConfigOutcome.Unknown(generation).also { config.markUnknown(generation) }
             }
+        }
 
         // A change of the running config ([ask], a hot update) built on
-        // generation [base]: made only on that generation and while what runs is
-        // known. Once the core takes it, [write] makes the config it now runs
-        // and [snapshot] goes with it, as the next generation; without them
-        // (nothing accepted yet) nothing is kept.
+        // generation [base]: made only on that generation and while what runs
+        // is known. The config it leaves ([write]) and its [snapshot] are
+        // journaled before the core is asked, and kept once it takes it, as
+        // its generation; without them (nothing accepted yet) the core is asked
+        // alone.
         suspend fun changeOnTop(
             base: Long,
             snapshot: String?,
             write: ((File) -> Unit)?,
-            ask: suspend () -> CoreAnswer,
+            ask: suspend (generation: Long) -> CoreAnswer,
         ): ConfigOutcome {
-            config.unknownOp()?.let { return ConfigOutcome.Unresolved(it) }
+            doubt?.let { return ConfigOutcome.Unresolved(it) }
             if (base != generation) return ConfigOutcome.Stale(generation)
-            return when (val answer = runCatching { ask() }.getOrDefault(CoreAnswer.None)) {
-                CoreAnswer.Took -> {
-                    if (snapshot != null && write != null) {
-                        config.write(op, snapshot, write)
-                        this@ConfigCoordinator.generation++
-                    }
-                    ConfigOutcome.Accepted(generation)
-                }
-                is CoreAnswer.Refused -> ConfigOutcome.Refused(answer.reason)
-                CoreAnswer.NotSent -> ConfigOutcome.NotSent
-                CoreAnswer.None -> ConfigOutcome.Unknown(op).also { config.markUnknown(op) }
-            }
+            if (snapshot != null && write != null) return tryCandidate(snapshot, write, ask)
+            return applyInPlace(ask)
         }
 
         // A new version of the snapshot for the config in place (settings of
@@ -149,9 +157,8 @@ class ConfigCoordinator(
         // [base]; with [onlyIfAbsent] (no base), only when none was accepted.
         fun writeAccepted(base: Long?, snapshot: String, onlyIfAbsent: Boolean = false): ConfigOutcome {
             if (base != null && base != generation) return ConfigOutcome.Stale(generation)
-            if (onlyIfAbsent && config.readAccepted() != null) return ConfigOutcome.Accepted(generation)
-            config.writeAccepted(snapshot)
-            return ConfigOutcome.Accepted(++this@ConfigCoordinator.generation)
+            config.writeAccepted(snapshot, onlyIfAbsent)
+            return ConfigOutcome.Accepted(generation)
         }
     }
 }

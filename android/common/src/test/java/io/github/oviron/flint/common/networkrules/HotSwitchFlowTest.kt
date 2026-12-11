@@ -31,11 +31,16 @@ class HotSwitchFlowTest {
     // What each ask the core gets is answered with, in order; null never answers.
     private val script = ArrayDeque<Pair<Delivery, String?>>()
     private val asked = mutableListOf<Pair<String, Map<String, String>>>()
+    private val generations = mutableListOf<Long>()
+
+    // The generation the core runs, as its fence answers; null: no answer.
+    private var running: Long? = 0L
     private var lateReply: ((String) -> Unit)? = null
 
     private val yes = """{"code":0,"data":""}"""
 
-    private fun setupConfig(id: String, picks: Map<String, String>) = CoreAsk(id, { onReply ->
+    private fun setupConfig(id: String, picks: Map<String, String>, generation: Long) = CoreAsk(id, { onReply ->
+        generations += generation
         asked += id to picks
         val (delivery, reply) = script.removeFirstOrNull() ?: (Delivery.SENT to yes)
         if (reply == null) lateReply = onReply else onReply(reply)
@@ -60,7 +65,7 @@ class HotSwitchFlowTest {
     private var coordinator: ConfigCoordinator? = null
 
     private suspend fun TestScope.switch(profileId: Long, vararg candidates: File): HotSwitchResult<File> {
-        val turns = coordinator ?: ConfigCoordinator(config, this).also { coordinator = it }
+        val turns = coordinator ?: ConfigCoordinator(config, backgroundScope) { running }.also { coordinator = it }
         return turns.turn {
             HotSwitch(applier, this, ::setupConfig) {}
                 .switch(profileId, candidates.toList(), mapOf("proxy" to "p$profileId"), snapshot(profileId))
@@ -155,12 +160,41 @@ class HotSwitchFlowTest {
         lateReply!!(yes)
         advanceUntilIdle()
 
-        // No repair re-applies anything: what runs stays unknown, named by the
-        // switch that went unanswered, until a config is taken.
+        // No repair re-applies anything: what runs stays in doubt, named by
+        // the switch that went unanswered, until the next turn asks the core.
         assertEquals(1, asked.size)
         assertEquals(op, config.unknownOp())
         assertNull(config.appliedProfileId())
-        assertEquals("mixed-port: 7890\n# A\n", config.file.readText())
+    }
+
+    @Test
+    fun `a switch in doubt that the core did take is kept, settled by the fence`() = runTest {
+        config.file.writeText("mixed-port: 7890\n# A\n")
+        script += Delivery.SENT to null
+        val b = file("b", 7891)
+        switch(B, b)
+        // The core took it after all: its fence says it runs that generation.
+        running = generations.last()
+
+        val c = file("c", 7892)
+        script += Delivery.SENT to """{"code":0,"data":"no"}"""
+        switch(C, c)
+
+        assertEquals(B, config.appliedProfileId())
+        assertEquals(b.readText(), config.file.readText())
+    }
+
+    @Test
+    fun `with the core silent to the fence too, the next switch asks nothing`() = runTest {
+        config.file.writeText("mixed-port: 7890\n# A\n")
+        script += Delivery.SENT to null
+        switch(B, file("b", 7891))
+        running = null
+
+        val result = switch(C, file("c", 7892))
+
+        assertEquals(true, result.unanswered)
+        assertEquals(1, asked.size)
     }
 
     @Test
@@ -175,6 +209,8 @@ class HotSwitchFlowTest {
 
         assertNull(config.unknownOp())
         assertEquals(C, config.appliedProfileId())
+        // Each ask carried a newer generation.
+        assertEquals(generations.sorted().distinct(), generations)
     }
 
     @Test

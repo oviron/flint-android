@@ -54,14 +54,14 @@ internal object HeadlessStart {
             return false
         }
         var start: PortStart? = null
-        val ask: suspend () -> CoreAnswer = ask@{
+        val ask: suspend (Long) -> CoreAnswer = ask@{ generation ->
             // No port to start on (said already): the core is not asked.
             val claimed = claimPort(plan) ?: return@ask CoreAnswer.NotSent
             start = claimed
             Service.bind()
             State.syncState()
             RunToasts.starting(cause, restoring)
-            val quick = CoreApply.quickSetup(app.filesDir, plan.state.setupParams)
+            val quick = CoreApply.quickSetup(app.filesDir, plan.state.setupParams, generation)
             CoreApply.applier.apply(quick, PortClaim(claimed.at, claimed.ours))
         }
         // The staged profile's config is accepted with its apps, picks and name
@@ -86,11 +86,15 @@ internal object HeadlessStart {
             outcome is ConfigOutcome.Refused -> RunToasts.refused(outcome.reason)
             // Stopped meanwhile: the port the core opened with the config closes.
             lifecycle.isCancelled(ticket) -> closeCoreListeners("start-cancelled")
-            else -> {
-                val options = plan.state.vpnOptions
-                lifecycle.launch { startOnPort(claimed, ticket, cause, options) }
+            outcome is ConfigOutcome.Accepted -> {
+                // The tunnel's options are the plan's, the port of the config
+                // the core took included, while that config is still the one
+                // accepted when the tunnel is established.
+                val planned = Planned(plan.tunnelOptions(), outcome.generation)
+                lifecycle.launch { startOnPort(claimed, ticket, cause, planned) }
                 return true
             }
+            else -> GlobalState.log("quick setup: no start")
         }
         return false
     }
@@ -110,7 +114,7 @@ internal object HeadlessStart {
     // The core took the config: «Port only» runs only if the core answers on its port
     // (a bind the probe did not try, UDP or IPv6, may have failed); then the service
     // starts with the plan's [options].
-    private suspend fun startOnPort(claim: PortStart, ticket: Long, cause: RunCause, options: VpnOptions?) {
+    private suspend fun startOnPort(claim: PortStart, ticket: Long, cause: RunCause, planned: Planned) {
         val answers = !claim.verify || claim.port <= 0 || withContext(Dispatchers.IO) {
             LocalPort.answers(claim.port, claim.at.lan, claim.at.bindAddress)
         }
@@ -120,7 +124,7 @@ internal object HeadlessStart {
             State.settleRefusedStart(ticket, cause)
             return
         }
-        State.startService(ticket, cause, pending = true, planned = options)
+        State.startService(ticket, cause, pending = true, planned = planned)
     }
 
     private fun refusePort(port: Int) {
@@ -129,6 +133,23 @@ internal object HeadlessStart {
         RunToasts.portTaken(port)
     }
 }
+
+// What a start without the app planned to establish its tunnel with: the
+// [options] of the config it applied as [generation].
+internal data class Planned(val options: VpnOptions?, val generation: Long)
+
+// A start without the app establishes its tunnel ([start]) in a turn of the
+// coordinator, so no apply lands between the check and the tunnel: with the
+// options it planned while the config it applied is still the accepted one,
+// else with the accepted config's, which the core runs now (the app applied
+// another while Android's consent was up).
+internal suspend fun establishPlanned(planned: Planned, options: VpnOptions, start: suspend (VpnOptions) -> Long): Long =
+    CoreApply.coordinator.turn {
+        val now = establishOptions(options, planned.generation, generation) {
+            GlobalState.application.sharedState.vpnOptions
+        }
+        if (now == null) 0L else start(now)
+    }
 
 // Closes the core's listeners, for a config it took that no start follows.
 suspend fun closeCoreListeners(id: String) {

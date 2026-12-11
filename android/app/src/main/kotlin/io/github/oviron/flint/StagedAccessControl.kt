@@ -12,6 +12,7 @@ import io.github.oviron.flint.models.SharedState
 import io.github.oviron.flint.models.acceptedAs
 import io.github.oviron.flint.models.onPortOf
 import io.github.oviron.flint.service.models.AccessControlProps
+import io.github.oviron.flint.service.models.VpnOptions
 import java.io.File
 
 // [state] with what a network rule staged for its profile: the name, the
@@ -94,7 +95,23 @@ internal data class StartPlan(val staged: Staged, val state: SharedState, val ca
     // candidate's own.
     fun snapshot(): AcceptedSnapshot =
         state.acceptedAs(staged.profileId, staged.bundle?.revision).onPortOf(candidate?.readText())
+
+    // What the tunnel is built with: the snapshot's options, so the port is the
+    // one of the config the core takes, not the one accepted before.
+    fun tunnelOptions(): VpnOptions? = snapshot().vpnOptions
 }
+
+// The options a start without the app establishes its tunnel with, decided
+// within a turn of the coordinator just before it does: the [planned] ones
+// while the accepted config is still the [plannedGeneration] the start applied;
+// the accepted ones ([accepted]) once another apply (the app's, while Android's
+// consent was up) replaced it, as the core runs that one now.
+internal fun establishOptions(
+    planned: VpnOptions?,
+    plannedGeneration: Long,
+    acceptedGeneration: Long,
+    accepted: () -> VpnOptions?,
+): VpnOptions? = if (acceptedGeneration == plannedGeneration) planned else accepted()
 
 // Decided within a turn of the coordinator, which has settled what a crash
 // left, so the snapshot read ([settings], once) is the one config.yaml goes
