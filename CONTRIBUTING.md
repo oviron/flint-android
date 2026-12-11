@@ -39,6 +39,7 @@ ln -s ../../scripts/pre-commit.sh .git/hooks/pre-commit
 - `python3 scripts/check_locale_parity.py` checks that every `arb/` file has the same keys.
 - `dart run dart_code_linter:metrics check-unused-code lib` (also `check-unused-files`, `check-unused-l10n`) is the dead-code check CI runs.
 - `bash scripts/check_minified.sh` checks what R8 made of a release build, after `dart setup.dart android --arch arm64`.
+- `bash scripts/check_apks.sh --package <id> --version <X.Y.Z> --build <N>` checks the three split APKs of `dart setup.dart android` (one per ABI, package, version, alignment, size and, with `--release-cert`, the release signature); the build and canary workflows run it.
 
 ### Generated code
 
@@ -71,7 +72,7 @@ ln -s ../../scripts/pre-commit.sh .git/hooks/pre-commit
 8. `shellcheck` — `scripts/*.sh`
 9. `secrets-scan` — `gitleaks` across the repository history
 10. `minified` (pull requests) — an arm64 release build and the R8 check
-11. `build` (push to `main` and tags) — split-ABI APKs, 16-KB native page-size alignment and the APK size budget; on `v*` tags also an emulator smoke test, signed APKs and the GitHub Release
+11. `build` (push to `main` and tags) — split-ABI APKs checked by `scripts/check_apks.sh` (each ABI present, package, version, 16-KB native page-size alignment, size budget, release signature) and the R8 check; on `v*` tags also an emulator smoke test, signed APKs and the GitHub Release
 
 Other workflows: `dco.yaml` fails a pull request from a fork with a commit lacking `Signed-off-by`; `codeql.yaml` runs CodeQL on the Java/Kotlin sources.
 
