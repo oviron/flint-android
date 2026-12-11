@@ -121,11 +121,17 @@ class RunWish {
   /// carrying it out echoes; none for the app's own.
   final int? request;
 
+  /// Asked when the wish's turn comes: false when what asked for it has
+  /// changed its mind since (a network rule's start a later decision does
+  /// not want), and the wish is then carried out as no start.
+  final bool Function()? stands;
+
   const RunWish({
     required this.on,
     required this.seq,
     required this.source,
     this.request,
+    this.stands,
   });
 
   @override
@@ -144,8 +150,19 @@ class StatusQueue extends SerialQueue {
   RunWish? get wish => _wish;
 
   /// Records what is asked for now, before its turn: the newest wish.
-  RunWish want(bool on, {WishSource source = WishSource.user, int? request}) {
-    final wish = RunWish(on: on, seq: ++_seq, source: source, request: request);
+  RunWish want(
+    bool on, {
+    WishSource source = WishSource.user,
+    int? request,
+    bool Function()? stands,
+  }) {
+    final wish = RunWish(
+      on: on,
+      seq: ++_seq,
+      source: source,
+      request: request,
+      stands: stands,
+    );
     commonPrint.log('$wish');
     return _wish = wish;
   }
