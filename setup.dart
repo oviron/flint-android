@@ -359,16 +359,11 @@ class BuildAndroidCommand extends Command<void> {
           'three).',
     );
     argParser.addOption(
-      'env',
-      valueHelp: 'pre,stable',
-      help: 'APP_ENV value baked into env.json (default: pre)',
-    );
-    argParser.addOption(
       'canary',
       valueHelp: 'N',
       help:
           'Build canary number N: package io.github.oviron.flint.canary, '
-          'version X.Y.Z-canary.N, APP_ENV canary. Needs the release keystore.',
+          'version X.Y.Z-canary.N. Needs the release keystore.',
     );
     argParser.addFlag(
       'aar-only',
@@ -382,13 +377,6 @@ class BuildAndroidCommand extends Command<void> {
 
   @override
   String get description => 'build Android application (APK split-per-abi)';
-
-  Future<void> _writeEnvFile(String env) async {
-    final data = {'APP_ENV': env};
-    final envFile = File(join(current, 'env.json'));
-    await envFile.create();
-    await envFile.writeAsString(json.encode(data));
-  }
 
   /// `version` of pubspec.yaml as its name and build number.
   (String, String) _readPubspecVersion() {
@@ -441,12 +429,6 @@ class BuildAndroidCommand extends Command<void> {
         (canary == null || canary < 1 || canary > 999999999)) {
       throw 'Invalid canary number: $canaryArg';
     }
-    if (canary != null && argResults?['env'] != null) {
-      throw '--canary sets APP_ENV itself; drop --env';
-    }
-    final env = canary != null
-        ? 'canary'
-        : (argResults?['env'] as String?) ?? 'pre';
     // A canary is named after the release line it was cut from and ordered by
     // its number alone; the number is also the base of its versionCode.
     final (pubspecVersion, pubspecBuild) = _readPubspecVersion();
@@ -467,7 +449,6 @@ class BuildAndroidCommand extends Command<void> {
     }
 
     await Build.fetchAars();
-    await _writeEnvFile(env);
 
     final items = arch == null
         ? Build.androidItems
@@ -478,7 +459,7 @@ class BuildAndroidCommand extends Command<void> {
     // obfuscates names (GPL sources, and crash reports must read as they
     // come): the mapping only lists what R8 removed.
     final symbols = Directory(
-      join(current, 'build', 'symbols', '$version+$buildNumber-$env'),
+      join(current, 'build', 'symbols', '$version+$buildNumber'),
     );
 
     await Build.exec(
@@ -490,7 +471,6 @@ class BuildAndroidCommand extends Command<void> {
         '--split-per-abi',
         '--target-platform',
         flutterTargets,
-        '--dart-define-from-file=env.json',
         if (canary != null) ...[
           '--build-name',
           version,

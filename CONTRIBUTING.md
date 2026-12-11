@@ -40,10 +40,6 @@ ln -s ../../scripts/pre-commit.sh .git/hooks/pre-commit
 - `dart run dart_code_linter:metrics check-unused-code lib` (also `check-unused-files`, `check-unused-l10n`) is the dead-code check CI runs.
 - `bash scripts/check_minified.sh` checks what R8 made of a release build, after `dart setup.dart android --arch arm64`.
 
-### Running from the IDE
-
-The tracked `.run/main.dart.run.xml` run configuration passes `--dart-define-from-file env.json`. `env.json` is not in git; `dart setup.dart android` writes it (`{"APP_ENV": "pre"}` by default, see `--env`). Create that file by hand, or run the setup script once, before using the configuration.
-
 ### Generated code
 
 - Freezed, JSON and Drift code (`lib/**/generated/`) comes from `dart run build_runner build --delete-conflicting-outputs`. Commit the result.
