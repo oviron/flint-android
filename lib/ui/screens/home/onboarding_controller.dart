@@ -4,8 +4,9 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flint/controllers/profiles_controller.dart';
+import 'package:flint/controllers/profile_applier.dart';
 import 'package:flint/common/common.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
@@ -169,11 +170,11 @@ class _AppOnboardingPort implements OnboardingPort {
 
   @override
   Future<Profile> importText(String text) =>
-      _ref.read(appControllerProvider).importProfileText(text);
+      _ref.read(profilesControllerProvider).importProfileText(text);
 
   @override
   Future<Profile> importFile(Uint8List bytes, String name) =>
-      _ref.read(appControllerProvider).importProfileFile(bytes, name);
+      _ref.read(profilesControllerProvider).importProfileFile(bytes, name);
 
   @override
   Future<Activation> activate(Profile profile) async {
@@ -195,16 +196,16 @@ class _AppOnboardingPort implements OnboardingPort {
     });
     try {
       if (_ref.read(currentProfileIdProvider) == profile.id) {
-        unawaited(_ref.read(appControllerProvider).applyProfile(force: true));
+        unawaited(_ref.read(profileApplierProvider).applyProfile(force: true));
       } else {
-        _ref.read(appControllerProvider).putProfile(profile);
+        _ref.read(profilesControllerProvider).putProfile(profile);
         _ref.read(currentProfileIdProvider.notifier).value = profile.id;
       }
       return await settleImported(
         applied: applied.future,
         wait: _applyWait,
         discard: () =>
-            _ref.read(appControllerProvider).deleteProfile(profile.id),
+            _ref.read(profilesControllerProvider).deleteProfile(profile.id),
         timeoutReason: appLocalizations.homeApplyTimeout,
       );
     } finally {

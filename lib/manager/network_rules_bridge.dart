@@ -3,8 +3,10 @@
 
 import 'dart:async';
 
+import 'package:flint/controllers/run_controller.dart';
+import 'package:flint/controllers/profile_applier.dart';
+import 'package:flint/controllers/network_rules_cache_controller.dart';
 import 'package:flint/common/common.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/network_rules/mirror.dart';
 import 'package:flint/network_rules/model.dart';
 import 'package:flint/network_rules/plugin.dart';
@@ -121,7 +123,7 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
   // resident never reads a rule whose bundle is absent.
   Future<void> _bake() async {
     _lastBake = await ref
-        .read(appControllerProvider)
+        .read(networkRulesCacheControllerProvider)
         .rebuildNetworkRulesCache();
   }
 
@@ -136,13 +138,13 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
         request: request,
         current: () => mounted ? ref.read(currentProfileIdProvider) : null,
         lastApplied: loadAppliedProfileId,
-        switchProfile: ref.read(appControllerProvider).switchProfile,
+        switchProfile: ref.read(profileApplierProvider).switchProfile,
         settled: settled,
         // Queued now, not awaited: a start may wait on Android's consent.
         thenStart: start
             ? (request) async => unawaited(
                 ref
-                    .read(appControllerProvider)
+                    .read(runControllerProvider)
                     .ensureStatus(true, request: request),
               )
             : null,

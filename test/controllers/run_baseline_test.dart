@@ -1,4 +1,4 @@
-import 'package:flint/controller.dart';
+import 'package:flint/controllers/run_controller.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

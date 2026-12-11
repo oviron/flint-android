@@ -1,4 +1,3 @@
-import 'package:flint/controller.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/profile_refusal.dart';
 import 'package:flint/providers/providers.dart';
@@ -51,7 +50,7 @@ void main() {
       final h = harness();
 
       final launch = h.controller.launch();
-      final start = h.controller.ensureStatus(true);
+      final start = h.run.ensureStatus(true);
       await Future.wait([launch, start]);
 
       expect(calls, [
@@ -70,7 +69,7 @@ void main() {
       await h.controller.launch();
       calls.clear();
 
-      await h.controller.updateStatus(true);
+      await h.run.updateStatus(true);
 
       expect(calls, ['core.startListener', 'service.start']);
       expect(h.read(isStartProvider), isTrue);
@@ -80,10 +79,10 @@ void main() {
         'traffic', () async {
       final h = harness();
       await h.controller.launch();
-      await h.controller.updateStatus(true);
+      await h.run.updateStatus(true);
       calls.clear();
 
-      await h.controller.updateStatus(false);
+      await h.run.updateStatus(false);
 
       expect(calls, ['core.stopListener', 'service.stop', 'core.resetTraffic']);
       expect(h.read(isStartProvider), isFalse);
@@ -94,10 +93,10 @@ void main() {
       () async {
         final h = harness();
         await h.controller.launch();
-        await h.controller.updateStatus(true);
+        await h.run.updateStatus(true);
         calls.clear();
 
-        final runs = await h.controller.switchProfile(second.id);
+        final runs = await h.applier.switchProfile(second.id);
 
         expect(runs, isTrue);
         expect(calls, ['apply 2', 'core.closeAllConnections']);
@@ -111,11 +110,11 @@ void main() {
         'stays up', () async {
       final h = harness();
       await h.controller.launch();
-      await h.controller.updateStatus(true);
+      await h.run.updateStatus(true);
       h.transactions.refuse[second.id] = 'bad rule';
       calls.clear();
 
-      final runs = await h.controller.switchProfile(second.id);
+      final runs = await h.applier.switchProfile(second.id);
 
       expect(runs, isFalse);
       expect(calls, ['apply 2']);

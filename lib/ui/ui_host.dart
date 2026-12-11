@@ -4,6 +4,7 @@ import 'package:animations/animations.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/providers/app.dart' show Loading;
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -125,6 +126,21 @@ class UiHost {
       }
     }
   }
+
+  /// [task] with [loading] on while it runs; what it throws is told as
+  /// [safeRun] tells it.
+  Future<T?> loadingRun<T>(
+    FutureOr<T> Function() task, {
+    Loading? loading,
+    String? title,
+    bool silence = false,
+  }) => safeRun(
+    task,
+    silence: silence,
+    title: title,
+    onStart: loading?.start,
+    onEnd: loading == null ? null : () => unawaited(loading.stop()),
+  );
 
   Future<void> openUrl(String url) async {
     final res = await showMessage(

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
+import 'package:flint/controllers/profiles_controller.dart';
+import 'package:flint/controllers/run_controller.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/ui/ui_host.dart';
 import 'package:flint/enum/enum.dart';
@@ -63,7 +65,7 @@ class ApplicationState extends ConsumerState<Application> {
     // The VPN's list of kinds may stay the same: the check looks again too.
     app?.listenUnderlyingNetwork((id) {
       if (ref.read(tunnelRecreateProvider.notifier).underlying(id)) {
-        _controller.addCheckIp();
+        ref.read(runControllerProvider).addCheckIp();
       }
     });
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) async {
@@ -84,7 +86,7 @@ class ApplicationState extends ConsumerState<Application> {
 
   void _autoUpdateProfilesTask() {
     _autoUpdateProfilesTaskTimer = Timer(const Duration(minutes: 20), () async {
-      await _controller.autoUpdateProfiles();
+      await ref.read(profilesControllerProvider).autoUpdateProfiles();
       _autoUpdateProfilesTask();
     });
   }
@@ -104,7 +106,7 @@ class ApplicationState extends ConsumerState<Application> {
                 unawaited(_controller.updateLocalIp());
                 final hasVpn = results.contains(ConnectivityResult.vpn);
                 if (_preHasVpn == hasVpn) {
-                  _controller.addCheckIp();
+                  ref.read(runControllerProvider).addCheckIp();
                 }
                 _preHasVpn = hasVpn;
               },

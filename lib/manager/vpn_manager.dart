@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flint/common/common.dart';
 import 'package:flint/ui/ui_host.dart';
-import 'package:flint/controller.dart';
+import 'package:flint/controllers/run_controller.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/manager/effects/vpn_reestablish_effect.dart';
 import 'package:flint/models/models.dart';
@@ -24,7 +24,7 @@ abstract class TunnelRebuild {
 }
 
 class _AppRebuild implements TunnelRebuild {
-  final AppController _controller;
+  final RunController _controller;
 
   const _AppRebuild(this._controller);
 
@@ -56,7 +56,7 @@ class VpnManager extends ConsumerStatefulWidget {
 
 class _VpnContainerState extends ConsumerState<VpnManager> {
   late final TunnelRebuild _rebuild =
-      widget.rebuild ?? _AppRebuild(ref.read(appControllerProvider));
+      widget.rebuild ?? _AppRebuild(ref.read(runControllerProvider));
 
   // VpnOptions (per-app ACL, TUN, ipv6…) are baked into the VpnService at
   // establish and can't be hot-reloaded; applying them means re-establishing

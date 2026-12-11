@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flint/controllers/profiles_controller.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/ui/ui_host.dart';
 import 'package:flint/controller.dart';
@@ -53,7 +54,7 @@ void importText(WidgetRef ref, String text) {
   uiHost.navigatorKey.currentState?.popUntil((route) => route.isFirst);
   ref.read(appControllerProvider).toPage(PageLabel.dashboard);
   if (isSubscriptionUrl(text)) {
-    unawaited(ref.read(appControllerProvider).addProfileFromText(text));
+    unawaited(ref.read(profilesControllerProvider).addProfileFromText(text));
   } else {
     unawaited(ref.read(onboardingProvider.notifier).submit(text));
   }
@@ -108,13 +109,13 @@ class _AddProfileSheetBodyState extends ConsumerState<AddProfileSheetBody> {
 
   void _file() {
     Navigator.of(context).pop();
-    unawaited(ref.read(appControllerProvider).addProfileFormFile());
+    unawaited(ref.read(profilesControllerProvider).addProfileFormFile());
   }
 
   Future<void> _empty(String label) async {
     Navigator.of(context).pop();
     final profile = await ref
-        .read(appControllerProvider)
+        .read(profilesControllerProvider)
         .addEmptyProfile(label);
     final host = uiHost.navigatorKey.currentContext;
     if (profile == null || host == null || !host.mounted) return;

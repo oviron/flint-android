@@ -1,12 +1,52 @@
-part of '../controller.dart';
+import 'dart:async';
+import 'dart:io';
 
-// The one write of a profile's file, behind every change made to it: the
-// editor's and Diagnostics' through the profile edit repo
-// ([ProfileEditRepo]), and a subscription update. The core checks the text
-// before the file changes, the app checks the config it builds from it, and
-// the running core has its say when the profile is in use; a refusal leaves
-// the file, the servers and what runs as they were.
-extension ProfileWriteController on AppController {
+import 'package:flint/common/common.dart';
+import 'package:flint/controllers/config_builder.dart';
+import 'package:flint/controllers/profile_applier.dart';
+import 'package:flint/controllers/profiles_controller.dart';
+import 'package:flint/controllers/proxies_controller.dart';
+import 'package:flint/core/core.dart';
+import 'package:flint/enum/enum.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/profile_routing/checked_write.dart';
+import 'package:flint/profile_routing/profile_problem.dart';
+import 'package:flint/profile_routing/provider_spec.dart';
+import 'package:flint/providers/database.dart';
+import 'package:flint/providers/plugins.dart';
+import 'package:flint/providers/providers.dart';
+import 'package:flint/services/profile_queue.dart';
+import 'package:flint/services/profile_write.dart';
+import 'package:flint/ui/screens/home/profile_actions.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+final profileWriteControllerProvider = Provider<ProfileWriteController>(
+  ProfileWriteController.new,
+);
+
+/// The one write of a profile's file, behind every change made to it: the
+/// editor's and Diagnostics' through the profile edit repo
+/// ([ProfileEditRepo]), and a subscription update. The core checks the text
+/// before the file changes, the app checks the config it builds from it, and
+/// the running core has its say when the profile is in use; a refusal leaves
+/// the file, the servers and what runs as they were.
+class ProfileWriteController {
+  final Ref _ref;
+
+  ProfileWriteController(this._ref);
+
+  CoreController get _core => _ref.read(coreControllerProvider);
+
+  SerialQueue get _profileQueue => _ref.read(profileQueueProvider);
+
+  ProfileApplier get _applier => _ref.read(profileApplierProvider);
+
+  ConfigBuilder get _builder => _ref.read(configBuilderProvider);
+
+  ProxiesController get _proxies => _ref.read(proxiesControllerProvider);
+
+  ProfilesController get _profiles => _ref.read(profilesControllerProvider);
+
   // The profile's file; '' when it has none.
   Future<String> readProfileText(int profileId) async {
     final file = File(await appPath.getProfilePath(profileId.toString()));
@@ -44,7 +84,7 @@ extension ProfileWriteController on AppController {
     String? yaml,
   }) async {
     final setupState = await _ref.read(setupStateProvider(profileId).future);
-    final config = await getProfile(
+    final config = await _builder.getProfile(
       setupState: change?.call(setupState) ?? setupState,
       patchConfig: _ref.read(patchClashConfigProvider),
       rawYaml: yaml,
@@ -63,16 +103,16 @@ extension ProfileWriteController on AppController {
     await _overrideSettled(profileId);
     if (profileId != _ref.read(currentProfileIdProvider)) return null;
     if (revert == null) {
-      await applyProfile(force: true);
+      await _applier.applyProfile(force: true);
       return null;
     }
     final runs = await applyOrRevert(
-      apply: () => applyProfile(force: true, stopOnFailure: false),
+      apply: () => _applier.applyProfile(force: true, stopOnFailure: false),
       revert: () async {
         await revert();
         await _overrideSettled(profileId);
       },
-      applyAgain: () => applyProfile(force: true),
+      applyAgain: () => _applier.applyProfile(force: true),
     );
     return runs ? null : appLocalizations.edBApplyRefused;
   }
@@ -98,7 +138,7 @@ extension ProfileWriteController on AppController {
       () => updateStoredProfile(
         url: url,
         stored: () => _ref.read(profilesProvider).getProfile(profileId),
-        put: putProfile,
+        put: _profiles.putProfile,
         download: (profile) async {
           try {
             return await profile.update(lane: _profileQueue);
@@ -150,7 +190,7 @@ extension ProfileWriteController on AppController {
       restore: () async {
         final refusal = await _applyWritten(profileId, hadProxy: hadProxy);
         // Not even the old file runs now: the usual handling of that.
-        if (refusal != null) await applyProfile(force: true);
+        if (refusal != null) await _applier.applyProfile(force: true);
       },
       onWritten: onWritten,
       onPutBack: onPutBack,
@@ -162,7 +202,7 @@ extension ProfileWriteController on AppController {
   void _touchProfile(int profileId) {
     final profile = _ref.read(profilesProvider).getProfile(profileId);
     if (profile != null) {
-      putProfile(profile.copyWith(editedAt: DateTime.now()));
+      _profiles.putProfile(profile.copyWith(editedAt: DateTime.now()));
     }
   }
 
@@ -188,7 +228,7 @@ extension ProfileWriteController on AppController {
   // files, so the groups it brings count. The whole set is compared with the
   // file's before ([writeProfileFile]).
   Future<List<String>> _checkBuiltConfig(int profileId) async {
-    final config = await getProfile(
+    final config = await _builder.getProfile(
       setupState: await _ref.read(setupStateProvider(profileId).future),
       patchConfig: _ref.read(patchClashConfigProvider),
     );
@@ -215,8 +255,8 @@ extension ProfileWriteController on AppController {
       addRemarkGroups(
         config,
         splits: () async =>
-            (await _proxyProviders(profileId)).any(splitsByRemark),
-        convert: (config) => _materializeSubscriptions(
+            (await _builder.proxyProviders(profileId)).any(splitsByRemark),
+        convert: (config) => _builder.materializeSubscriptions(
           config,
           _ref.read(profilesProvider).getProfile(profileId),
           preview: true,
@@ -235,9 +275,9 @@ extension ProfileWriteController on AppController {
       final refusal = await runOnCore(
         profileId,
         setup: () async {
-          await _setupConfig();
-          await updateGroups();
-          await updateProviders();
+          await _applier.setupConfig();
+          await _proxies.updateGroups();
+          await _proxies.updateProviders();
         },
         currentId: () => _ref.read(currentProfileIdProvider),
         appliedId: loadAppliedProfileId,

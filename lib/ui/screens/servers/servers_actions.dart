@@ -1,9 +1,10 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flint/controllers/proxies_controller.dart';
+import 'package:flint/controllers/profile_applier.dart';
 import 'package:flint/services/profile_queue.dart';
 import 'package:flint/common/common.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/core/core.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
@@ -90,7 +91,7 @@ class _AppServersActions extends ServersActions {
 
   @override
   bool select(Group group, String proxyName) => _ref
-      .read(appControllerProvider)
+      .read(proxiesControllerProvider)
       .selectGroupMember(
         groupName: group.name,
         proxyName: proxyName,
@@ -99,15 +100,15 @@ class _AppServersActions extends ServersActions {
 
   @override
   Future<void> testNode(String proxyName, String? testUrl) =>
-      _ref.read(appControllerProvider).testProxyDelay(proxyName, testUrl);
+      _ref.read(proxiesControllerProvider).testProxyDelay(proxyName, testUrl);
 
   @override
   Future<void> testGroups(List<Group> groups) =>
-      _ref.read(appControllerProvider).testGroupsDelay(groups);
+      _ref.read(proxiesControllerProvider).testGroupsDelay(groups);
 
   @override
   void changeMode(Mode mode) =>
-      _ref.read(appControllerProvider).changeMode(mode);
+      _ref.read(proxiesControllerProvider).changeMode(mode);
 
   @override
   void changeSort(ProxiesSortType type) => _ref
@@ -116,7 +117,7 @@ class _AppServersActions extends ServersActions {
 
   @override
   void rememberOpenGroup(String name) =>
-      _ref.read(appControllerProvider).updateCurrentGroupName(name);
+      _ref.read(proxiesControllerProvider).updateCurrentGroupName(name);
 
   final _locks = ProviderLocks();
 
@@ -150,7 +151,7 @@ class _AppServersActions extends ServersActions {
     provider,
     () => confirmedProviderAction(
       loadedAt: () => _loadedAt(provider),
-      act: () => _ref.read(appControllerProvider).updateProvider(provider),
+      act: () => _ref.read(proxiesControllerProvider).updateProvider(provider),
       noAnswer: appLocalizations.srvProviderUpdateNoAnswer,
     ),
   );
@@ -158,7 +159,7 @@ class _AppServersActions extends ServersActions {
   @override
   Future<String> updateProvider(ExternalProvider provider) async {
     final message = await _update(provider);
-    _ref.read(appControllerProvider).updateGroupsDebounce();
+    _ref.read(proxiesControllerProvider).updateGroupsDebounce();
     return message;
   }
 
@@ -167,7 +168,7 @@ class _AppServersActions extends ServersActions {
     List<ExternalProvider> providers,
   ) async {
     final messages = await updateAll(providers, _locks, _update);
-    _ref.read(appControllerProvider).updateGroupsDebounce();
+    _ref.read(proxiesControllerProvider).updateGroupsDebounce();
     return messages;
   }
 
@@ -214,7 +215,7 @@ class _AppServersActions extends ServersActions {
     if (message == null) return null;
     if (message.isEmpty) {
       _ref
-          .read(appControllerProvider)
+          .read(proxiesControllerProvider)
           .setProvider(
             await coreController.getExternalProvider(
               provider.name,
@@ -222,7 +223,7 @@ class _AppServersActions extends ServersActions {
             ),
           );
     }
-    _ref.read(appControllerProvider).updateGroupsDebounce();
+    _ref.read(proxiesControllerProvider).updateGroupsDebounce();
     return message;
   }
 
@@ -243,7 +244,7 @@ class _AppServersActions extends ServersActions {
       write: (bytes) => _writeAtomic(file, bytes),
       removeFile: file.safeDelete,
       reapply: () => _ref
-          .read(appControllerProvider)
+          .read(profileApplierProvider)
           .applyProfile(force: true, silence: true),
       held: () async {
         if (await loadAppliedProfileId() != pinned) return null;

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flint/controllers/profiles_controller.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/ui/ui_host.dart';
 import 'package:flint/controller.dart';
@@ -52,7 +53,7 @@ class _UpdateAllButtonState extends ConsumerState<_UpdateAllButton> {
     await updateProfiles(
       ref.read(profileUpdateErrorsProvider.notifier),
       ref.read(profilesProvider),
-      update: ref.read(appControllerProvider).updateProfileShown,
+      update: ref.read(profilesControllerProvider).updateProfileShown,
     );
     if (mounted) setState(() => _busy = false);
   }
@@ -95,7 +96,7 @@ class _ProfilesSheetBodyState extends ConsumerState<ProfilesSheetBody> {
     final moved = next.removeAt(from);
     next.insert(to, moved);
     setState(() => _order = next);
-    ref.read(appControllerProvider).reorder(next);
+    ref.read(profilesControllerProvider).reorder(next);
   }
 
   @override
@@ -358,7 +359,7 @@ class ProfileTile extends ConsumerWidget {
       case _ProfileAction.update:
         await updateProfiles(ref.read(profileUpdateErrorsProvider.notifier), [
           profile,
-        ], update: ref.read(appControllerProvider).updateProfileShown);
+        ], update: ref.read(profilesControllerProvider).updateProfileShown);
       case _ProfileAction.copyLink:
         await Clipboard.setData(ClipboardData(text: profile.url));
         if (context.mounted) showIskraToast(context, l10n.homeLinkCopied);
@@ -403,5 +404,5 @@ Future<void> confirmDeleteProfile(
     confirmLabel: l10n.homeDelete,
     danger: true,
   );
-  if (ok) await ref.read(appControllerProvider).deleteProfile(profile.id);
+  if (ok) await ref.read(profilesControllerProvider).deleteProfile(profile.id);
 }

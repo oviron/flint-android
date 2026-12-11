@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:collection';
 
+import 'package:flint/controllers/proxies_controller.dart';
+import 'package:flint/controllers/config_updater.dart';
+import 'package:flint/controllers/profile_applier.dart';
 import 'package:flint/services/profile_queue.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/ui/ui_host.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/core/core.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
@@ -50,12 +52,12 @@ class _CoreContainerState extends ConsumerState<CoreManager>
       (prev, next) {
         // A network-rule switch applies itself, fallback included.
         if (needsFullSetup(prev, next, ref.read(selfAppliedSwitchProvider))) {
-          ref.read(appControllerProvider).fullSetup();
+          ref.read(profileApplierProvider).fullSetup();
         }
       },
     );
     ref.listenManual(updateParamsProvider, (prev, next) {
-      if (prev != next) ref.read(appControllerProvider).updateConfigDebounce();
+      if (prev != next) ref.read(configUpdaterProvider).updateConfigDebounce();
     });
     // DNS, rules for all profiles, scripts, site detection, hosts, ports and
     // the rest the core only takes with a full apply.
@@ -64,20 +66,20 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     _coldQueue = ColdApplyQueue(
       read: ref.read,
       apply: () => ref
-          .read(appControllerProvider)
+          .read(profileApplierProvider)
           .applyProfileVerdict(
             force: true,
             silence: true,
             stopOnFailure: false,
           ),
       applyFinal: () => ref
-          .read(appControllerProvider)
+          .read(profileApplierProvider)
           .applyProfileVerdict(force: true, silence: true),
       onRolledBack: () =>
           uiHost.showNotifier(appLocalizations.setChangeRefused),
       needed: () => ref
           .read(profileQueueProvider)
-          .run(ref.read(appControllerProvider).needSetup),
+          .run(ref.read(profileApplierProvider).needSetup),
     );
     ref.listenManual(coldConfigInputsProvider, (prev, next) {
       reapplyOnColdChange(prev, next, _coldQueue.changed);
@@ -166,8 +168,8 @@ class _CoreContainerState extends ConsumerState<CoreManager>
   // (new picks, delay order) are read once the reports pause, not per report.
   @override
   void onGroupDelay(List<Delay> delays) {
-    ref.read(appControllerProvider).setDelays(delays.map(displayDelay));
-    ref.read(appControllerProvider).updateGroupsDebounce();
+    ref.read(proxiesControllerProvider).setDelays(delays.map(displayDelay));
+    ref.read(proxiesControllerProvider).updateGroupsDebounce();
   }
 
   @override

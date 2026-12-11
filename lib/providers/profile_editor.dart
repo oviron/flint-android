@@ -2,6 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:collection/collection.dart';
+import 'package:flint/controllers/proxies_controller.dart';
+import 'package:flint/controllers/profile_write_controller.dart';
+import 'package:flint/controllers/config_builder.dart';
+import 'package:flint/controllers/profiles_controller.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/core/controller.dart';
@@ -537,11 +541,12 @@ class AppProfileEditRepo extends ProfileEditRepo {
 
   @override
   Future<String> readYaml(int profileId) =>
-      _ref.read(appControllerProvider).readProfileText(profileId);
+      _ref.read(profileWriteControllerProvider).readProfileText(profileId);
 
   @override
-  Future<String?> writeChecked(int profileId, String text) =>
-      _ref.read(appControllerProvider).writeProfileText(profileId, text);
+  Future<String?> writeChecked(int profileId, String text) => _ref
+      .read(profileWriteControllerProvider)
+      .writeProfileText(profileId, text);
 
   @override
   AppFilterStash? appFilterStash(int profileId) =>
@@ -554,11 +559,11 @@ class AppProfileEditRepo extends ProfileEditRepo {
 
   @override
   Future<String?> download(int profileId, {String? url}) => _ref
-      .read(appControllerProvider)
+      .read(profilesControllerProvider)
       .whileUpdating(
         profileId,
         () => _ref
-            .read(appControllerProvider)
+            .read(profileWriteControllerProvider)
             .updateProfileChecked(profileId, url: url),
       );
 
@@ -596,7 +601,7 @@ class AppProfileEditRepo extends ProfileEditRepo {
     SetupState Function(SetupState current)? change,
     String? yaml,
   }) => _ref
-      .read(appControllerProvider)
+      .read(profileWriteControllerProvider)
       .buildProfileConfig(profileId, change: change, yaml: yaml);
 
   @override
@@ -611,12 +616,13 @@ class AppProfileEditRepo extends ProfileEditRepo {
   Future<String?> applyOverride(
     int profileId, {
     Future<void> Function()? revert,
-  }) =>
-      _ref.read(appControllerProvider).applyOverride(profileId, revert: revert);
+  }) => _ref
+      .read(profileWriteControllerProvider)
+      .applyOverride(profileId, revert: revert);
 
   @override
   void putProfile(Profile profile) =>
-      _ref.read(appControllerProvider).putProfile(profile);
+      _ref.read(profilesControllerProvider).putProfile(profile);
 
   @override
   Future<List<Package>> installedApps() =>
@@ -643,7 +649,7 @@ class AppProfileEditRepo extends ProfileEditRepo {
 
   @override
   Future<String> compiledYaml(int profileId) async => encodeYamlTask(
-    await _ref.read(appControllerProvider).getProfileWithId(profileId),
+    await _ref.read(configBuilderProvider).getProfileWithId(profileId),
   );
 
   @override
@@ -659,11 +665,11 @@ class AppProfileEditRepo extends ProfileEditRepo {
 
   @override
   Future<void> deleteProfile(int profileId) =>
-      _ref.read(appControllerProvider).deleteProfile(profileId);
+      _ref.read(profilesControllerProvider).deleteProfile(profileId);
 
   @override
   Future<String> updateRuleProvider(ExternalProvider provider) => _ref
-      .read(appControllerProvider)
+      .read(proxiesControllerProvider)
       .updateProvider(provider, showLoading: true);
 }
 

@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flint/controllers/geo_controller.dart';
 import 'package:flint/common/common.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
@@ -80,7 +80,7 @@ class _GeodataViewState extends ConsumerState<GeodataView> {
     final l = AppLocalizations.of(context);
     final error = await runGeoUpdate(
       ProviderScope.containerOf(context, listen: false),
-      update: ref.read(appControllerProvider).updateGeoDatabases,
+      update: ref.read(geoControllerProvider).updateGeoDatabases,
     );
     if (!mounted || error == null) return;
     if (error.isEmpty) {
@@ -103,7 +103,7 @@ class _GeodataViewState extends ConsumerState<GeodataView> {
     final path = await appPath.tempFilePath;
     if (!await picker.pickFileTo(path)) return;
     try {
-      await ref.read(appControllerProvider).importGeoDatabase(item, path);
+      await ref.read(geoControllerProvider).importGeoDatabase(item, path);
       container
         ..invalidate(geoFileInfoProvider(item))
         ..invalidate(geoCategoriesProvider);

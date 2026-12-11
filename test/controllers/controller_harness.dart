@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
+import 'package:flint/controllers/profile_applier.dart';
+import 'package:flint/controllers/run_controller.dart';
 import 'package:flint/core/controller.dart';
 import 'package:flint/core/port_gate.dart';
 import 'package:flint/enum/enum.dart';
@@ -248,6 +250,10 @@ class Harness {
   );
 
   AppController get controller => container.read(appControllerProvider);
+
+  RunController get run => container.read(runControllerProvider);
+
+  ProfileApplier get applier => container.read(profileApplierProvider);
 
   T read<T>(ProviderListenable<T> provider) => container.read(provider);
 }

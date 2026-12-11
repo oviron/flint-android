@@ -1,7 +1,7 @@
 import 'dart:async';
 
+import 'package:flint/controllers/profile_applier.dart';
 import 'package:flint/common/future.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/core/interface.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';

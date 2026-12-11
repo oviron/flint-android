@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flint/controllers/backup_controller.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/dev/iskra_gallery.dart';
 import 'package:flint/controller.dart';
@@ -84,7 +85,7 @@ class DeveloperView extends ConsumerWidget {
               ),
             IskraRow(
               title: l.pruneCache,
-              onTap: ref.read(appControllerProvider).shakingStore,
+              onTap: ref.read(backupControllerProvider).shakingStore,
             ),
             // A tool for building screens: debug builds only.
             if (kDebugMode)

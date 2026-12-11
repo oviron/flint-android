@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flint/controller.dart';
+import 'package:flint/controllers/run_controller.dart';
 import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/core_failure.dart';
 import 'package:flint/providers/providers.dart';
@@ -36,11 +36,11 @@ final tunnelControlProvider = Provider<TunnelControl>(
     requestStart: () {
       ref.read(tunnelRecreateProvider.notifier).newConnection();
       return ref
-          .read(appControllerProvider)
+          .read(runControllerProvider)
           .updateStatus(true, isInit: !ref.read(initProvider));
     },
-    requestRestart: () => ref.read(appControllerProvider).restartCore(true),
-    requestStop: () => ref.read(appControllerProvider).updateStatus(false),
+    requestRestart: () => ref.read(runControllerProvider).restartCore(true),
+    requestStop: () => ref.read(runControllerProvider).updateStatus(false),
     listen: service?.addListener,
     unlisten: service?.removeListener,
     // A check that ran while Android's dialog was open saw the direct IP.

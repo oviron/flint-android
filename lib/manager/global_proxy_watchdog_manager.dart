@@ -1,7 +1,7 @@
 import 'dart:async';
 
+import 'package:flint/controllers/proxies_controller.dart';
 import 'package:flint/common/common.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/core/core.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
@@ -181,12 +181,12 @@ class _GlobalProxyWatchdogManagerState
         '$currentProxyName to ${proxy.name} (${delay.value}ms)',
       );
       ref
-          .read(appControllerProvider)
+          .read(proxiesControllerProvider)
           .updateCurrentSelectedMap(GroupName.GLOBAL.name, proxy.name);
       await ref
-          .read(appControllerProvider)
+          .read(proxiesControllerProvider)
           .changeProxy(groupName: GroupName.GLOBAL.name, proxyName: proxy.name);
-      ref.read(appControllerProvider).updateGroupsDebounce();
+      ref.read(proxiesControllerProvider).updateGroupsDebounce();
       _failureCount = 0;
       return;
     }
@@ -200,11 +200,11 @@ class _GlobalProxyWatchdogManagerState
   }) async {
     try {
       final pending = Delay(url: testUrl, name: proxyName, value: 0);
-      ref.read(appControllerProvider).setDelay(pending);
+      ref.read(proxiesControllerProvider).setDelay(pending);
       final delay = await coreController
           .getDelay(testUrl, proxyName)
           .timeout(_probeTimeout);
-      ref.read(appControllerProvider).setDelay(delay);
+      ref.read(proxiesControllerProvider).setDelay(delay);
       return delay;
     } catch (e) {
       _log('global watchdog candidate $proxyName failed: ${errorText(e)}');

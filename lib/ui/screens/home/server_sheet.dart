@@ -1,5 +1,5 @@
+import 'package:flint/controllers/proxies_controller.dart';
 import 'package:flint/common/l10n_labels.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
@@ -71,7 +71,7 @@ class ServerSheetBody extends ConsumerWidget {
                   selected: m == mode,
                   onTap: m == mode
                       ? null
-                      : () => ref.read(appControllerProvider).changeMode(m),
+                      : () => ref.read(proxiesControllerProvider).changeMode(m),
                 ),
             ],
           ),
@@ -164,7 +164,7 @@ class GroupMembers extends ConsumerWidget {
                 ? null
                 : group.realNow,
             onUnpin: () => ref
-                .read(appControllerProvider)
+                .read(proxiesControllerProvider)
                 .selectGroupMember(
                   groupName: group.name,
                   proxyName: pin,
@@ -202,7 +202,7 @@ class _MemberRow extends ConsumerWidget {
         ? ref.watch(getSelectedProxyNameProvider(group.name)) == proxy.name
         : group.realNow == proxy.name;
     void pick() => ref
-        .read(appControllerProvider)
+        .read(proxiesControllerProvider)
         .selectGroupMember(
           groupName: group.name,
           proxyName: proxy.name,

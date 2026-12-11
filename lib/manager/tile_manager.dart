@@ -1,6 +1,6 @@
 import 'dart:async';
+import 'package:flint/controllers/run_controller.dart';
 import 'package:flint/common/app_localizations.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/core/controller.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/plugins/tile.dart';
@@ -38,7 +38,7 @@ class _TileContainerState extends ConsumerState<TileManager> with TileListener {
     }
     unawaited(
       ref
-          .read(appControllerProvider)
+          .read(runControllerProvider)
           .ensureStatus(true, request: request, restoring: restoring),
     );
     super.onStart(restoring: restoring, request: request);
@@ -48,7 +48,7 @@ class _TileContainerState extends ConsumerState<TileManager> with TileListener {
   Future<void> onStop({int? request}) async {
     if (isStart) unawaited(app?.tip(appLocalizations.stopVpn));
     unawaited(
-      ref.read(appControllerProvider).ensureStatus(false, request: request),
+      ref.read(runControllerProvider).ensureStatus(false, request: request),
     );
     super.onStop(request: request);
   }

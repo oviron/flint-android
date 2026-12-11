@@ -1,9 +1,9 @@
 import 'dart:async';
 
+import 'package:flint/controllers/run_controller.dart';
 import 'package:flint/common/active_polling.dart';
 import 'package:flint/ui/ui_host.dart';
 import 'package:flint/common/common.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/library/model.dart';
@@ -471,7 +471,7 @@ class CoreFailedCard extends ConsumerWidget {
           label: l10n.homeCoreRestart,
           variant: IskraButtonVariant.dangerSoft,
           onPressed: () =>
-              unawaited(ref.read(appControllerProvider).restartCore()),
+              unawaited(ref.read(runControllerProvider).restartCore()),
         ),
         if (downloaded != null)
           EventAction(

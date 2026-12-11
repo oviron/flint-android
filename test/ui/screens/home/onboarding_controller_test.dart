@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flint/controller.dart';
+import 'package:flint/controllers/profiles_controller.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/quickstart_verification.dart';
 import 'package:flint/plugins/service.dart';

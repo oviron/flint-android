@@ -1,6 +1,40 @@
-part of '../controller.dart';
+import 'dart:async';
+import 'dart:io';
 
-extension BackupControllerExt on AppController {
+import 'package:flint/common/common.dart';
+import 'package:flint/common/restore_transaction.dart';
+import 'package:flint/controllers/profile_applier.dart';
+import 'package:flint/core/core.dart';
+import 'package:flint/database/database.dart';
+import 'package:flint/enum/enum.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/plugins/transfer.dart';
+import 'package:flint/providers/database.dart';
+import 'package:flint/providers/network_rules_settings.dart';
+import 'package:flint/providers/plugins.dart';
+import 'package:flint/providers/profile_refusal.dart';
+import 'package:flint/providers/providers.dart';
+import 'package:flint/providers/script_rollbacks.dart';
+import 'package:flint/services/profile_queue.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+final backupControllerProvider = Provider<BackupController>(
+  BackupController.new,
+);
+
+/// Backs the app's data up, restores it, and takes it over from the other
+/// local build.
+class BackupController {
+  final Ref _ref;
+
+  BackupController(this._ref);
+
+  CoreController get _core => _ref.read(coreControllerProvider);
+
+  SerialQueue get _profileQueue => _ref.read(profileQueueProvider);
+
+  ProfileApplier get _applier => _ref.read(profileApplierProvider);
+
   Future<void> shakingStore() async {
     final profileIds = _ref.read(
       profilesProvider.select((state) => state.map((item) => item.id)),
@@ -125,7 +159,7 @@ extension BackupControllerExt on AppController {
       if (!_ref.read(initProvider)) return;
       // Applied here, awaited, so the person is told what the core did.
       await applyRestored(
-        apply: () => applyProfileVerdict(force: true),
+        apply: () => _applier.applyProfileVerdict(force: true),
         failure: () => _ref.read(profileApplyResultProvider)?.failure,
       );
     } finally {

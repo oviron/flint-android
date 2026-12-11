@@ -1,7 +1,8 @@
 import 'dart:async';
+import 'package:flint/controllers/run_controller.dart';
+import 'package:flint/controllers/config_updater.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/ui/ui_host.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/core/core.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
@@ -135,7 +136,7 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
     debouncer.call(FunctionTag.saveSharedFile, () async {
       await preferences.saveShareState(ref.read(sharedStateProvider));
       try {
-        await ref.read(appControllerProvider).publishAcceptedSettings();
+        await ref.read(configUpdaterProvider).publishAcceptedSettings();
       } catch (e) {
         commonPrint.log('accepted settings: ${errorText(e)}');
       }
@@ -177,7 +178,7 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
 
   @override
   void onRunStateChanged(DateTime? startTime) {
-    unawaited(ref.read(appControllerProvider).applyRunState(startTime));
+    unawaited(ref.read(runControllerProvider).applyRunState(startTime));
     final since = _runningSince;
     if (startTime != null && since == null) {
       // A start reported late, when the app opens over a running tunnel, is

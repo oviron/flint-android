@@ -1,6 +1,38 @@
-part of '../controller.dart';
+import 'dart:async';
+import 'dart:io';
 
-extension NetworkRulesCacheControllerExt on AppController {
+import 'package:flint/common/common.dart';
+import 'package:flint/controllers/config_builder.dart';
+import 'package:flint/core/core.dart';
+import 'package:flint/database/database.dart';
+import 'package:flint/enum/enum.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/network_rules/mirror.dart';
+import 'package:flint/network_rules/model.dart' show NetworkRule;
+import 'package:flint/providers/network_rules.dart' show bakeInTurn;
+import 'package:flint/providers/plugins.dart';
+import 'package:flint/providers/providers.dart';
+import 'package:flint/providers/script_rollbacks.dart';
+import 'package:flint/services/profile_queue.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' show join;
+
+final networkRulesCacheControllerProvider =
+    Provider<NetworkRulesCacheController>(NetworkRulesCacheController.new);
+
+/// Bakes the bundles a start without the app switches to for the network
+/// rules.
+class NetworkRulesCacheController {
+  final Ref _ref;
+
+  NetworkRulesCacheController(this._ref);
+
+  CoreController get _core => _ref.read(coreControllerProvider);
+
+  SerialQueue get _profileQueue => _ref.read(profileQueueProvider);
+
+  ConfigBuilder get _builder => _ref.read(configBuilderProvider);
+
   // Bakes a bundle for each rule-referenced profile into a new directory of
   // the folder the resident reads: the final config.yaml, the build on the
   // old scripts beside it, and the profile's name, picks and app set for the
@@ -40,7 +72,7 @@ extension NetworkRulesCacheControllerExt on AppController {
       try {
         baked = await buildProvenProfile(
           id,
-          build: (id, scripts) async => getProfile(
+          build: (id, scripts) async => _builder.getProfile(
             setupState: await _ref.read(setupStateProvider(id).future),
             patchConfig: _ref.read(patchClashConfigProvider),
             scriptContents: scripts,
@@ -117,9 +149,13 @@ extension NetworkRulesCacheControllerExt on AppController {
     String path,
   ) async {
     // The resident applies this config itself; its provider files count too.
-    final releaseCache = await reserveProviderFiles(id, config);
+    final releaseCache = await _builder.reserveProviderFiles(id, config);
     try {
-      await _finishConfig(config, _ref.read(profileProvider(id)), cached: true);
+      await _builder.finishConfig(
+        config,
+        _ref.read(profileProvider(id)),
+        cached: true,
+      );
       // Its data on disk now; the directory entries before the mirror names
       // the bundle (publishNetworkRulesMirror).
       await File(path).writeAsString(await encodeYamlTask(config), flush: true);

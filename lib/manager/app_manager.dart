@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flint/controllers/run_controller.dart';
+import 'package:flint/controllers/proxies_controller.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
@@ -71,7 +73,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     });
     ref.listenManual(needUpdateGroupsProvider, (prev, next) {
       if (prev != next) {
-        ref.read(appControllerProvider).updateGroupsDebounce();
+        ref.read(proxiesControllerProvider).updateGroupsDebounce();
       }
     });
   }
@@ -90,7 +92,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     );
     if (server == null) return;
     await ref
-        .read(appControllerProvider)
+        .read(proxiesControllerProvider)
         .testProxyDelay(server.name, server.testUrl);
     if (!mounted) return;
     final delay = ref.read(
@@ -124,13 +126,13 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
       // One-way on purpose: gating the repair on isStartProvider made a wrong
       // value self-confirming, but letting the pull also stop things made it
       // race an in-flight start. Stops come from the service push.
-      unawaited(ref.read(appControllerProvider).syncRunStateUp());
+      unawaited(ref.read(runControllerProvider).syncRunStateUp());
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (wasBackground) {
-          ref.read(appControllerProvider).clearDelay();
+          ref.read(proxiesControllerProvider).clearDelay();
         }
-        ref.read(appControllerProvider).tryCheckIp();
-        ref.read(appControllerProvider).tryStartCore();
+        ref.read(runControllerProvider).tryCheckIp();
+        ref.read(runControllerProvider).tryStartCore();
         // Pick up a location grant/revoke made in system Settings while we
         // were backgrounded, so the network-rules banner never lies.
         ref.read(locationPermissionProvider.notifier).refresh();
@@ -175,7 +177,7 @@ class _GroupsPollingState extends ConsumerState<_GroupsPolling>
   Future<void> poll() async {
     if (!_pages.contains(ref.read(currentPageLabelProvider))) return;
     if (!ref.read(isStartProvider) || ref.read(delayTestsProvider) > 0) return;
-    await ref.read(appControllerProvider).updateGroups();
+    await ref.read(proxiesControllerProvider).updateGroups();
   }
 
   @override

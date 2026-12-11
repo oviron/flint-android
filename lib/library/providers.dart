@@ -1,9 +1,9 @@
+import 'package:flint/controllers/run_controller.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/library/library_plugin.dart';
 import 'package:flint/library/model.dart';
 import 'package:flint/library/releases_client.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/library/swap.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -97,7 +97,7 @@ class LibraryController extends Notifier<void> {
       label: lib.label,
       dir: lib.dir,
       wasRunning: wasRunning,
-      recycle: ref.read(appControllerProvider).coreRecycle,
+      recycle: ref.read(runControllerProvider).coreRecycle,
     );
     await gcInstalledLibraries(lib.label);
     ref.invalidate(installedLibrariesProvider);
@@ -117,7 +117,7 @@ class LibraryController extends Notifier<void> {
       label: label,
       dir: null,
       wasRunning: wasRunning,
-      recycle: ref.read(appControllerProvider).coreRecycle,
+      recycle: ref.read(runControllerProvider).coreRecycle,
     );
     ref.invalidate(activeLibraryDirsProvider);
     ref.invalidate(runningCoreProvider);

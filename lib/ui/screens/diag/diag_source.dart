@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flint/controllers/run_controller.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/common/own_probe.dart';
 import 'package:flint/controller.dart';
@@ -24,18 +25,28 @@ import 'diag_logic.dart';
 class DiagSource {
   /// The profile edits Diagnostics makes go through the editor's
   /// ([ProfileEditRepo]).
-  const DiagSource({this.edits = _noEdits, this.controller = _noController});
+  const DiagSource({
+    this.edits = _noEdits,
+    this.controller = _noController,
+    this.run = _noRun,
+  });
 
   final ProfileEditRepo Function() edits;
 
   /// The app's controller, for what Diagnostics asks of the app itself.
   final AppController Function() controller;
 
+  /// What runs, for a restart of the core.
+  final RunController Function() run;
+
   static ProfileEditRepo _noEdits() =>
       throw StateError('Diagnostics has no profile editor here');
 
   static AppController _noController() =>
       throw StateError('Diagnostics has no app controller here');
+
+  static RunController _noRun() =>
+      throw StateError('Diagnostics has no run controller here');
 
   Future<List<TrackerInfo>> connections() => coreController.getConnections();
 
@@ -124,7 +135,7 @@ class DiagSource {
     }
   }
 
-  Future<void> restartCore() => controller().restartCore();
+  Future<void> restartCore() => run().restartCore();
 
   /// The route of [app] in [profileId]'s apps.
   Future<void> openAppRoute(BuildContext context, int profileId, String app) =>
@@ -205,5 +216,6 @@ final diagSourceProvider = Provider<DiagSource>(
   (ref) => DiagSource(
     edits: () => ref.read(profileEditRepoProvider),
     controller: () => ref.read(appControllerProvider),
+    run: () => ref.read(runControllerProvider),
   ),
 );

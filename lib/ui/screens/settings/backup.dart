@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flint/controllers/backup_controller.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/ui/ui_host.dart';
 import 'package:flint/common/dav_client.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
@@ -127,13 +127,15 @@ class _BackupViewState extends ConsumerState<BackupView> {
         await File(decrypted).rename(path);
       }
     });
-    await ref.read(appControllerProvider).restore(option);
+    await ref.read(backupControllerProvider).restore(option);
   }
 
   Future<bool?> _run(Future<bool> Function() action, String title) {
-    return ref
-        .read(appControllerProvider)
-        .loadingRun<bool>(action, tag: LoadingTag.backup_restore, title: title);
+    return uiHost.loadingRun<bool>(
+      action,
+      loading: ref.read(loadingProvider(LoadingTag.backup_restore).notifier),
+      title: title,
+    );
   }
 
   Future<void> _backupToDav(DAVClient client) async {
@@ -142,7 +144,7 @@ class _BackupViewState extends ConsumerState<BackupView> {
     final passphrase = await _passphrase(confirm: true);
     if (passphrase == null || passphrase.isEmpty) return;
     final ok = await _run(() async {
-      final path = await ref.read(appControllerProvider).backup();
+      final path = await ref.read(backupControllerProvider).backup();
       if (path.isEmpty) return false;
       final encrypted = '$path.enc';
       try {
@@ -181,7 +183,7 @@ class _BackupViewState extends ConsumerState<BackupView> {
     // Read before the first await: the page may be gone after it.
     final l = _l;
     final ok = await _run(() async {
-      final path = await ref.read(appControllerProvider).backup();
+      final path = await ref.read(backupControllerProvider).backup();
       if (path.isEmpty) return false;
       return picker.saveFileWithPath(utils.getBackupFileName(), path);
     }, l.setBackupMake);
@@ -217,13 +219,11 @@ class _BackupViewState extends ConsumerState<BackupView> {
       confirmLabel: l.setTransferAction,
     );
     if (!ok) return;
-    final res = await ref
-        .read(appControllerProvider)
-        .loadingRun<bool>(
-          ref.read(appControllerProvider).transferFromSibling,
-          tag: LoadingTag.backup_restore,
-          title: l.transferFrom(sibling),
-        );
+    final res = await uiHost.loadingRun<bool>(
+      ref.read(backupControllerProvider).transferFromSibling,
+      loading: ref.read(loadingProvider(LoadingTag.backup_restore).notifier),
+      title: l.transferFrom(sibling),
+    );
     if (res == true) _done(l.transferSuccess);
   }
 
