@@ -20,6 +20,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 class ServiceDelegate<T>(
     private val intent: Intent,
     private val onServiceDisconnected: ((String) -> Unit)? = null,
+    // Every unbind, asked for or not: calls still waiting on the service
+    // will get no reply through it (a regular unbind runs no disconnect).
+    private val onUnbound: (() -> Unit)? = null,
     private val interfaceCreator: (IBinder) -> T,
 ) : CoroutineScope by CoroutineScope(SupervisorJob() + Dispatchers.Default) {
 
@@ -71,12 +74,15 @@ class ServiceDelegate<T>(
         timeoutMillis: Long = 5000, crossinline block: suspend (T) -> R
     ): Result<R> = useBound(serviceState, timeoutMillis, block)
 
-    fun unbind() = synchronized(lock) {
-        if (_bindingState.compareAndSet(true, false)) {
-            job?.cancel()
-            job = null
-            _serviceState.value = null
+    fun unbind() {
+        synchronized(lock) {
+            if (_bindingState.compareAndSet(true, false)) {
+                job?.cancel()
+                job = null
+                _serviceState.value = null
+            }
         }
+        onUnbound?.invoke()
     }
 
     // For a delegate that is done with for good: unbinds it and ends its scope,

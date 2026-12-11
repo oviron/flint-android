@@ -1,5 +1,6 @@
 package io.github.oviron.flint
 
+import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.ProcessDiedException
 import io.github.oviron.flint.common.ServiceDelegate
 import io.github.oviron.flint.common.awaitAnswer
@@ -21,13 +22,17 @@ import io.github.oviron.flint.service.models.VpnOptions
 object Service {
     private val delegate by lazy {
         ServiceDelegate<IRemoteInterface>(
-            RemoteService::class.intent, ::handleServiceDisconnected
+            RemoteService::class.intent, ::handleServiceDisconnected, { onUnbound?.invoke() },
         ) {
             IRemoteInterface.Stub.asInterface(it)
         }
     }
 
     var onServiceDisconnected: ((String) -> Unit)? = null
+
+    // Every unbind, the regular one at a core restart included: calls waiting
+    // for :remote's reply will not get it.
+    var onUnbound: (() -> Unit)? = null
 
     // The plugin goes first: Dart must drop the dead core before a recovery start reaches it.
     // Headless runs have no plugin, and their tunnel still needs recovering.
@@ -54,10 +59,12 @@ object Service {
 
     // [entered] runs once a binder takes the call, so a caller can tell a call that
     // never left from one that timed out on its way (deliveryOf).
+    // [failed]: :remote said the reply will not come whole.
     suspend fun invokeAction(
         data: String,
         cb: ((result: String) -> Unit)?,
         entered: () -> Unit = {},
+        failed: (reason: String) -> Unit = {},
     ): Result<Unit> {
         val res = mutableListOf<ByteArray>()
         return delegate.useService {
@@ -75,6 +82,8 @@ object Service {
                             }
                         }
                     }
+
+                    override fun onFailed(reason: String) = failed(reason)
                 })
         }
     }
@@ -104,6 +113,9 @@ object Service {
                             }
                         }
                     }
+
+                    // Its caller waits with a timeout of its own (CoreConfigApplier).
+                    override fun onFailed(reason: String) = GlobalState.log("quickSetup: $reason")
                 },
                 object : IVoidInterface.Stub() {
                     override fun invoke() {

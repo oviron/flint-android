@@ -103,9 +103,10 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
             result.error("NULL_ARG", "invokeAction expects a String payload", null)
             return
         }
+        // null is Dart's "no reply": a call :remote cannot answer, or an unbind, gets it at once.
         val complete = pendingCalls.register { launchAttachedMain { result.success(it) } }
         launch {
-            Service.invokeAction(data, complete).onFailure { complete(null) }
+            Service.invokeAction(data, complete, failed = { complete(null) }).onFailure { complete(null) }
         }
     }
 
@@ -205,6 +206,8 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
             }
         }
         Service.onServiceDisconnected = ::onServiceDisconnected
+        // A regular unbind (shutdown at a core restart) runs no disconnect handler.
+        Service.onUnbound = pendingCalls::failAll
         startRunStatePush()
     }
 
