@@ -58,13 +58,7 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
   static const _window = Duration(seconds: 2);
 
   Timer? _debounce;
-  bool _reestablishing = false;
-  bool _forceReestablish = false;
-  // The network rule's switch the change came from, whose number the stop
-  // and start echo; a later change of any other kind makes it its own.
-  int? _request;
-  // Set up once more whatever the settings: the tunnel passed nothing.
-  bool _recreate = false;
+  final _planner = ReestablishPlanner();
 
   @override
   void initState() {
@@ -83,24 +77,23 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
       }
     });
     ref.listenManual(tunnelRecreateProvider, (prev, next) {
-      if (prev == next) return;
-      _recreate = true;
-      _schedule(force: true);
+      if (prev != next) _schedule(recreate: true);
     });
     // A stop drops the pending change and a start takes it in.
     ref.listenManual(isStartProvider, (prev, next) {
       if (prev == next) return;
       _debounce?.cancel();
-      _forceReestablish = false;
-      _recreate = false;
-      _request = null;
+      _planner.clear();
     });
   }
 
-  void _schedule({bool force = false, int? request}) {
+  void _schedule({bool force = false, bool recreate = false, int? request}) {
     if (!ref.read(isStartProvider)) return;
-    _forceReestablish |= force;
-    _request = request;
+    _planner.ask(
+      force: force || recreate,
+      recreate: recreate,
+      request: request,
+    );
     _debounce?.cancel();
     _debounce = Timer(_window, _reestablish);
   }
@@ -109,36 +102,36 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
   // set compared is the one accepted with the config the core runs, which
   // the next establish is built with; the profile's set as a page shows it
   // is read again after each edit and holds the old one while it is.
-  bool get _appsChanged {
+  bool _appsChanged() {
     final tunnel = ref.read(tunnelRunProvider).apps;
     final current = ref.read(appliedCoreProvider).accessControl;
     return tunnel == null || current == null || !tunnel.sameTunnelApps(current);
   }
 
-  bool get _dirty => shouldRunVpnReestablish(
+  bool get _due => _planner.due(
     isStarted: ref.read(isStartProvider),
-    forceReestablish: (_forceReestablish && _appsChanged) || _recreate,
-    currentVpnState: ref.read(vpnStateProvider),
-    lastVpnState: ref.read(tunnelRunProvider).vpnState,
+    current: ref.read(vpnStateProvider),
+    established: ref.read(tunnelRunProvider).vpnState,
+    appsChanged: _appsChanged,
   );
 
   Future<void> _reestablish() async {
-    if (_reestablishing || !_dirty) return;
-    _reestablishing = true;
-    _forceReestablish = false;
-    final recreate = _recreate;
-    final request = _request;
-    _request = null;
-    _recreate = false;
+    final plan = _planner.begin(
+      isStarted: ref.read(isStartProvider),
+      current: ref.read(vpnStateProvider),
+      established: ref.read(tunnelRunProvider).vpnState,
+      appsChanged: _appsChanged,
+    );
+    if (plan == null) return;
     try {
-      _rebuild.notice(recreate: recreate);
-      await _rebuild.rebuild(request: request);
+      _rebuild.notice(recreate: plan.recreate);
+      await _rebuild.rebuild(request: plan.request);
     } finally {
-      _reestablishing = false;
+      _planner.finish();
     }
     if (!mounted) return;
     // A change that landed mid-reconnect leaves us dirty; apply it next.
-    if (_dirty) _schedule();
+    if (_due) _schedule();
   }
 
   @override
