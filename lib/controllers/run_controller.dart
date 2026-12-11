@@ -33,7 +33,13 @@ final runControllerProvider = Provider<RunController>(RunController.new);
 class RunController {
   final Ref _ref;
 
-  RunController(this._ref);
+  RunController(this._ref) {
+    _ref.listen(tunnelPhaseProvider, (previous, phase) {
+      final busy = phase != TunnelPhase.none;
+      if (busy == (previous != null && previous != TunnelPhase.none)) return;
+      _serviceStart = busy ? _lane.wish?.seq ?? 0 : null;
+    }, fireImmediately: true);
+  }
 
   CoreController get _core => _ref.read(coreControllerProvider);
 
@@ -56,6 +62,11 @@ class RunController {
   // down by itself (the core's process died, Android's consent refused)
   // comes back only for a newer wish or a turn that recovers.
   int? _served;
+
+  // The number of the last wish when the service began a start of its own
+  // (a restore, one waiting for Android's consent); null while none is
+  // under way.
+  int? _serviceStart;
 
   /// Asks for what runs to be on or off: the newest wish, carried out in
   /// its turn after the launch, which owns the first start. [request]: the
@@ -146,7 +157,7 @@ class RunController {
     final wish = _lane.wish;
     return forRequest(turn.request ?? wish?.request, () async {
       if (!(wish?.on ?? turn.recovers)) {
-        if (_shown) await _stop();
+        if (_shown || _endsServiceStart(wish)) await _stop();
         if (turn.applying) await _applier.applyProfile(force: true);
         return;
       }
@@ -160,15 +171,19 @@ class RunController {
     });
   }
 
-  // Anything a final stop has to end: a start marked or a run the service
-  // reported, with no stop done since, or a start the service began itself
-  // (a restore, one waiting for Android's consent), which shows in Dart
-  // only as its phase until it is up.
+  // A start marked, or a run the service reported, and no stop done since.
   bool get _shown {
     final run = _ref.read(runStateProvider);
-    return run.startTime != null ||
-        run.runningSince != null ||
-        _ref.read(tunnelPhaseProvider) != TunnelPhase.none;
+    return run.startTime != null || run.runningSince != null;
+  }
+
+  // Whether [wish] ends a start the service began itself, which Dart sees
+  // only as its phase until it is up: an off wish newer than it does. With
+  // no wish yet, or an older one, it is left to come up, and Dart shows
+  // what it brings.
+  bool _endsServiceStart(RunWish? wish) {
+    final since = _serviceStart;
+    return since != null && wish != null && !wish.on && wish.seq > since;
   }
 
   // What actually runs from the app: shown, on a core that answers, with
@@ -238,7 +253,8 @@ class RunController {
   // refusal) stays as it was told.
   Future<void> _failed(RunWish? wish, {required bool rebuild}) async {
     _lane.failed(wish?.seq);
-    if (!_shown && !_listenersUp && !rebuild) return;
+    final up = _shown || _listenersUp || _endsServiceStart(_lane.wish);
+    if (!up && !rebuild) return;
     commonPrint.log('the start did not run: a final stop');
     await _stop(listeners: _listenersUp);
   }

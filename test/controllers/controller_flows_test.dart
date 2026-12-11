@@ -701,6 +701,37 @@ void main() {
       expect(h.read(isStartProvider), isFalse);
     });
 
+    // The app opens, auto-start off, while the service restores a tunnel
+    // it began bringing back before Flutter connected.
+    Future<Harness> openedDuringRestore() async {
+      final h = harness();
+      h.service.nativeStarting = true;
+      h.read(tunnelPhaseProvider.notifier).set(TunnelPhase.restoring);
+      await h.controller.launch();
+      return h;
+    }
+
+    test('opening the app with no wish leaves its restore alone: it comes '
+        'up, and Home shows it', () async {
+      final h = await openedDuringRestore();
+
+      expect(h.service.stops, isEmpty);
+      // The restore completes.
+      expect(h.service.consent(), isTrue);
+      h.read(tunnelPhaseProvider.notifier).set(TunnelPhase.none);
+      await h.run.applyRunState(h.service.runTime);
+      expect(h.read(isStartProvider), isTrue);
+    });
+
+    test('a cancel after the app opened still stops its restore', () async {
+      final h = await openedDuringRestore();
+
+      await h.read(tunnelControlProvider).stop();
+
+      expect(h.service.stops, [false]);
+      expect(h.service.consent(), isFalse);
+    });
+
     test('a tile\'s stop while Android asks for consent stops it under the '
         'tile\'s request', () async {
       final h = harness();

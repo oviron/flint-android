@@ -36,7 +36,8 @@ const _autoRun = AppSettingProps(
 
 Future<void> _interleaving(int seed) async {
   final random = Random(seed);
-  final h = random.nextBool() ? harness(settings: _autoRun) : harness();
+  final autoRun = random.nextBool();
+  final h = autoRun ? harness(settings: _autoRun) : harness();
   final steps = <String>[];
   final pending = <Future<void>>[];
   var request = 100;
@@ -64,7 +65,19 @@ Future<void> _interleaving(int seed) async {
   Future<void> settle() =>
       h.read(statusQueueProvider).run(() async {}).timeout(_wait);
 
+  // The app opens with no wish while the service restores a tunnel it
+  // began bringing back before Flutter connected: it is left alone.
+  final restoring = !autoRun && random.nextInt(3) == 0;
+  if (restoring) {
+    steps.add('opens while the service restores');
+    serviceLast = true;
+    h.service.nativeStarting = true;
+    h.read(tunnelPhaseProvider.notifier).set(TunnelPhase.restoring);
+  }
   await h.controller.launch();
+  if (restoring) {
+    expect(h.service.stops, isEmpty, reason: '#$seed: the launch stopped it');
+  }
   for (var i = 4 + random.nextInt(9); i > 0; i--) {
     // What the next start meets.
     switch (random.nextInt(8)) {
