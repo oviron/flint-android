@@ -2,12 +2,15 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flint/common/constant.dart';
+import 'package:flint/common/path.dart';
 import 'package:flint/common/quickstart_repair.dart';
 import 'package:flint/common/yaml.dart';
 import 'package:flint/database/database.dart';
 import 'package:flint/ingest/synthesize.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/profile_routing/reapply.dart';
 import 'package:flint/profile_routing/routing_model.dart';
+import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/services/quickstart_config_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
@@ -79,6 +82,17 @@ void main() {
       }
     });
 
+    test('a subscription of links is repaired the same way', () {
+      final envelope = _envelope();
+      expect(
+        repairedQuickStartTunnel(
+          _profile(1, url: 'https://sub.example.com/s'),
+          _flintAlone(envelope),
+        ),
+        applyQuickStartRouting(envelope),
+      );
+    });
+
     test('leaves what it cannot tell from a choice of the person', () {
       final text = _flintAlone(_envelope());
       // Edited in the app.
@@ -86,15 +100,11 @@ void main() {
         repairedQuickStartTunnel(_profile(1, editedAt: _fetched), text),
         isNull,
       );
-      // A subscription: its next update follows the fixed download.
-      expect(
-        repairedQuickStartTunnel(
-          _profile(1, url: 'https://sub.example.com/s'),
-          text,
-        ),
-        isNull,
-      );
       final changed = [
+        // A Clash document, not one quick start wrote: keys of its own, or
+        // another group first.
+        'mixed-port: 7890\n$text',
+        text.replaceFirst('  - name: "PROXY"\n', '  - name: "Auto"\n'),
         // Rules of the person's own, which older versions kept no edit time
         // for.
         text.replaceFirst(
@@ -119,7 +129,68 @@ void main() {
       for (final yaml in changed) {
         expect(yaml, isNot(text));
         expect(repairedQuickStartTunnel(_profile(1), yaml), isNull);
+        expect(
+          repairedQuickStartTunnel(
+            _profile(1, url: 'https://sub.example.com/s'),
+            yaml,
+          ),
+          isNull,
+        );
       }
+    });
+  });
+
+  // An update with no earlier download kept takes the profile until now as
+  // the person's: quick start's Flint alone would be carried forward.
+  group('profileBeforeUpdate', () {
+    final sub = _profile(1, url: 'https://sub.example.com/s');
+
+    List<String> updated(String previous, {required bool synthesized}) {
+      final fresh = applyQuickStartRouting(_envelope());
+      final result = reapplyAppRouting(
+        previous: profileBeforeUpdate(
+          sub,
+          previous,
+          synthesized: synthesized,
+          hasOriginal: false,
+        ),
+        fresh: fresh,
+      );
+      return ProfileRulesDocument(result.content).includedPackages;
+    }
+
+    test('a download of links lets every app in', () {
+      expect(updated(_flintAlone(_envelope()), synthesized: true), isEmpty);
+    });
+
+    test('a Clash download keeps the profile as it was', () {
+      final text = _flintAlone(_envelope());
+      expect(
+        profileBeforeUpdate(sub, text, synthesized: false, hasOriginal: false),
+        text,
+      );
+      expect(updated(text, synthesized: false), [runningPackageName]);
+    });
+
+    test('an earlier download kept decides as it does', () {
+      final text = _flintAlone(_envelope());
+      expect(
+        profileBeforeUpdate(sub, text, synthesized: true, hasOriginal: true),
+        text,
+      );
+    });
+
+    test('an edited one keeps the person\'s choice', () {
+      final text = _flintAlone(_envelope());
+      expect(
+        profileBeforeUpdate(
+          sub.copyWith(editedAt: _fetched),
+          text,
+          synthesized: true,
+          hasOriginal: false,
+        ),
+        text,
+      );
     });
   });
 
@@ -182,6 +253,10 @@ void main() {
       await db.profiles.put(_profile(3).toCompanion());
       File(path(1)).writeAsStringSync(text);
       File(path(2)).writeAsStringSync(text);
+      // The last download of 2 was a Clash document, not links.
+      File(join(dir.path, originalFileName('2')))
+        ..createSync(recursive: true)
+        ..writeAsStringSync('mixed-port: 7890\n$text');
 
       await repair();
       expect(File(path(1)).readAsStringSync(), text);
@@ -190,6 +265,35 @@ void main() {
       expect((await row(1)).lastUpdateDate, _fetched);
       expect((await row(2)).lastUpdateDate, _fetched);
       expect(synced, isEmpty);
+    });
+
+    test('repairs a subscription whose last download was links', () async {
+      final text = _flintAlone(_envelope());
+      await db.profiles.put(
+        _profile(1, url: 'https://sub.example.com/a').toCompanion(),
+      );
+      await db.profiles.put(
+        _profile(2, url: 'https://sub.example.com/b').toCompanion(),
+      );
+      File(path(1)).writeAsStringSync(text);
+      File(path(2)).writeAsStringSync(text);
+      // 1 kept no download (versions before 0.3); 2 kept the one it had.
+      File(join(dir.path, originalFileName('2')))
+        ..createSync(recursive: true)
+        ..writeAsStringSync(text);
+
+      await repair();
+      for (final id in [1, 2]) {
+        expect(
+          File(path(id)).readAsStringSync(),
+          applyQuickStartRouting(_envelope()),
+        );
+      }
+      // The download kept stays as it came.
+      expect(
+        File(join(dir.path, originalFileName('2'))).readAsStringSync(),
+        text,
+      );
     });
 
     test('a revision later than the clock still moves', () async {
