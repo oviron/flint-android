@@ -56,6 +56,8 @@ class RemoteSessionTest {
     }
 
     private class FakeService(override var destroyed: Boolean = false) : IBaseService {
+        override val gate = RunGate()
+
         override suspend fun start(): String? = null
 
         override fun tearDown() = Unit

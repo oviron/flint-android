@@ -134,6 +134,8 @@ class VpnService : SystemVpnService(), IBaseService,
     @Volatile
     override var destroyed = false
 
+    override val gate = RunGate()
+
     inner class LocalBinder : Binder() {
         fun getService(): VpnService = this@VpnService
     }
@@ -150,8 +152,8 @@ class VpnService : SystemVpnService(), IBaseService,
         "CognitiveComplexMethod",
         "NestedBlockDepth",
     )
-    private suspend fun handleStart(options: VpnOptions) {
-        val fd = with(Builder()) {
+    private suspend fun handleStart(options: VpnOptions, run: Long) {
+        val tunnel = with(Builder()) {
             val cidr = IPV4_ADDRESS.toCIDR()
             addAddress(cidr.address, cidr.prefixLength)
             Logger.d(
@@ -224,19 +226,27 @@ class VpnService : SystemVpnService(), IBaseService,
                     )
                 }
             }
-            establishWithRetry().detachFd()
+            establishWithRetry()
         }
-        val error = Clash.startTUN(
-            fd = fd,
-            cb = tunBridge,
-            device = "Flint",
-            stack = options.stack,
-            address = options.address,
-            dns = options.dns,
-            mtu = options.mtu,
-        )
+        // Under the gate: a revoke that came while establish() waited ends the
+        // start here, and one that comes now waits until the core holds the tunnel.
+        val error = gate.whileOpen(run) {
+            Clash.startTUN(
+                fd = tunnel.detachFd(),
+                cb = tunBridge,
+                device = "Flint",
+                stack = options.stack,
+                address = options.address,
+                dns = options.dns,
+                mtu = options.mtu,
+            ).orEmpty() // null from the core is a tunnel that started
+        }
+        if (error == null) {
+            tunnel.close()
+            throw revokedDuringStart()
+        }
         // The core answers why it could not start the tunnel; the service then stops.
-        if (!error.isNullOrEmpty()) throw IllegalStateException("TUN start failed: $error")
+        if (error.isNotEmpty()) throw IllegalStateException("TUN start failed: $error")
     }
 
     // The routes of one family, or all of it ([any]) when none was listed for it.
@@ -266,8 +276,9 @@ class VpnService : SystemVpnService(), IBaseService,
     }
 
     override suspend fun start(): String? = startOrStop {
-        loader.load()
-        handleStart(RemoteService.session.options ?: throw IllegalStateException("VPN options missing"))
+        val run = beginRun()
+        gate.whileOpen(run) { loader.load() } ?: throw revokedDuringStart()
+        handleStart(RemoteService.session.options ?: throw IllegalStateException("VPN options missing"), run)
     }
 
     override fun tearDown() {

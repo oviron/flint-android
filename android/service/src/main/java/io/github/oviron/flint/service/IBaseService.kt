@@ -12,6 +12,15 @@ import kotlinx.coroutines.CancellationException
 interface IBaseService {
     var destroyed: Boolean
 
+    // Orders start, stop and revoke (RunGate).
+    val gate: RunGate
+
+    // Opens a run for a start; the service is live again if a stop left it.
+    fun beginRun(): Long {
+        destroyed = false
+        return gate.open()
+    }
+
     fun handleCreate() {
         destroyed = false
         GlobalState.log("Service create")
@@ -32,20 +41,23 @@ interface IBaseService {
     suspend fun start(): String?
 
     // Ends what the service runs: its modules, the tunnel, the service itself.
+    // Called through the gate only, once per run.
     fun tearDown()
 
-    // A stop the app asked for: it has its answer already.
+    // A stop the app asked for: it has its answer already. After a revoke the
+    // app stops the service it still has bound; that finds it torn down.
     fun stop() {
         handleDestroy(requested = true)
-        tearDown()
+        gate.close(::tearDown)
     }
 
     // The system took the tunnel away (another VPN started, or the person
     // tapped Disconnect in the VPN dialog): it goes at once, and the app hears
-    // of it, as it did not ask.
+    // of it, as it did not ask. onRevoke comes on a binder thread; the gate
+    // keeps it out of the middle of a start's step.
     fun revoke() {
         handleDestroy()
-        tearDown()
+        gate.close(::tearDown)
     }
 }
 

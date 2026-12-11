@@ -9,6 +9,7 @@ import org.junit.Test
 class StartOrStopTest {
     private class FakeService : IBaseService {
         override var destroyed = false
+        override val gate = RunGate()
         var stops = 0
 
         override suspend fun start(): String? = null
