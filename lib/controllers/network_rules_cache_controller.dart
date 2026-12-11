@@ -4,13 +4,13 @@ import 'dart:io';
 import 'package:flint/common/common.dart';
 import 'package:flint/controllers/config_builder.dart';
 import 'package:flint/core/core.dart';
-import 'package:flint/database/database.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/network_rules/mirror.dart';
 import 'package:flint/network_rules/model.dart' show NetworkRule;
 import 'package:flint/providers/network_rules.dart' show bakeInTurn;
 import 'package:flint/providers/plugins.dart';
+import 'package:flint/providers/database.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/read_settled.dart';
 import 'package:flint/providers/script_rollbacks.dart';
@@ -52,13 +52,12 @@ class NetworkRulesCacheController {
   Future<({List<NetworkRule> rules, Map<int, NetworkRulesBundle> bundles})>
   rebuildNetworkRulesCache() => bakeInTurn(
     _profileQueue,
-    rules: () => database.networkRulesDao.watchAll().first,
-    bake: _rebuildNetworkRulesCache,
+    rules: () => _ref.read(databaseProvider).networkRulesDao.watchAll().first,
+    bake: bakeBundles,
   );
 
-  Future<Map<int, NetworkRulesBundle>> _rebuildNetworkRulesCache(
-    Set<int> profileIds,
-  ) async {
+  /// The bundles of [profileIds], baked now (see [rebuildNetworkRulesCache]).
+  Future<Map<int, NetworkRulesBundle>> bakeBundles(Set<int> profileIds) async {
     final cacheDir = await appPath.networkRulesCacheDirPath;
     // One bake, one name for all its directories: none is ever reused.
     final bake = DateTime.now().microsecondsSinceEpoch;
