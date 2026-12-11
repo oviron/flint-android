@@ -23,6 +23,7 @@ import 'package:flint/plugins/service.dart';
 import 'package:flint/plugins/transfer.dart';
 import 'package:flint/providers/applied_port_auth.dart';
 import 'package:flint/providers/cold_config.dart' show ApplyVerdict;
+import 'package:flint/providers/plugins.dart';
 import 'package:flint/providers/port_taken.dart';
 import 'package:flint/ui/screens/home/profile_actions.dart';
 import 'package:flint/providers/script_rollbacks.dart';
@@ -80,6 +81,13 @@ class AppController {
   final Ref _ref;
 
   AppController(this._ref);
+
+  CoreController get _core => _ref.read(coreControllerProvider);
+
+  Service? get _service => _ref.read(servicePluginProvider);
+
+  ConfigTransactions? get _transactions =>
+      _ref.read(configTransactionsProvider);
 
   // Opens when the launch settles, pass or fail: until then the launch owns
   // connecting the core.

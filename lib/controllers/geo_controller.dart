@@ -4,7 +4,7 @@ extension GeoControllerExt on AppController {
   /// Brings the databases of the running config up to date through the
   /// core; '' when done, else why not.
   Future<String> updateGeoDatabases() async {
-    final message = await coreController.updateGeoDatabases();
+    final message = await _core.updateGeoDatabases();
     if (message.isNotEmpty) {
       commonPrint.log('geo update: $message', logLevel: LogLevel.warning);
     }

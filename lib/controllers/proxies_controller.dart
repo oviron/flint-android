@@ -34,7 +34,7 @@ extension ProxiesControllerExt on AppController {
         currentProfileProvider.select((state) => state?.selectedMap ?? {}),
       );
       // An empty list is an answer: a profile without groups has none.
-      final groups = await coreController.getProxiesGroups(
+      final groups = await _core.getProxiesGroups(
         selectedMap: selectedMap,
         sortType: sortType,
         delayMap: delayMap,
@@ -110,7 +110,7 @@ extension ProxiesControllerExt on AppController {
     required String groupName,
     required String proxyName,
   }) async {
-    final error = await coreController.changeProxy(
+    final error = await _core.changeProxy(
       ChangeProxyParams(groupName: groupName, proxyName: proxyName),
     );
     // The core refused the switch, so the old node still carries the traffic:
@@ -121,9 +121,9 @@ extension ProxiesControllerExt on AppController {
       return;
     }
     if (_ref.read(appSettingProvider).closeConnections) {
-      coreController.closeAllConnections();
+      _core.closeAllConnections();
     } else {
-      coreController.resetConnections();
+      _core.resetConnections();
     }
     addCheckIp();
   }
@@ -157,7 +157,7 @@ extension ProxiesControllerExt on AppController {
     // The list is published with the profile it came from; an apply landing
     // while it is read leaves that unknown, which refuses an import.
     final before = await loadAppliedProfileId();
-    final providers = await coreController.getExternalProviders();
+    final providers = await _core.getExternalProviders();
     final after = await loadAppliedProfileId();
     _ref.read(providersProvider.notifier).value = providers;
     _ref.read(providersProfileIdProvider.notifier).value = before == after
@@ -174,13 +174,13 @@ extension ProxiesControllerExt on AppController {
         _ref.read(isUpdatingProvider(provider.updatingKey).notifier).value =
             true;
       }
-      final message = await coreController.updateExternalProvider(
+      final message = await _core.updateExternalProvider(
         name: provider.name,
         type: provider.type,
       );
       if (message.isNotEmpty) return message;
       setProvider(
-        await coreController.getExternalProvider(provider.name, provider.type),
+        await _core.getExternalProvider(provider.name, provider.type),
       );
       return '';
     } finally {
@@ -206,8 +206,7 @@ extension ProxiesControllerExt on AppController {
     await _ref
         .read(delayTestsProvider.notifier)
         .during(
-          () async =>
-              setDelay(await coreController.getDelay(url, state.proxyName)),
+          () async => setDelay(await _core.getDelay(url, state.proxyName)),
         );
   }
 
@@ -241,7 +240,7 @@ extension ProxiesControllerExt on AppController {
     }
     setDelays(pending);
     await _ref.read(delayTestsProvider.notifier).during(() async {
-      final results = await coreController
+      final results = await _core
           .testGroups(
             testedGroups.map((group) => group.name).toList(),
             getRealTestUrl(null),

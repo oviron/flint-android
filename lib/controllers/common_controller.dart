@@ -61,7 +61,7 @@ extension CommonControllerExt on AppController {
       addCheckIp();
       // A core that died with the tunnel has no counters to reset, and
       // asking would hold its recovery for the wait.
-      if (coreController.isCompleted) await coreController.resetTraffic();
+      if (_core.isCompleted) await _core.resetTraffic();
     }
   }
 
@@ -79,7 +79,7 @@ extension CommonControllerExt on AppController {
   Future<void> syncRunState() async => applyRunState(await _serviceStartTime());
 
   Future<DateTime?> _serviceStartTime() async {
-    final fromService = await service?.getRunTime();
+    final fromService = await _service?.getRunTime();
     commonPrint.log(
       'service.getRunTime=$fromService '
       'previous=${_ref.read(runStateProvider).startTime}',

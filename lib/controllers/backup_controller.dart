@@ -20,7 +20,7 @@ extension BackupControllerExt on AppController {
     final pathsToDelete = await shakingProfileTask(VM2(profileIds, scriptIds));
     await Future.wait(
       pathsToDelete.map((path) async {
-        final res = await coreController.deleteFile(path);
+        final res = await _core.deleteFile(path);
         if (res.isNotEmpty) throw res;
       }),
     );
@@ -93,7 +93,7 @@ extension BackupControllerExt on AppController {
         () => checkStagedProfiles(
           target.stagingDirPath,
           staged.profiles,
-          validate: (path) => coreController
+          validate: (path) => _core
               .validateConfig(path)
               .withTimeout(
                 timeout: profileValidationTimeoutDuration,

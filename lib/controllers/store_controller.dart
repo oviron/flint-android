@@ -26,7 +26,7 @@ extension StoreControllerExt on AppController {
     await File(await appPath.databasePath).safeDelete(recursive: true);
     final homeDir = Directory(await appPath.profilesPath);
     await for (final file in homeDir.list(recursive: true)) {
-      await coreController.deleteFile(file.path);
+      await _core.deleteFile(file.path);
     }
     await preferences.clearPreferences();
     unawaited(handleExit(false));

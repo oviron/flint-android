@@ -40,7 +40,7 @@ extension SetupControllerExt on AppController {
     return _startup.after(
       () => lane.run(() {
         final current = _ref.read(isStartProvider);
-        if (isStart ? current && coreController.isCompleted : !current) {
+        if (isStart ? current && _core.isCompleted : !current) {
           return Future.value();
         }
         return _updateStatus(isStart, request: request);
@@ -67,7 +67,7 @@ extension SetupControllerExt on AppController {
     // A stop asked for is final; a start clears it once the tunnel is up.
     if (!isStart) _ref.read(tunnelRunProvider.notifier).lost(false);
     if (isStart) {
-      await coreController.pendingTrafficReset;
+      await _core.pendingTrafficReset;
       if (!isInit) {
         // «Только порт» is its port: one another program holds is no start.
         // Asked again at every start. The first start of a launch asks
@@ -114,7 +114,7 @@ extension SetupControllerExt on AppController {
       _ref.read(runStateProvider.notifier).report(null);
       addCheckIp();
       // Last, so a reconnecting core does not stall the stop UI; a start waits for it.
-      await coreController.resetTraffic();
+      await _core.resetTraffic();
     }
   }
 
@@ -171,7 +171,7 @@ extension SetupControllerExt on AppController {
       // The service builds the tunnel from the state it was last sent: send
       // the one with the app set accepted with the config now, not when a
       // listener passes it on.
-      await service?.syncState(this.sharedState.needSyncSharedState);
+      await _service?.syncState(this.sharedState.needSyncSharedState);
     }
     final started = await _handleStart(use, request);
     // Started, nothing is taken any more.
@@ -191,17 +191,17 @@ extension SetupControllerExt on AppController {
   Future<bool> _handleStart(PortUse port, int? request) async {
     final runState = _ref.read(runStateProvider.notifier);
     final before = runState.request();
-    final starter = service;
+    final starter = _service;
     final id = _callNumber(request);
     // From the mark on, news of an earlier call no longer clears it.
     starter?.awaitStart(id);
-    final (:started, taken: _) = await coreController.startListener(port: port);
+    final (:started, taken: _) = await _core.startListener(port: port);
     if (!started) {
       runState.revert(before);
       starter?.awaitStart(null);
       // Refused, or the core did not answer on its port: its listeners
       // stay down.
-      await coreController.stopListener();
+      await _core.stopListener();
       return false;
     }
     // The first start asks for the VPN in Android's own dialog.
@@ -220,16 +220,16 @@ extension SetupControllerExt on AppController {
     final id = _callNumber(request);
     // Only the tunnel closes: the core keeps its port (listener.Cleanup),
     // which stays ours.
-    await coreController.stopListener();
+    await _core.stopListener();
     // :remote closes the core's connections once the tunnel is down
     // (stopWithCore), whoever asked for the stop.
-    if (id != null) await service?.stop(id, rebuild: rebuild);
+    if (id != null) await _service?.stop(id, rebuild: rebuild);
   }
 
   /// The number a start or stop is sent with: the request the service handed
   /// over, the one it runs for ([forRequest]), or one of the app's own.
   int? _callNumber(int? request) =>
-      request ?? requestInScope ?? service?.ownRequest();
+      request ?? requestInScope ?? _service?.ownRequest();
 
   /// What is accepted with [profile]'s config once the core takes it: its
   /// revision and name, the picks the core is given ([params]) and the VPN
@@ -263,7 +263,7 @@ extension SetupControllerExt on AppController {
   /// the coordinator holds when it is written, never one replaced meanwhile.
   Future<void> publishAcceptedSettings() =>
       globalState.profileQueue.run(() async {
-        final transactions = app;
+        final transactions = _transactions;
         final options = this.sharedState.vpnOptions;
         if (transactions == null || options == null) return;
         await onCurrentAccepted(transactions, (base) async {
@@ -324,7 +324,7 @@ extension SetupControllerExt on AppController {
   // The core's change and the config written for it are one transaction of
   // the coordinator, built on the accepted config it holds.
   Future<void> _updateConfig() async {
-    final transactions = app;
+    final transactions = _transactions;
     if (transactions == null) return;
     final updateParams = _ref.read(updateParamsProvider);
     final sent = sentUpdate(
@@ -748,10 +748,7 @@ extension SetupControllerExt on AppController {
         final yaml =
             rawYaml ??
             await File(await appPath.getProfilePath('$id')).readAsString();
-        return dropCoreDefaults(
-          await coreController.getConfigWithData(yaml),
-          yaml,
-        );
+        return dropCoreDefaults(await _core.getConfigWithData(yaml), yaml);
       },
       evaluateScript: globalState.handleEvaluate,
       loadScriptContent: (script) async =>
@@ -895,7 +892,7 @@ extension SetupControllerExt on AppController {
       // network rule's switch and a start without the app take turns with.
       // The core opens the port with the config, the service on or off.
       // Taken, it is said in «Только порт»; the core's own try at it fails.
-      final transactions = app;
+      final transactions = _transactions;
       if (transactions == null) throw 'config: no coordinator off Android';
       final result = await applyBuiltConfig(
         transactions,
@@ -936,7 +933,7 @@ extension SetupControllerExt on AppController {
       // The core keeps open connections across configs, so the last
       // profile's would go on through its servers.
       if (previousProfileId != null && previousProfileId != appliedProfileId) {
-        coreController.closeAllConnections();
+        _core.closeAllConnections();
       }
       if (applied) {
         _ref

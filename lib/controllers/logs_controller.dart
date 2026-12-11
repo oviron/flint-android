@@ -13,12 +13,8 @@ extension LogsControllerExt on AppController {
       addLog(Log.app(text).copyWith(logLevel: level));
     }
     try {
-      if (!coreController.isCompleted) return;
-      coreController.forwardHostLog(
-        level: level,
-        tag: 'dart',
-        payload: '[APP] $text',
-      );
+      if (!_core.isCompleted) return;
+      _core.forwardHostLog(level: level, tag: 'dart', payload: '[APP] $text');
     } catch (e) {
       // Not through the logger, which would come back here.
       debugPrint('[APP] log not forwarded to the core: ${errorText(e)}');

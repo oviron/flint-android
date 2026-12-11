@@ -1,0 +1,130 @@
+import 'package:flint/controller.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/providers/profile_refusal.dart';
+import 'package:flint/providers/providers.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'controller_harness.dart';
+
+// The controller's flows as they run on a fake platform: what the launch, a
+// start, a stop, a switch of profile and a refused config ask of the core,
+// the service and the coordinator, and in what order.
+void main() {
+  setUpHome();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  group('the launch', () {
+    test('connects the core, then applies the profile, no start', () async {
+      final h = harness();
+
+      await h.controller.launch();
+
+      expect(calls, ['core.preload', 'apply 1']);
+      expect(h.read(initProvider), isTrue);
+      expect(h.read(isStartProvider), isFalse);
+      expect(h.read(appliedCoreProvider).profileId, first.id);
+    });
+
+    test('with auto-run, applies the profile and starts on it', () async {
+      final h = harness(
+        settings: const AppSettingProps(
+          disclaimerAccepted: true,
+          crashReports: false,
+          usageStats: false,
+          autoRun: true,
+        ),
+      );
+
+      await h.controller.launch();
+
+      expect(calls, [
+        'core.preload',
+        'apply 1',
+        'core.startListener',
+        'service.start',
+      ]);
+      expect(h.read(isStartProvider), isTrue);
+    });
+
+    test('a start asked for while it runs waits for it', () async {
+      final h = harness();
+
+      final launch = h.controller.launch();
+      final start = h.controller.ensureStatus(true);
+      await Future.wait([launch, start]);
+
+      expect(calls, [
+        'core.preload',
+        'apply 1',
+        'core.startListener',
+        'service.start',
+      ]);
+      expect(h.read(isStartProvider), isTrue);
+    });
+  });
+
+  group('after the launch', () {
+    test('a start opens the listeners, then the service', () async {
+      final h = harness();
+      await h.controller.launch();
+      calls.clear();
+
+      await h.controller.updateStatus(true);
+
+      expect(calls, ['core.startListener', 'service.start']);
+      expect(h.read(isStartProvider), isTrue);
+    });
+
+    test('a stop closes the listeners and the service, then resets the '
+        'traffic', () async {
+      final h = harness();
+      await h.controller.launch();
+      await h.controller.updateStatus(true);
+      calls.clear();
+
+      await h.controller.updateStatus(false);
+
+      expect(calls, ['core.stopListener', 'service.stop', 'core.resetTraffic']);
+      expect(h.read(isStartProvider), isFalse);
+    });
+
+    test(
+      'a switch of profile applies the new one and keeps the tunnel',
+      () async {
+        final h = harness();
+        await h.controller.launch();
+        await h.controller.updateStatus(true);
+        calls.clear();
+
+        final runs = await h.controller.switchProfile(second.id);
+
+        expect(runs, isTrue);
+        expect(calls, ['apply 2', 'core.closeAllConnections']);
+        expect(h.read(currentProfileIdProvider), second.id);
+        expect(h.read(appliedCoreProvider).profileId, second.id);
+        expect(h.read(isStartProvider), isTrue);
+      },
+    );
+
+    test('a refused profile goes back to the one that ran, the tunnel '
+        'stays up', () async {
+      final h = harness();
+      await h.controller.launch();
+      await h.controller.updateStatus(true);
+      h.transactions.refuse[second.id] = 'bad rule';
+      calls.clear();
+
+      final runs = await h.controller.switchProfile(second.id);
+
+      expect(runs, isFalse);
+      expect(calls, ['apply 2']);
+      expect(h.read(currentProfileIdProvider), first.id);
+      expect(h.read(appliedCoreProvider).profileId, first.id);
+      final result = h.read(profileApplyResultProvider);
+      expect(result?.profileId, second.id);
+      expect(result?.failure, contains('bad rule'));
+      expect(h.read(isStartProvider), isTrue);
+    });
+  });
+}

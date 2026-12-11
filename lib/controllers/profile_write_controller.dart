@@ -23,7 +23,7 @@ extension ProfileWriteController on AppController {
             await appPath.getReleasedAppsPath(profileId.toString()),
           ),
           next: next,
-          validate: coreController.validateConfigWithData,
+          validate: _core.validateConfigWithData,
           save: ({required write, required onWritten, required onPutBack}) =>
               _writeProfile(
                 profileId,
@@ -192,14 +192,14 @@ extension ProfileWriteController on AppController {
       setupState: await _ref.read(setupStateProvider(profileId).future),
       patchConfig: _ref.read(patchClashConfigProvider),
     );
-    final message = await coreController.validateConfigWithData(
+    final message = await _core.validateConfigWithData(
       await encodeYamlTask(config),
     );
     await _withRemarkGroups(profileId, config);
     return [
       for (final problem in await allProfileProblems(
         config,
-        coreController.validateFilter,
+        _core.validateFilter,
       ))
         profileProblemText(appLocalizations, problem),
       if (message.isNotEmpty && !isGeoDataError(message)) message,

@@ -5,14 +5,14 @@ extension CoreControllerExt on AppController {
   /// could not be copied): nothing is applied or started then, and Home says
   /// why.
   Future<bool> _initCore() async {
-    final isInit = await coreController.isInit;
+    final isInit = await _core.isInit;
     final version = _ref.read(versionProvider);
     if (isInit) {
       await updateGroups();
       return true;
     }
     try {
-      await coreController.init(version);
+      await _core.init(version);
       return true;
     } catch (e) {
       _ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
@@ -23,7 +23,7 @@ extension CoreControllerExt on AppController {
 
   Future<void> _connectCore() async {
     _ref.read(coreStatusProvider.notifier).value = CoreStatus.connecting;
-    final message = await coreController.preload(this.sharedState);
+    final message = await _core.preload(this.sharedState);
     if (message.isNotEmpty) {
       _ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
       _ref.read(coreFailureProvider.notifier).report(coreFailureText(message));
@@ -53,7 +53,7 @@ extension CoreControllerExt on AppController {
 
   Future<void> _restartCore(bool start) async {
     _ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
-    await coreController.shutdown(true);
+    await _core.shutdown(true);
     clearDelay();
     await _connectCore();
     // Nothing to set up or start without it; Home says why.
@@ -75,7 +75,7 @@ extension CoreControllerExt on AppController {
       return false;
     }
     return _ref.read(statusQueueProvider).run(() async {
-      if (coreController.isCompleted) {
+      if (_core.isCompleted) {
         return false;
       }
       await _restartCore(start);

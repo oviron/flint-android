@@ -20,7 +20,7 @@ extension SystemControllerExt on AppController {
       if (needSave) {
         await preferences.saveConfig(config);
       }
-      await coreController.destroy();
+      await _core.destroy();
       commonPrint.log('exit');
     } finally {
       await system.exit();

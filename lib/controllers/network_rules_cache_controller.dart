@@ -49,7 +49,7 @@ extension NetworkRulesCacheControllerExt on AppController {
           check: (config) => scriptedConfigProblem(
             config,
             validate: (c) async =>
-                coreController.validateConfigWithData(await encodeYamlTask(c)),
+                _core.validateConfigWithData(await encodeYamlTask(c)),
           ),
         );
       } catch (e) {
