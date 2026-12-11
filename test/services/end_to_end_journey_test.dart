@@ -32,12 +32,15 @@ void main() {
     final zero = RoutingModel.fromYaml(defaultProfile);
     expect(zero.exitGroup, 'PROXY');
     expect(zero.defaultRoute, toVpn);
+    // Every app goes through it until the person picks the apps.
+    expect(zero.tunnelMode, TunnelMode.all);
     expect(defaultProfile, contains('1.2.3.4'));
     expect(defaultProfile, contains('reality-opts'));
 
     // 2. The user configures it entirely from their OWN sources: two lists
     //    they connected (a blocklist by URL, a domestic set by URL), a scenario
-    //    they built, per-app intents, and fail-closed unlisted apps.
+    //    they built, per-app intents, only the selected apps in the
+    //    tunnel, and fail-closed unlisted apps.
     final configured = zero
         .copyWith(
           lists: const [
@@ -78,6 +81,7 @@ void main() {
             AppAssignment(packageName: 'com.some.game', dest: toBlock),
           ],
           defaultRoute: toBlock,
+          tunnelMode: TunnelMode.whitelist,
         )
         .patchOnto(defaultProfile);
 

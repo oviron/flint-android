@@ -7,16 +7,22 @@ import 'package:flint/profile_routing/yaml_rules_io.dart';
 
 /// The preferences version Flint writes. Every Flint release wrote at least
 /// [oldestSupportedVersion]; anything older is FlClash data, not restored.
-const preferencesVersion = 4;
+const preferencesVersion = 5;
 const oldestSupportedVersion = 2;
+
+/// The first version whose profiles from a pasted link let every app into
+/// the tunnel; older ones are repaired (`repairQuickStartTunnels`).
+const quickStartTunnelVersion = 5;
 
 /// Brings the stored config up to [preferencesVersion] and saves it if it was
 /// older. A fresh install has no config and gets the defaults. Data kept
-/// outside the config moves first ([seedAccepted] before version 4), so a
-/// step that fails is tried again at the next launch.
+/// outside the config moves first ([seedAccepted] before version 4,
+/// [repairProfiles] before [quickStartTunnelVersion]), so a step that fails
+/// is tried again at the next launch.
 Future<Config> migrateStoredConfig(
   Map<String, Object?>? configMap, {
   Future<void> Function()? seedAccepted,
+  Future<void> Function()? repairProfiles,
 }) async {
   final oldVersion = await preferences.getVersion();
   final Config config;
@@ -39,6 +45,7 @@ Future<Config> migrateStoredConfig(
         'tunnelAccessControl',
       ]);
     }
+    if (oldVersion < quickStartTunnelVersion) await repairProfiles?.call();
     // Saved again without the fields the models no longer have, such as
     // the global app filter (vpnProps.accessControlProps).
     await preferences.saveConfig(config);

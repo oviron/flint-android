@@ -299,6 +299,34 @@ void main() {
       );
       expect(store.getInt('version'), 3);
     });
+
+    test(
+      'repairs pasted links\' profiles once, from a version before 5',
+      () async {
+        await store.setInt('version', 4);
+        var repairs = 0;
+        Future<void> repair() async => repairs++;
+
+        await migrateStoredConfig({}, repairProfiles: repair);
+        expect(repairs, 1);
+        expect(store.getInt('version'), preferencesVersion);
+
+        await migrateStoredConfig({}, repairProfiles: repair);
+        expect(repairs, 1);
+      },
+    );
+
+    test('a repair that fails is tried again at the next launch', () async {
+      await store.setInt('version', 4);
+      await expectLater(
+        migrateStoredConfig(
+          {},
+          repairProfiles: () async => throw const FileSystemException(),
+        ),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(store.getInt('version'), 4);
+    });
   });
 
   group('legacyAcceptedSnapshot', () {

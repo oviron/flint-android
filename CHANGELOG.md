@@ -4,6 +4,7 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 
 ## [Unreleased]
 
+- **Pasted links tunnel every app:** a profile added from a pasted link or a list of them, or from a subscription that serves links rather than a Clash config, sent only Flint itself through the VPN, so every other app went around it while Home said the connection was through the VPN. Such a profile now sends every app through the tunnel, and profiles added that way before are repaired once, when Flint is updated or an older backup is restored, and a subscription's next update no longer keeps Flint alone, unless they were edited.
 - **Renames keep the rest of an edit:** renaming a node, group or list in an edit that also changed rules, scenarios or app routes no longer drops those changes without a word.
 - **List renames keep the file's layout:** renaming a list changes only its key and the rules that name it; its comments stay, and the other lists are left as written instead of being rewritten on one line.
 - **Via-VPN Override rules need a group:** a profile with Override rules sent via VPN and no proxy group to send them to is refused with a message saying so, at start, on a subscription update and when a network rule switches to it, instead of starting without those rules and letting their traffic go direct.
