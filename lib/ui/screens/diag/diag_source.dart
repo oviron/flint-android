@@ -27,18 +27,15 @@ class DiagSource {
   /// The profile edits Diagnostics makes go through the editor's
   /// ([ProfileEditRepo]).
   const DiagSource({
-    this.edits = _noEdits,
-    this.controller = _noController,
-    this.run = _noRun,
-    this.core = _noCore,
-    this.countries = _noCountries,
+    required this.edits,
+    required this.controller,
+    required this.run,
+    required this.core,
+    required this.countries,
   });
 
   /// The core Diagnostics reads.
   final CoreController Function() core;
-
-  static CoreController _noCore() =>
-      throw StateError('Diagnostics has no core here');
 
   final ProfileEditRepo Function() edits;
 
@@ -50,18 +47,6 @@ class DiagSource {
 
   /// The countries of addresses, cached for the run of the core.
   final CountryCodeCache Function() countries;
-
-  static ProfileEditRepo _noEdits() =>
-      throw StateError('Diagnostics has no profile editor here');
-
-  static AppController _noController() =>
-      throw StateError('Diagnostics has no app controller here');
-
-  static RunController _noRun() =>
-      throw StateError('Diagnostics has no run controller here');
-
-  static CountryCodeCache _noCountries() =>
-      throw StateError('Diagnostics has no country cache here');
 
   Future<List<TrackerInfo>> connections() => core().getConnections();
 
@@ -161,7 +146,7 @@ class DiagSource {
   /// Saves the log lines shown; false when the picker was dismissed.
   Future<bool> exportLogs(List<Log> logs) => controller().exportLogs(logs);
 
-  /// The group «через VPN» means in [profileId], and the addresses of its
+  /// The group "Via VPN" means in [profileId], and the addresses of its
   /// own servers, which must stay outside the tunnel.
   Future<({String exitGroup, Set<String> servers})> profileRoutes(
     int profileId,
@@ -177,7 +162,7 @@ class DiagSource {
     );
   }
 
-  /// The «Переопределение» rules [profileId] owns, first first.
+  /// The "Override" rules [profileId] owns, first first.
   Future<List<Rule>> ownOverrideRules(int profileId) =>
       database.rulesDao.allProfileAddedRules(profileId).get();
 

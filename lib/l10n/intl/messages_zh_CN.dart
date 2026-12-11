@@ -1683,9 +1683,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "setAboutResetText": MessageLookupByLibrary.simpleMessage(
       "自动检查更新和开发者模式将恢复默认值。",
     ),
+    "setAccentBrightness": MessageLookupByLibrary.simpleMessage("亮度"),
     "setAccentColor": m169,
     "setAccentCustom": MessageLookupByLibrary.simpleMessage("自定义颜色"),
+    "setAccentHue": MessageLookupByLibrary.simpleMessage("色相"),
     "setAccentRemove": MessageLookupByLibrary.simpleMessage("移除此颜色"),
+    "setAccentSaturation": MessageLookupByLibrary.simpleMessage("饱和度"),
     "setAccentWallpaper": MessageLookupByLibrary.simpleMessage("取自壁纸"),
     "setAccentWallpaperDesc": MessageLookupByLibrary.simpleMessage(
       "Material You：颜色取自壁纸",
@@ -2587,6 +2590,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateAvailable": m253,
     "updateCheckFailed": MessageLookupByLibrary.simpleMessage("检查更新失败"),
     "updateDownloading": MessageLookupByLibrary.simpleMessage("正在下载更新…"),
+    "updateErrDamaged": MessageLookupByLibrary.simpleMessage("下载的更新已损坏，请重试。"),
+    "updateErrStorage": MessageLookupByLibrary.simpleMessage("无法在此设备上保存更新"),
+    "updateErrTooLarge": MessageLookupByLibrary.simpleMessage("更新超出允许的大小"),
+    "updateErrUntrusted": MessageLookupByLibrary.simpleMessage(
+      "更新并非来自 Flint 的发布页面",
+    ),
     "updateInstall": MessageLookupByLibrary.simpleMessage("安装"),
     "updateInstallFailed": MessageLookupByLibrary.simpleMessage("安装更新失败"),
     "updateInstalling": MessageLookupByLibrary.simpleMessage("正在安装更新…"),

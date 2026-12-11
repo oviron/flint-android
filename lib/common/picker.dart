@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:flint/common/common.dart';
 import 'package:flint/ingest/normalize.dart';
-import 'package:flint/models/common.dart';
 import 'package:flint/plugins/file.dart';
 import 'package:flint/plugins/qr_scanner.dart';
 import 'package:flutter/services.dart';

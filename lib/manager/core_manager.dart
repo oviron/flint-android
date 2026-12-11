@@ -138,7 +138,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
   Future<void> _bootLogging() async {
     await _applyLogSettings();
     if (!mounted) return;
-    // The sinks get no more than «Сколько писать» allows: the core hands
+    // The sinks get no more than the log level set allows: the core hands
     // them every event, whatever its own level.
     ref.listenManual(
       _logcatLevelProvider,

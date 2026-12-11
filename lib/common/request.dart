@@ -205,7 +205,7 @@ class Request {
       // While a config is applied the fallback below goes direct, and its
       // answer would pass for the tunnel's: say there is none yet.
       if (_run.applyingConfig) return Result.error(checkIpBusy);
-      // Without the tunnel («Только порт») the sites below see the phone's
+      // Without the tunnel ("Port only") the sites below see the phone's
       // own address, which is not the one of the proxy.
       if (!_run.tunnel) return Result.success(null);
     }
@@ -610,7 +610,7 @@ bool _outsideTunnel(String? address) {
 }
 
 /// How an IP check ended, for the log: by the route its answer took
-/// ([route]), never «ok» for a tunnel that passed nothing.
+/// ([route]), never "ok" for a tunnel that passed nothing.
 String checkIpOutcome(
   Result<IpInfo?> res, {
   CheckRoute route = CheckRoute.none,

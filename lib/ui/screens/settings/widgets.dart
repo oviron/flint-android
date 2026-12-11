@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 
 import 'logic.dart';
 
-/// A settings subpage: back, title, ⋮ «Сбросить», and a padded list.
+/// A settings subpage: back, title, ⋮ "Reset", and a padded list.
 class SettingsPage extends StatelessWidget {
   final String title;
   final String? subtitle;
@@ -144,7 +144,7 @@ class SetField {
 
 /// A dialog with [fields]; returns their values (trimmed unless a field
 /// says not), or null on cancel.
-/// [resetTo] adds «Сбросить», which returns those values at once.
+/// [resetTo] adds "Reset", which returns those values at once.
 Future<List<String>?> showSetFormDialog(
   BuildContext context, {
   required String title,
@@ -462,7 +462,7 @@ class SetListEditorPage extends StatefulWidget {
   /// A short type under a value, e.g. «DoH».
   final String? Function(String value)? tagOf;
 
-  /// The default list; set, ⋮ «Сбросить» brings it back.
+  /// The default list; set, ⋮ "Reset" brings it back.
   final List<String>? resetTo;
 
   /// Said under the list while it is empty and must not be.
@@ -528,7 +528,7 @@ class _SetListEditorPageState extends State<SetListEditorPage> {
   }
 }
 
-/// A page editing a map of strings («ключ → значение»); every change is
+/// A page editing a map of strings ("key → value"); every change is
 /// written at once.
 class SetMapEditorPage extends StatefulWidget {
   final String title;
@@ -539,7 +539,7 @@ class SetMapEditorPage extends StatefulWidget {
   final String keyLabel;
   final String valueLabel;
 
-  /// The default map; set, ⋮ «Сбросить» brings it back.
+  /// The default map; set, ⋮ "Reset" brings it back.
   final Map<String, String>? resetTo;
 
   const SetMapEditorPage({

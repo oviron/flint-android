@@ -1,7 +1,7 @@
 import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/ingest/normalize.dart';
-import 'package:flint/ingest/registry.dart';
+import 'package:flint/ingest/init.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/profile_routing/profile_edit.dart';
 import 'package:flint/ui/screens/scan/scan_screen.dart';
@@ -171,7 +171,7 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
   /// subscription URL. Returns an error to show, or null.
   Future<String?> _import(String raw) async {
     final l10n = AppLocalizations.of(context);
-    final input = resolveInput(raw.trim());
+    final input = appIngestRegistry.resolve(raw.trim());
     if (isSubscriptionUrl(input)) return _importSubscription(input);
     final Normalized normalized;
     try {
@@ -261,7 +261,7 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
       keyboardType: TextInputType.url,
     );
     if (url == null || url.trim().isEmpty || !mounted) return;
-    final resolved = resolveInput(url.trim());
+    final resolved = appIngestRegistry.resolve(url.trim());
     Map<String, dynamic>? marker;
     var refused = const <String>[];
     String? failed;

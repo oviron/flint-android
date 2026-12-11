@@ -16,7 +16,6 @@ import 'package:yaml/yaml.dart';
 
 import 'clash_config.dart';
 import 'config.dart';
-import 'state.dart';
 
 part 'generated/profile.freezed.dart';
 part 'generated/profile.g.dart';
@@ -74,7 +73,7 @@ abstract class Profile with _$Profile {
     @Default('') String label,
     String? currentGroupName,
     @Default('') String url,
-    // When the subscription or file was last fetched: «Обновлён» and the
+    // When the subscription or file was last fetched: "Updated" and the
     // auto-update schedule.
     DateTime? lastUpdateDate,
     // When the person last edited it in the app; with [lastUpdateDate] it
@@ -179,7 +178,7 @@ extension ProfilesExt on List<Profile> {
     }
   }
 
-  VM2<List<Profile>, Profile> copyAndAddProfile(Profile profile) {
+  ({List<Profile> profiles, Profile added}) copyAndAddProfile(Profile profile) {
     final List<Profile> profilesTemp = List.from(this);
     final index = profilesTemp.indexWhere(
       (element) => element.id == profile.id,
@@ -192,7 +191,7 @@ extension ProfilesExt on List<Profile> {
     } else {
       profilesTemp[index] = updateProfile;
     }
-    return VM2(profilesTemp, updateProfile);
+    return (profiles: profilesTemp, added: updateProfile);
   }
 }
 
@@ -394,8 +393,11 @@ extension ProfileExtension on Profile {
           commonPrint.log(warning, logLevel: LogLevel.warning);
         }
       }
-    } catch (_) {
-      // Non-blocking best-effort warning scan.
+    } catch (e) {
+      // Only a warning: the import goes on, and says itself what is wrong
+      // with a file that cannot be read. The log gets the kind of error
+      // alone, since a YAML error quotes the file, keys and all.
+      commonPrint.log('cipher warning scan skipped: ${e.runtimeType}');
     }
   }
 }

@@ -60,14 +60,12 @@ class ConfigBuilder {
     if (setupState.profileId == null) {
       return {};
     }
-    final networkVM2 = _ref.read(
+    final (appendSystemDns, routeMode) = _ref.read(
       networkSettingProvider.select(
-        (state) => VM2(state.appendSystemDns, state.routeMode),
+        (state) => (state.appendSystemDns, state.routeMode),
       ),
     );
     final overrideDns = _ref.read(overrideDnsProvider);
-    final appendSystemDns = networkVM2.a;
-    final routeMode = networkVM2.b;
     final service = ProfileSetupService(
       // One read of the profile for the core's parse and for what it sets
       // itself, so a save meanwhile cannot mix two versions.

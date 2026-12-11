@@ -93,7 +93,7 @@ class _DiagFlagState extends ConsumerState<DiagFlag> {
 /// Keeps «↑ 1.6 KB» on one line.
 String _unbroken(String text) => text.replaceAll(' ', '\u00a0');
 
-/// «🇷🇺 tcp · app · 4 мин назад · ↑ 1.6 KB ↓ 5 KB».
+/// "🇷🇺 tcp · app · 4 min ago · ↑ 1.6 KB ↓ 5 KB".
 String connectionSummary(TrackerInfo info, {String? flag}) {
   final parts = [
     if (info.metadata.network.isNotEmpty) info.metadata.network,

@@ -348,7 +348,7 @@ class IskraRow extends StatelessWidget {
 }
 
 /// A section header (`.section-h`): spaced capitals, with an optional
-/// action at the end (e.g. «Добавить», «Закрыть все»).
+/// action at the end (e.g. "Add", "Close all").
 class SectionHeader extends StatelessWidget {
   final String title;
 

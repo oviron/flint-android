@@ -8,14 +8,36 @@ import 'package:dio/dio.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/update/model.dart';
 import 'package:flint/update/update_plugin.dart';
+import 'package:flutter/foundation.dart';
+
+/// Why an update was refused, for the sentence the person reads.
+enum UpdateFailure {
+  /// A host or redirect outside the release page.
+  untrusted,
+
+  /// Larger than the release can be.
+  tooLarge,
+
+  /// Not what the release says it is: size, checksum or an empty body.
+  damaged,
+
+  /// The phone could not keep the file.
+  storage,
+
+  /// A request the app should not have made; nothing the person can act on.
+  invalid,
+}
 
 class UpdateException implements Exception {
-  final String message;
+  final UpdateFailure failure;
 
-  const UpdateException(this.message);
+  /// English and technical: for the logs, never shown.
+  final String detail;
+
+  const UpdateException(this.failure, this.detail);
 
   @override
-  String toString() => message;
+  String toString() => detail;
 }
 
 class DirectGetResponse {
@@ -113,7 +135,7 @@ class UpdateClient {
     try {
       return await runDirect();
     } catch (e) {
-      if (cancelToken?.isCancelled == true || !_shouldTryProxy(e)) rethrow;
+      if (cancelToken?.isCancelled == true || !shouldTryProxy(e)) rethrow;
       final proxied = await _openProxyDio();
       if (proxied == null) rethrow;
       try {
@@ -130,7 +152,8 @@ class UpdateClient {
   // HttpException/SocketException from Dio's ResponseBody.stream or physical-
   // network failures on Android), while never swallowing cancellations, TLS
   // certificate failures, HTTP errors, or integrity checks.
-  static bool _shouldTryProxy(Object e) {
+  @visibleForTesting
+  static bool shouldTryProxy(Object e) {
     if (e is UpdateException || e is TlsException) return false;
     if (e is SocketException || e is HttpException || e is TimeoutException) {
       return true;
@@ -203,10 +226,16 @@ class UpdateClient {
   static String _singleRedirectLocation(Headers headers) {
     final values = headers['location'];
     if (values == null || values.isEmpty || values.first.isEmpty) {
-      throw const UpdateException('Redirect without Location header');
+      throw const UpdateException(
+        UpdateFailure.untrusted,
+        'Redirect without Location header',
+      );
     }
     if (values.length > 1) {
-      throw const UpdateException('Ambiguous redirect Location header');
+      throw const UpdateException(
+        UpdateFailure.untrusted,
+        'Ambiguous redirect Location header',
+      );
     }
     return values.first;
   }
@@ -242,7 +271,10 @@ class UpdateClient {
             }
             break;
           }
-          throw const UpdateException('Release metadata exceeds size limit');
+          throw const UpdateException(
+            UpdateFailure.tooLarge,
+            'Release metadata exceeds size limit',
+          );
         }
         total += chunk.length;
         builder.add(chunk);
@@ -303,7 +335,10 @@ class UpdateClient {
     var currentUrl = initialUrl;
     for (var hop = 0; hop < 6; hop++) {
       if (!isTrustedReleaseUrl(currentUrl)) {
-        throw const UpdateException('Untrusted release metadata host');
+        throw const UpdateException(
+          UpdateFailure.untrusted,
+          'Untrusted release metadata host',
+        );
       }
       final hopToken = _childToken(cancelToken);
       final res = await dio.get<ResponseBody>(
@@ -338,6 +373,7 @@ class UpdateClient {
       );
     }
     throw const UpdateException(
+      UpdateFailure.untrusted,
       'Too many redirects while fetching release metadata',
     );
   }
@@ -501,12 +537,18 @@ class UpdateClient {
 
       final actualSize = await part.length();
       if (release.size > 0 && actualSize != release.size) {
-        throw const UpdateException('Downloaded APK size mismatch');
+        throw const UpdateException(
+          UpdateFailure.damaged,
+          'Downloaded APK size mismatch',
+        );
       }
       final actualHash = await _fileSha256(part);
       checkCancelled();
       if (actualHash != release.sha256) {
-        throw const UpdateException('Downloaded APK checksum mismatch');
+        throw const UpdateException(
+          UpdateFailure.damaged,
+          'Downloaded APK checksum mismatch',
+        );
       }
       if (dest.existsSync()) {
         await dest.delete();
@@ -542,7 +584,10 @@ class UpdateClient {
     var currentUrl = initialUrl;
     for (var hop = 0; hop < 6; hop++) {
       if (!isTrustedReleaseUrl(currentUrl)) {
-        throw const UpdateException('Untrusted release download host');
+        throw const UpdateException(
+          UpdateFailure.untrusted,
+          'Untrusted release download host',
+        );
       }
       final hopToken = _childToken(cancelToken);
       final res = await dio.get<ResponseBody>(
@@ -568,7 +613,10 @@ class UpdateClient {
       }
       final body = res.data;
       if (body == null) {
-        throw const UpdateException('Empty APK response body');
+        throw const UpdateException(
+          UpdateFailure.damaged,
+          'Empty APK response body',
+        );
       }
       final headerLength =
           int.tryParse(res.headers.value('content-length') ?? '') ?? 0;
@@ -588,7 +636,10 @@ class UpdateClient {
           received += chunk.length;
           if (received > maxApkDownloadBytes) {
             abortedEarly = true;
-            throw const UpdateException('APK exceeds size limit');
+            throw const UpdateException(
+              UpdateFailure.tooLarge,
+              'APK exceeds size limit',
+            );
           }
           await raf.writeFrom(chunk);
           onProgress?.call(received, total);
@@ -602,7 +653,10 @@ class UpdateClient {
       }
       return;
     }
-    throw const UpdateException('Too many redirects while downloading APK');
+    throw const UpdateException(
+      UpdateFailure.untrusted,
+      'Too many redirects while downloading APK',
+    );
   }
 
   static Future<String> _fileSha256(File file) async {

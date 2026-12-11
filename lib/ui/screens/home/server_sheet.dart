@@ -112,7 +112,7 @@ class ServerSheetBody extends ConsumerWidget {
 }
 
 /// The members of [groupName]. In a manual group a tap picks; in an auto
-/// or fallback group the pin is its own button, with «Вернуть авто» on the
+/// or fallback group the pin is its own button, with "Back to auto" on the
 /// plate above. A member that is a group opens one page deeper.
 class GroupMembers extends ConsumerWidget {
   final String groupName;

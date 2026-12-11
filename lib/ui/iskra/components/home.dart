@@ -8,7 +8,7 @@ import 'servers.dart';
 import 'surfaces.dart';
 
 /// The reason line (`.reason`): why automation decided something, e.g.
-/// «Выключен правилом по сети: **Wi-Fi HOME**». [title] adds a bold first
+/// "Turned off by a network rule: **Wi-Fi HOME**". [title] adds a bold first
 /// line; [tone] tints the icon and border.
 class ReasonLine extends StatelessWidget {
   final IskraIcons icon;

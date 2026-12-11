@@ -267,7 +267,7 @@ class CheckListCard extends StatelessWidget {
   final String title;
   final String? subtitle;
 
-  /// Usually an [IskraButton.secondary] «Проверить».
+  /// Usually an [IskraButton.secondary] "Check".
   final Widget? action;
   final List<CheckItem> items;
 

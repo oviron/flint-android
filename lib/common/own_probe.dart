@@ -298,7 +298,7 @@ Future<OwnCheck> ownCheck({
   return (probe: answer, seen: seen, listed: record);
 }
 
-/// «core tunnel connections to :443 ×2 from ports 53600, 53602»: what the
+/// "core tunnel connections to :443 ×2 from ports 53600, 53602": what the
 /// core listed by the tunnel to [port], by ports only.
 String tunnelPortsTo(Iterable<TrackerInfo> connections, int port) {
   final from = [
@@ -311,7 +311,7 @@ String tunnelPortsTo(Iterable<TrackerInfo> connections, int port) {
       '${from.isEmpty ? '' : ' from ports ${from.take(10).join(', ')}'}';
 }
 
-/// «timeout ×3, status 429 ×1»: the kinds of [failures], counted.
+/// "timeout ×3, status 429 ×1": the kinds of [failures], counted.
 String failureCounts(List<String> failures) {
   if (failures.isEmpty) return 'none';
   final counts = <String, int>{};

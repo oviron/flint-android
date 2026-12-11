@@ -11,7 +11,7 @@ const double _wordLine = 26;
 /// The status under the power button: a word with a dot, the timer, a
 /// check line and an optional footer (the IP and traffic line).
 class StatusBlock extends StatelessWidget {
-  /// «Отключено», «Подключаемся…», «Подключено».
+  /// "Disconnected", "Connecting…", "Connected".
   final String word;
 
   /// Dot before the word; null hides it.
@@ -21,7 +21,7 @@ class StatusBlock extends StatelessWidget {
   /// «00:00:14».
   final String? timer;
 
-  /// The check line («Проверено через VPN · 142 мс») or a hint.
+  /// The check line ("Verified through VPN · 142 ms") or a hint.
   final String? hint;
   final IskraIcons? hintIcon;
   final IskraTone hintTone;
@@ -65,9 +65,9 @@ class StatusBlock extends StatelessWidget {
                     child: IskraDot(tone: dot!, large: true, pulse: dotPulse),
                   ),
                 ),
-              // A long word («Ждём разрешения Android») wraps instead of
-              // overflowing, its box as wide as its longest line, so the
-              // dot stays by the text.
+              // A long word ("Waiting for Android's permission") wraps
+              // instead of overflowing, its box as wide as its longest line,
+              // so the dot stays by the text.
               Flexible(
                 child: Text(
                   word,

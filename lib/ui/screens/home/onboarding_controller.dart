@@ -24,35 +24,35 @@ enum OnboardingStepState { waiting, running, ok, failed }
 
 /// Which of the three failures stopped onboarding.
 enum OnboardingError {
-  /// Nothing in the text imports → «Изменить».
+  /// Nothing in the text imports → "Edit".
   link,
 
-  /// The subscription did not download → «Изменить» or try again later.
+  /// The subscription did not download → "Edit" or try again later.
   network,
 
-  /// Android did not let the VPN start → «Разрешить».
+  /// Android did not let the VPN start → "Allow".
   permission,
 
-  /// The tunnel is up but no page loads → «Повторить», «Диагностика».
+  /// The tunnel is up but no page loads → "Retry", "Diagnostics".
   check,
 
   /// The core reaches out, the phone's traffic does not pass through the
-  /// tunnel → «Повторить», «Диагностика».
+  /// tunnel → "Retry", "Diagnostics".
   tunnel,
 
-  /// The page loaded, by another way than the tunnel → «Повторить»,
-  /// «Диагностика».
+  /// The page loaded, by another way than the tunnel → "Retry",
+  /// "Diagnostics".
   around,
 
-  /// «Только порт» could not take its port, another program holds it →
-  /// «Сменить порт».
+  /// "Port only" could not take its port, another program holds it →
+  /// "Change the port".
   port,
 
   /// The core did not answer while applying; the profile is kept →
-  /// «Повторить».
+  /// "Retry".
   noReply,
 
-  /// The VPN was turned off while its connection was checked → «Повторить»
+  /// The VPN was turned off while its connection was checked → "Retry"
   /// connects again.
   stopped,
 }
@@ -61,10 +61,10 @@ class OnboardingState {
   /// The check screen is showing; false shows the input screen.
   final bool active;
 
-  /// The submitted text, kept for «Изменить».
+  /// The submitted text, kept for "Edit".
   final String text;
 
-  /// «Изменить» reopened the input, also when profiles already exist.
+  /// "Edit" reopened the input, also when profiles already exist.
   final bool editing;
 
   /// The file the text came from, to name the profile after it.
@@ -85,7 +85,7 @@ class OnboardingState {
   /// directly.
   final bool noServers;
 
-  /// The start brought up only the proxy port («Только порт»): no VPN and
+  /// The start brought up only the proxy port ("Port only"): no VPN and
   /// no Android permission to claim.
   final bool portOnly;
 
@@ -147,7 +147,7 @@ abstract class OnboardingPort {
 
   TunnelControl get tunnel;
 
-  /// The port «Только порт» found taken, if it did.
+  /// The port "Port only" found taken, if it did.
   int? get portTaken;
 
   /// Probes through the tunnel; true when a page loaded.
@@ -437,14 +437,14 @@ class Onboarding extends Notifier<OnboardingState> {
       );
       return;
     }
-    // Done: Home takes over and shows «Подключено»; the tunnel is now
+    // Done: Home takes over and shows "Connected"; the tunnel is now
     // simply the running one.
     _ownsStart = false;
     _port.askBatteryExemption();
     state = const OnboardingState();
   }
 
-  /// «Разрешить» and «Повторить»: the tunnel again, or only the check when
+  /// "Allow" and "Retry": the tunnel again, or only the check when
   /// the tunnel is still up.
   Future<void> retry() async {
     if (!state.active || state.busy) return;
@@ -467,13 +467,13 @@ class Onboarding extends Notifier<OnboardingState> {
     }
   }
 
-  /// «Изменить»: back to the input with the text kept.
+  /// "Edit": back to the input with the text kept.
   void edit() {
     _run++;
     state = OnboardingState(text: state.text, editing: true);
   }
 
-  /// «Отменить» and «Позже»: stops a start this attempt made; a VPN that
+  /// "Undo" and "Later": stops a start this attempt made; a VPN that
   /// was already running stays, and a saved profile stays.
   Future<void> cancel() async {
     final stop = state.busy && _ownsStart;

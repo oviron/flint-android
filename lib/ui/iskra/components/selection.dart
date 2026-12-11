@@ -388,13 +388,13 @@ class IskraChip extends StatelessWidget {
 
 /// Where traffic goes, as drawn by [RoutePill].
 enum RouteKind {
-  /// «Через VPN»: accent.
+  /// "Via VPN": accent.
   vpn,
 
-  /// «Мимо VPN»: outlined.
+  /// "Bypass VPN": outlined.
   direct,
 
-  /// «Блок»: danger.
+  /// "Block": danger.
   block,
 
   /// A scenario group by name: info.

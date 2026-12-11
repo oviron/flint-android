@@ -330,6 +330,11 @@ class Telemetry {
   }
 }
 
+/// The one [Telemetry] of the process. It stays a single global instance
+/// behind the provider: Sentry is set up once per process, and its fields
+/// mirror the consent the native side holds for the whole process, so a
+/// second instance would disagree with the first. Code with a Ref reads it
+/// through [telemetryProvider], so tests can put a fake in its place.
 final telemetry = Telemetry.instance;
 
 // Contexts a report keeps; the rest (GPU, the native SDK's extras) is dropped.

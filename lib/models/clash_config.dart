@@ -14,6 +14,32 @@ const defaultGeoXUrl = GeoXUrl();
 
 const defaultMixedPort = 7890;
 
+/// A stored part of the settings read with [fromJson], or [fallback] when
+/// its shape is wrong: a value an older or newer build saved must not stop
+/// the app from starting. Only the errors a wrong shape raises are taken,
+/// and the reset is logged, since the person loses that setting.
+T readStoredOr<T>(
+  String what,
+  Map<String, Object?>? json,
+  T Function(Map<String, Object?> json) fromJson,
+  T fallback,
+) {
+  if (json == null) return fallback;
+  try {
+    return fromJson(json);
+  } on TypeError catch (e) {
+    _logUnreadable(what, e);
+  } on ArgumentError catch (e) {
+    _logUnreadable(what, e);
+  }
+  return fallback;
+}
+
+void _logUnreadable(String what, Object error) => commonPrint.log(
+  'stored $what unreadable, using the defaults: $error',
+  logLevel: LogLevel.warning,
+);
+
 const defaultBypassPrivateRouteAddress = [
   '1.0.0.0/8',
   '2.0.0.0/7',
@@ -229,16 +255,8 @@ abstract class Tun with _$Tun {
 
   factory Tun.fromJson(Map<String, Object?> json) => _$TunFromJson(json);
 
-  factory Tun.safeFormJson(Map<String, Object?>? json) {
-    if (json == null) {
-      return defaultTun;
-    }
-    try {
-      return Tun.fromJson(json);
-    } catch (_) {
-      return defaultTun;
-    }
-  }
+  factory Tun.safeFromJson(Map<String, Object?>? json) =>
+      readStoredOr('tun', json, Tun.fromJson, defaultTun);
 }
 
 extension TunExt on Tun {
@@ -315,13 +333,8 @@ abstract class Dns with _$Dns {
 
   factory Dns.fromJson(Map<String, Object?> json) => _$DnsFromJson(json);
 
-  factory Dns.safeDnsFromJson(Map<String, Object?> json) {
-    try {
-      return Dns.fromJson(json);
-    } catch (_) {
-      return const Dns();
-    }
-  }
+  factory Dns.safeFromJson(Map<String, Object?>? json) =>
+      readStoredOr('dns', json, Dns.fromJson, defaultDns);
 }
 
 final Set<String> allDnsKeys = Set.unmodifiable(defaultDns.toJson().keys);
@@ -395,16 +408,8 @@ abstract class GeoXUrl with _$GeoXUrl {
   factory GeoXUrl.fromJson(Map<String, Object?> json) =>
       _$GeoXUrlFromJson(json);
 
-  factory GeoXUrl.safeFormJson(Map<String, Object?>? json) {
-    if (json == null) {
-      return defaultGeoXUrl;
-    }
-    try {
-      return GeoXUrl.fromJson(json);
-    } catch (_) {
-      return defaultGeoXUrl;
-    }
-  }
+  factory GeoXUrl.safeFromJson(Map<String, Object?>? json) =>
+      readStoredOr('geox-url', json, GeoXUrl.fromJson, defaultGeoXUrl);
 }
 
 final class ParsedRule {
@@ -595,8 +600,8 @@ abstract class ClashConfig with _$ClashConfig {
     )
     FindProcessMode findProcessMode,
     @Default(true) @JsonKey(name: 'tcp-concurrent') bool tcpConcurrent,
-    @Default(defaultTun) @JsonKey(fromJson: Tun.safeFormJson) Tun tun,
-    @Default(defaultDns) @JsonKey(fromJson: Dns.safeDnsFromJson) Dns dns,
+    @Default(defaultTun) @JsonKey(fromJson: Tun.safeFromJson) Tun tun,
+    @Default(defaultDns) @JsonKey(fromJson: Dns.safeFromJson) Dns dns,
     // With the override on, only these DNS keys replace the profile's.
     @Default({})
     @JsonKey(name: _dnsOverrideKeysJson)
@@ -607,7 +612,7 @@ abstract class ClashConfig with _$ClashConfig {
     // the config builder reads it, the core never sees the key.
     @Default(false) @JsonKey(name: 'on-demand-lists') bool onDemandLists,
     @Default(defaultGeoXUrl)
-    @JsonKey(name: 'geox-url', fromJson: GeoXUrl.safeFormJson)
+    @JsonKey(name: 'geox-url', fromJson: GeoXUrl.safeFromJson)
     GeoXUrl geoXUrl,
     @Default(GeodataLoader.memconservative)
     @JsonKey(name: 'geodata-loader')
@@ -619,15 +624,4 @@ abstract class ClashConfig with _$ClashConfig {
 
   factory ClashConfig.fromJson(Map<String, Object?> json) =>
       _$ClashConfigFromJson(json);
-
-  factory ClashConfig.safeFormJson(Map<String, Object?>? json) {
-    if (json == null) {
-      return defaultClashConfig;
-    }
-    try {
-      return ClashConfig.fromJson(json);
-    } catch (_) {
-      return defaultClashConfig;
-    }
-  }
 }

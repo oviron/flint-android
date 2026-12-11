@@ -5,6 +5,8 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 ## [Unreleased]
 
 - **Backups without the WebDAV login:** a backup kept the WebDAV login and password even with «include WebDAV login» off; it leaves them out now, as the switch says.
+- **Update errors in your language:** a failed app update says why (not from Flint's release page, too large, damaged, or not saved on the device) in the app's language, instead of an English technical message.
+- **Custom colour with a screen reader:** the colour wheel's hue, saturation and brightness can be read and adjusted with TalkBack, and with a keyboard (arrows for the shade, Page Up and Page Down for the hue).
 - **Notification settings:** the connection's notification channel is called «Connection» in your language in Android's settings, not SERVICE_CHANNEL.
 - **Scripts that return nothing:** an override script whose `main` returns no config is now an error, shown where the script's own errors are; before, the profile ran without the script's changes and nothing said so.
 - **Country flags in Diagnostics:** a connection's flag that could not be looked up, because the core was not up yet or its database had not downloaded, is looked up again the next time it is shown instead of staying blank until the app restarts.

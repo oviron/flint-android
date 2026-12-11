@@ -280,7 +280,8 @@ class NetworkConditionListCodec {
   }
 }
 
-// Default `all` preserves legacy single-condition/AND rules.
+/// How a rule's conditions combine: [all] of them (the default, as a rule
+/// with one condition reads) or [any] one.
 enum NetworkMatchMode { all, any }
 
 class NetworkRule {

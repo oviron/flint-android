@@ -2169,11 +2169,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "setAboutResetText": MessageLookupByLibrary.simpleMessage(
       "Automatic update checks and developer mode go back to their defaults.",
     ),
+    "setAccentBrightness": MessageLookupByLibrary.simpleMessage("Brightness"),
     "setAccentColor": m169,
     "setAccentCustom": MessageLookupByLibrary.simpleMessage("Custom colour"),
+    "setAccentHue": MessageLookupByLibrary.simpleMessage("Hue"),
     "setAccentRemove": MessageLookupByLibrary.simpleMessage(
       "Remove this colour",
     ),
+    "setAccentSaturation": MessageLookupByLibrary.simpleMessage("Saturation"),
     "setAccentWallpaper": MessageLookupByLibrary.simpleMessage(
       "From wallpaper",
     ),
@@ -3422,6 +3425,18 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "updateDownloading": MessageLookupByLibrary.simpleMessage(
       "Downloading update…",
+    ),
+    "updateErrDamaged": MessageLookupByLibrary.simpleMessage(
+      "The downloaded update is damaged. Try again.",
+    ),
+    "updateErrStorage": MessageLookupByLibrary.simpleMessage(
+      "Could not save the update on this device",
+    ),
+    "updateErrTooLarge": MessageLookupByLibrary.simpleMessage(
+      "The update is larger than allowed",
+    ),
+    "updateErrUntrusted": MessageLookupByLibrary.simpleMessage(
+      "The update did not come from Flint\'s release page",
     ),
     "updateInstall": MessageLookupByLibrary.simpleMessage("Install"),
     "updateInstallFailed": MessageLookupByLibrary.simpleMessage(

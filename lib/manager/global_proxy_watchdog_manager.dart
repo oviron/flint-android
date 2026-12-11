@@ -237,7 +237,7 @@ Future<bool> answers(
 
 /// Whether the GLOBAL watchdog looks after the selected proxy: with the VPN's
 /// tunnel up, the core connected, in GLOBAL mode with a GLOBAL to pick in
-/// ([global], its type). Without the tunnel («Только порт») the port's
+/// ([global], its type). Without the tunnel ("Port only") the port's
 /// clients are the person's own business.
 bool watchdogOn({
   required bool init,

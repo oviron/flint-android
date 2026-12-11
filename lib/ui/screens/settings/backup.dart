@@ -16,7 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'providers.dart';
 import 'widgets.dart';
 
-/// Back to the defaults of «Резервные копии»; the WebDAV binding stays.
+/// Back to the defaults of "Backups"; the WebDAV binding stays.
 void resetBackup(WidgetRef ref) {
   ref
       .read(appSettingProvider.notifier)

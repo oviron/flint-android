@@ -23,7 +23,7 @@ class PowerButton extends StatefulWidget {
   final PowerState state;
   final VoidCallback? onPressed;
 
-  /// Overrides the accessible name («Подключить» / «Отключить»).
+  /// Overrides the accessible name ("Connect" / "Disconnect").
   final String? semanticLabel;
 
   const PowerButton({

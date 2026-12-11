@@ -125,13 +125,35 @@ more: {proxies: *all}
       () => writingSection<void>(
         'proxies: []\nrules: ["${RuleAction.DOMAIN_WILDCARD.value},*.x,DIRECT"]\n',
         'proxies',
-        () => throw StateError('any'),
+        () => throw const FormatException('any'),
       ),
       throwsA(
         isA<YamlSectionException>()
             .having((e) => e.section, 'section', 'proxies')
             .having((e) => e.anchors, 'anchors', isFalse),
       ),
+    );
+  });
+
+  test('a file of another shape is refused as the section', () {
+    expect(
+      () => writingSection<void>(
+        '- a\n- b\n',
+        'rules',
+        () => (const <Object>[] as Object) as Map,
+      ),
+      throwsA(isA<YamlSectionException>()),
+    );
+  });
+
+  test('a mistake of the app is not taken for the file', () {
+    expect(
+      () => writingSection<void>(
+        'rules: []\n',
+        'rules',
+        () => throw StateError('a bug'),
+      ),
+      throwsStateError,
     );
   });
 }

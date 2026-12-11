@@ -46,23 +46,23 @@ abstract final class IskraRoutes {
     DiagnosticsView(initialSegment: segment),
   );
 
-  /// Settings › Правила по сети.
+  /// Settings › Network rules.
   static Future<void> openNetworkRules(BuildContext context) =>
       BaseNavigator.push<void>(context, const NetRulesView());
 
-  /// Settings › Режим работы.
+  /// Settings › Work mode.
   static Future<void> openWorkMode(BuildContext context) =>
       BaseNavigator.push<void>(context, const WorkModeView());
 
-  /// Settings › Ядро › Версия ядра.
+  /// Settings › Core › Core version.
   static Future<void> openCoreVersion(BuildContext context) =>
       BaseNavigator.push<void>(context, const CoreVersionView());
 
-  /// Settings › Логирование.
+  /// Settings › Logging.
   static Future<void> openLogging(BuildContext context) =>
       BaseNavigator.push<void>(context, const LoggingView());
 
-  /// Settings › Скрипты.
+  /// Settings › Scripts.
   static Future<void> openScripts(BuildContext context) =>
       BaseNavigator.push<void>(context, const ScriptsSettingsView());
 
@@ -112,7 +112,7 @@ abstract final class IskraRoutes {
     });
   }
 
-  /// The profile's nodes («Узлы»).
+  /// The profile's nodes ("Nodes").
   static Future<void> openNodes(BuildContext context, int profileId) =>
       BaseNavigator.push(context, NodesScreen(profileId: profileId));
 
@@ -130,7 +130,7 @@ abstract final class IskraRoutes {
   static Future<void> openGroups(BuildContext context, int profileId) =>
       BaseNavigator.push(context, GroupsScreen(profileId: profileId));
 
-  /// «Дополнительно» of the profile editor: override, YAML, export, delete.
+  /// "More" of the profile editor: override, YAML, export, delete.
   static Future<void> openEditorMore(BuildContext context, int profileId) =>
       BaseNavigator.push(context, EditorMoreScreen(profileId: profileId));
 

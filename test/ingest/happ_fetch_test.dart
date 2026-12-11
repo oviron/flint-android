@@ -1,3 +1,4 @@
+import 'package:flint/common/print.dart';
 import 'package:flint/ingest/happ/happ_fetch.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,6 +66,20 @@ void main() {
         happIdentity: _fakeHapp,
       );
       expect(() => s.fetch('https://h/api/sub'), throwsA(isA<Object>()));
+    });
+
+    test('a failed Happ try is logged, not lost', () async {
+      final logged = <String>[];
+      commonPrint.attach((text, _) => logged.add(text));
+      addTearDown(() => commonPrint.attach(null));
+      final s = HappFetchStrategy(
+        rawFetch: (url, {headers}) async => _isHapp(headers)
+            ? throw 'HTTP 403: forbidden'
+            : (body: _xray(2), headers: const <String, String>{}),
+        happIdentity: _fakeHapp,
+      );
+      await s.fetch('https://h/api/sub');
+      expect(logged, ['happ fetch failed: String']);
     });
 
     test('both sides error -> the honest error surfaces', () async {

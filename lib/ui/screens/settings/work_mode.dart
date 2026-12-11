@@ -12,7 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'logic.dart';
 import 'widgets.dart';
 
-/// Back to the defaults of «Режим работы».
+/// Back to the defaults of "Work mode".
 void resetWorkMode(WidgetRef ref) {
   ref
       .read(vpnSettingProvider.notifier)

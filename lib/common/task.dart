@@ -407,21 +407,25 @@ List<String> _stringsAt(Map<dynamic, dynamic> config, String key) {
   return value is List ? value.whereType<String>().toList() : [];
 }
 
-Future<List<String>> shakingProfileTask(
-  VM2<Iterable<int>, Iterable<int>> data,
-) async {
-  return await compute<
-    VM3<Iterable<int>, Iterable<int>, RootIsolateToken>,
-    List<String>
-  >(_shakingProfileTask, VM3(data.a, data.b, RootIsolateToken.instance!));
+typedef _ShakeArgs = ({
+  Iterable<int> profileIds,
+  Iterable<int> scriptIds,
+  RootIsolateToken token,
+});
+
+Future<List<String>> shakingProfileTask({
+  required Iterable<int> profileIds,
+  required Iterable<int> scriptIds,
+}) async {
+  return await compute<_ShakeArgs, List<String>>(_shakingProfileTask, (
+    profileIds: profileIds,
+    scriptIds: scriptIds,
+    token: RootIsolateToken.instance!,
+  ));
 }
 
-Future<List<String>> _shakingProfileTask(
-  VM3<Iterable<int>, Iterable<int>, RootIsolateToken> data,
-) async {
-  final profileIds = data.a;
-  final scriptIds = data.b;
-  final token = data.c;
+Future<List<String>> _shakingProfileTask(_ShakeArgs args) async {
+  final (:profileIds, :scriptIds, :token) = args;
   BackgroundIsolateBinaryMessenger.ensureInitialized(token);
   return storeFilesExcept(
     profilesDir: await appPath.profilesPath,

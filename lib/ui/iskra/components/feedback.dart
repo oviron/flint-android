@@ -163,7 +163,7 @@ class _SkeletonState extends State<Skeleton>
   }
 }
 
-/// How long a toast with an action («Отменить», «Показать») stays: long
+/// How long a toast with an action ("Undo", "Show") stays: long
 /// enough to read it and reach the button.
 const kActionToastDuration = Duration(seconds: 8);
 
@@ -263,7 +263,10 @@ class ToastCover extends NavigatorObserver {
   }
 }
 
-/// The [ToastCover] of the app's navigator.
+/// The [ToastCover] of the app's navigator. A global, not a provider: it
+/// must be the very observer MaterialApp registers, before any provider
+/// scope is read, and the toast functions take only a BuildContext. There
+/// is one root navigator, so there is one of these, and it never changes.
 final toastCover = ToastCover();
 
 // Runs [show] once no sheet or dialog covers the pages: right away, or
@@ -356,7 +359,7 @@ void queueIskraToast(
   ).closed.whenComplete(() => pending.remove(message));
 }
 
-/// Shows a toast with one action, e.g. «Нельзя удалить: … · Показать».
+/// Shows a toast with one action, e.g. "Can't delete: … · Show".
 ToastHandle showIskraActionToast(
   BuildContext context,
   String message, {
@@ -378,7 +381,7 @@ ToastHandle showIskraActionToast(
   ),
 );
 
-/// Tells that a quick action was applied and offers «Отменить»; [onUndo]
+/// Tells that a quick action was applied and offers "Undo"; [onUndo]
 /// runs when the person taps it before the toast hides.
 ToastHandle showUndoSnackBar(
   BuildContext context, {

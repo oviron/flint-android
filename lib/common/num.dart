@@ -1,5 +1,6 @@
 import 'package:flint/enum/enum.dart';
-import 'package:flint/models/common.dart';
+import 'package:flint/common/app_localizations.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 extension NumExt on num {
@@ -44,3 +45,35 @@ extension OffsetExt on Offset {
 }
 
 extension RectExt on Rect {}
+
+final class TrafficShow {
+  final String value;
+  final String unit;
+
+  const TrafficShow({required this.value, required this.unit});
+
+  @override
+  bool operator ==(Object other) =>
+      other is TrafficShow && other.value == value && other.unit == unit;
+
+  @override
+  int get hashCode => Object.hash(value, unit);
+}
+
+extension TrafficShowExt on TrafficShow {
+  /// "4.2 MB": the number and the unit as the app's language writes them.
+  String get show {
+    final label = switch (unit.trim()) {
+      'B' => appLocalizations.sizeUnitB,
+      'KB' => appLocalizations.sizeUnitKb,
+      'MB' => appLocalizations.sizeUnitMb,
+      'GB' => appLocalizations.sizeUnitGb,
+      _ => appLocalizations.sizeUnitTb,
+    };
+    final number = NumberFormat(
+      '0.#',
+      Intl.getCurrentLocale(),
+    ).format(double.parse(value));
+    return '$number $label';
+  }
+}

@@ -45,7 +45,7 @@ class _ServersViewState extends ConsumerState<ServersView> {
   @override
   void initState() {
     super.initState();
-    // Switching to «Всё через прокси» opens GLOBAL through the profile.
+    // Switching to "Everything via proxy" opens GLOBAL through the profile.
     ref.listenManual(
       currentProfileProvider.select((profile) => profile?.currentGroupName),
       (prev, next) {
@@ -534,7 +534,7 @@ class _SortButton extends ConsumerWidget {
 // Lines the first row of chips up with the 48 px buttons beside them.
 const _chipInset = (IskraSize.touch - IskraSize.chip) / 2;
 
-/// The mode chip, the group jump and «Свернуть все».
+/// The mode chip, the group jump and "Collapse all groups".
 class _Toolbar extends ConsumerWidget {
   final Mode mode;
   final List<Group> groups;

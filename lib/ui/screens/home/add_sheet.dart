@@ -215,7 +215,7 @@ class _AddProfileSheetBodyState extends ConsumerState<AddProfileSheetBody> {
   }
 }
 
-/// The «Ссылка» page of the add sheet: an address typed by hand.
+/// The "Link" page of the add sheet: an address typed by hand.
 class AddLinkPage extends ConsumerStatefulWidget {
   const AddLinkPage({super.key});
 

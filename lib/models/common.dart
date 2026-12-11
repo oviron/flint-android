@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:intl/intl.dart';
 
 part 'generated/common.freezed.dart';
 part 'generated/common.g.dart';
@@ -228,11 +227,6 @@ final class FileInfo {
   int get hashCode => Object.hash(size, lastModified);
 }
 
-extension FileInfoExt on FileInfo {
-  String get desc =>
-      '${size.traffic.show}  ·  ${lastModified.lastUpdateTimeDesc}';
-}
-
 @freezed
 abstract class VersionInfo with _$VersionInfo {
   const factory VersionInfo({
@@ -250,50 +244,6 @@ abstract class Traffic with _$Traffic {
 
   factory Traffic.fromJson(Map<String, Object?> json) =>
       _$TrafficFromJson(json);
-}
-
-extension TrafficExt on Traffic {
-  String get speedText {
-    return '↑ ${up.traffic.show}/s   ↓ ${down.traffic.show}/s';
-  }
-
-  String get desc {
-    return '${up.traffic.show} ↑ ${down.traffic.show} ↓';
-  }
-
-  num get speed => up + down;
-}
-
-final class TrafficShow {
-  final String value;
-  final String unit;
-
-  const TrafficShow({required this.value, required this.unit});
-
-  @override
-  bool operator ==(Object other) =>
-      other is TrafficShow && other.value == value && other.unit == unit;
-
-  @override
-  int get hashCode => Object.hash(value, unit);
-}
-
-extension TrafficShowExt on TrafficShow {
-  /// «4,2 МБ»: the number and the unit as the app's language writes them.
-  String get show {
-    final label = switch (unit.trim()) {
-      'B' => appLocalizations.sizeUnitB,
-      'KB' => appLocalizations.sizeUnitKb,
-      'MB' => appLocalizations.sizeUnitMb,
-      'GB' => appLocalizations.sizeUnitGb,
-      _ => appLocalizations.sizeUnitTb,
-    };
-    final number = NumberFormat(
-      '0.#',
-      Intl.getCurrentLocale(),
-    ).format(double.parse(value));
-    return '$number $label';
-  }
 }
 
 @freezed

@@ -1870,9 +1870,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "setAboutResetText": MessageLookupByLibrary.simpleMessage(
       "更新の自動確認と開発者モードが既定値に戻ります。",
     ),
+    "setAccentBrightness": MessageLookupByLibrary.simpleMessage("明度"),
     "setAccentColor": m169,
     "setAccentCustom": MessageLookupByLibrary.simpleMessage("カスタムカラー"),
+    "setAccentHue": MessageLookupByLibrary.simpleMessage("色相"),
     "setAccentRemove": MessageLookupByLibrary.simpleMessage("この色を削除"),
+    "setAccentSaturation": MessageLookupByLibrary.simpleMessage("彩度"),
     "setAccentWallpaper": MessageLookupByLibrary.simpleMessage("壁紙から"),
     "setAccentWallpaperDesc": MessageLookupByLibrary.simpleMessage(
       "Material You: 壁紙から色を取得します",
@@ -2891,6 +2894,18 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "updateDownloading": MessageLookupByLibrary.simpleMessage(
       "アップデートをダウンロード中…",
+    ),
+    "updateErrDamaged": MessageLookupByLibrary.simpleMessage(
+      "ダウンロードしたアップデートが破損しています。もう一度お試しください。",
+    ),
+    "updateErrStorage": MessageLookupByLibrary.simpleMessage(
+      "アップデートをこの端末に保存できませんでした",
+    ),
+    "updateErrTooLarge": MessageLookupByLibrary.simpleMessage(
+      "アップデートのサイズが上限を超えています",
+    ),
+    "updateErrUntrusted": MessageLookupByLibrary.simpleMessage(
+      "アップデートが Flint のリリースページから届きませんでした",
     ),
     "updateInstall": MessageLookupByLibrary.simpleMessage("インストール"),
     "updateInstallFailed": MessageLookupByLibrary.simpleMessage(

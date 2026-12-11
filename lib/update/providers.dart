@@ -211,10 +211,7 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
           (e.response?.statusCode == HttpStatus.notFound ||
               e.response?.statusCode == HttpStatus.gone);
       final errorText = manual
-          ? (e is UpdateException
-                ? e.message
-                : (describeNetworkError(e) ??
-                      appLocalizations.updateCheckFailed))
+          ? appUpdateErrorText(e, fallback: appLocalizations.updateCheckFailed)
           : null;
       final nextState = state.copyWith(
         stage: UpdateStage.idle,
@@ -369,23 +366,21 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
         state = nextState;
         return;
       }
+      // The installer's own message is English and technical: logged above.
       state = state.copyWith(
         stage: UpdateStage.idle,
-        error: e.message ?? appLocalizations.updateInstallFailed,
+        error: appLocalizations.updateInstallFailed,
       );
     } catch (e) {
       if (!ref.mounted) return;
       commonPrint.log('app update failed: $e');
-      final errorText = switch (e) {
-        UpdateException() => e.message,
-        SocketException() ||
-        HttpException() ||
-        TlsException() ||
-        TimeoutException() =>
-          describeNetworkError(e) ?? appLocalizations.updateInstallFailed,
-        _ => appLocalizations.updateInstallFailed,
-      };
-      state = state.copyWith(stage: UpdateStage.idle, error: errorText);
+      state = state.copyWith(
+        stage: UpdateStage.idle,
+        error: appUpdateErrorText(
+          e,
+          fallback: appLocalizations.updateInstallFailed,
+        ),
+      );
     } finally {
       if (identical(_downloadCancelToken, cancelToken)) {
         _downloadCancelToken = null;
@@ -412,4 +407,26 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
     state = state.copyWith(dismissedVersion: version);
     await _persistCache();
   }
+}
+
+/// What the person reads when a check or an install fails. The text of the
+/// exception is English and technical and goes to the logs only.
+String appUpdateErrorText(Object error, {required String fallback}) {
+  if (error is UpdateException) {
+    return switch (error.failure) {
+      UpdateFailure.untrusted => appLocalizations.updateErrUntrusted,
+      UpdateFailure.tooLarge => appLocalizations.updateErrTooLarge,
+      UpdateFailure.damaged => appLocalizations.updateErrDamaged,
+      UpdateFailure.storage => appLocalizations.updateErrStorage,
+      UpdateFailure.invalid => fallback,
+    };
+  }
+  return switch (error) {
+    DioException() ||
+    SocketException() ||
+    HttpException() ||
+    TlsException() ||
+    TimeoutException() => describeNetworkError(error) ?? fallback,
+    _ => fallback,
+  };
 }

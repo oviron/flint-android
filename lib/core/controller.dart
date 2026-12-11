@@ -94,7 +94,7 @@ class CoreController {
   }
 
   /// The adapter type of every proxy the core runs, providers' included,
-  /// by name («Direct», «Shadowsocks», «Selector»…), with the provider it
+  /// by name ("Direct", "Shadowsocks", "Selector"…), with the provider it
   /// came from. The core keeps one proxy per name here: where a provider's
   /// node shares a name with another, only one of them is listed.
   Future<Map<String, CoreProxy>> getProxyTypes() async {
@@ -209,7 +209,7 @@ class CoreController {
 
   /// Starts the core's listeners, which open the port of its config
   /// ([port]); false when the gate refused it, the core said no or did not
-  /// answer. «Только порт» is checked to answer on its port too
+  /// answer. "Port only" is checked to answer on its port too
   /// ([PortUse.verify]).
   Future<({bool started, bool taken})> startListener({
     required PortUse port,

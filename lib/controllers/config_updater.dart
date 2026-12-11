@@ -109,7 +109,7 @@ class ConfigUpdater {
         yaml: next.yaml,
         snapshot: next.snapshot,
       );
-      // Taken, «Только порт» keeps the port it has: the update that follows
+      // Taken, "Port only" keeps the port it has: the update that follows
       // from it applies whatever else changed meanwhile.
       final use = updatePortUse(
         port: port,
@@ -138,7 +138,7 @@ class ConfigUpdater {
       // The core took it and answers on no port. The settings go back to the
       // port and LAN that worked, and the update that follows from it hands
       // them to the core and writes them for a start without the app; with
-      // nothing to go back to, «Только порт» does not run.
+      // nothing to go back to, "Port only" does not run.
       commonPrint.log(
         'port $port: the core does not answer on it',
         logLevel: LogLevel.warning,
@@ -253,7 +253,7 @@ class ConfigUpdater {
 /// port again (a new number, the LAN's bind address, a port it could not
 /// take before): through the gate, tried unless ours. With them down only a
 /// new port is tried ([changed]), so a taken one is refused at once; the
-/// start opens it and tries it again then. «Только порт» (no [vpn]) keeps
+/// start opens it and tries it again then. "Port only" (no [vpn]) keeps
 /// the port it has when the new one is taken, and while it runs the core
 /// must answer on the port after the update; with the VPN it goes on.
 PortUse? updatePortUse({

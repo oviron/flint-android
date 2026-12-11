@@ -123,7 +123,7 @@ class RunController {
     }
   });
 
-  // A start after the launch. «Только порт» is its port: one another program
+  // A start after the launch. "Port only" is its port: one another program
   // holds is no start, asked again at every start. A core gone is brought
   // back with the tunnel; with no config the core took this session, one is
   // applied before anything goes up; else the listeners go up on the config
@@ -182,7 +182,7 @@ class RunController {
   int? _callNumber(int? request) =>
       request ?? requestInScope ?? _service?.ownRequest();
 
-  // The listeners open the port the core's config has: «Только порт» does
+  // The listeners open the port the core's config has: "Port only" does
   // not start on one another program holds.
   Future<bool> _startListening(int? request) async {
     final config = _ref.read(patchClashConfigProvider);
@@ -192,7 +192,7 @@ class RunController {
       lan: config.allowLan,
       bindAddress: await _bindAddress(),
       refuse: !vpn,
-      // «Только порт» is its port: running is the core answering on it.
+      // "Port only" is its port: running is the core answering on it.
       verify: !vpn,
     );
     if (system.isAndroid && vpn) {
@@ -257,7 +257,7 @@ class RunController {
     return true;
   }
 
-  /// Whether «Только порт» may listen on its port now: true with the VPN,
+  /// Whether "Port only" may listen on its port now: true with the VPN,
   /// which does not live by it. A port another program holds is reported.
   Future<bool> _portIsFree() async {
     if (_ref.read(vpnSettingProvider).enable) {

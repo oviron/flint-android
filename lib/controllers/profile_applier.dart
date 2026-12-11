@@ -339,7 +339,7 @@ class ProfileApplier {
       // accepted with it are one transaction of the coordinator, which a
       // network rule's switch and a start without the app take turns with.
       // The core opens the port with the config, the service on or off.
-      // Taken, it is said in «Только порт»; the core's own try at it fails.
+      // Taken, it is said in "Port only"; the core's own try at it fails.
       final transactions = _transactions;
       if (transactions == null) throw 'config: no coordinator off Android';
       final result = await applyBuiltConfig(
@@ -443,7 +443,7 @@ class ProfileApplier {
   }
 }
 
-/// Whether an apply that built [attempted] says «В профиле нет серверов»:
+/// Whether an apply that built [attempted] says "The profile has no servers":
 /// the core took a profile whose groups lead to no server ([missing]). No
 /// profile has no servers to miss.
 bool tellsNoServers({

@@ -8,7 +8,6 @@ import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/telemetry/providers.dart';
-import 'package:flint/telemetry/telemetry.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,7 +25,7 @@ String telemetrySummary(AppLocalizations l, AppSettingProps app) =>
       (false, false) => l.setTelemetryOff,
     };
 
-/// Settings › Отчёты и статистика: what is sent, the switches, the queue and
+/// Settings › Reports and statistics: what is sent, the switches, the queue and
 /// a way to tell the developers about a problem.
 class TelemetryView extends ConsumerWidget {
   const TelemetryView({super.key});
@@ -43,7 +42,7 @@ class TelemetryView extends ConsumerWidget {
       // The app's listener writes the answer to the native side and brings
       // the switches back to what it holds; the queue is read after that.
       ref.read(appSettingProvider.notifier).update(change);
-      await telemetry.settled;
+      await ref.read(telemetryProvider).settled;
       if (!context.mounted) return;
       ref.invalidate(telemetryQueueProvider);
     }
@@ -93,7 +92,7 @@ class TelemetryView extends ConsumerWidget {
               title: l.setTelemetryClear,
               subtitle: l.setTelemetryClearDesc,
               onTap: () async {
-                await telemetry.clearQueues();
+                await ref.read(telemetryProvider).clearQueues();
                 ref.invalidate(telemetryQueueProvider);
                 if (context.mounted) {
                   showIskraToast(context, l.setTelemetryCleared);
@@ -163,7 +162,7 @@ class _ReportFormState extends ConsumerState<_ReportForm> {
       final log = _withLog
           ? await ref.read(appControllerProvider).reportLog()
           : null;
-      await telemetry.sendReport(message, log: log);
+      await ref.read(telemetryProvider).sendReport(message, log: log);
       if (!mounted) return;
       showIskraToast(context, l.reportSent);
       Navigator.of(context).pop();

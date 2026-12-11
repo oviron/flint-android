@@ -11,7 +11,7 @@ import 'palette.dart';
 import 'settings_view.dart';
 import 'widgets.dart';
 
-/// Back to the defaults of «Оформление». The pirate icon stays: it changes
+/// Back to the defaults of "Appearance". The pirate icon stays: it changes
 /// the launcher, not the look of the app.
 void resetAppearance(WidgetRef ref) {
   ref.read(themeSettingProvider.notifier).update((_) => defaultThemeProps);
@@ -22,7 +22,7 @@ void resetAppearance(WidgetRef ref) {
 bool removable(int? color) =>
     color != null && !defaultPrimaryColors.contains(color);
 
-/// What to call an accent: «синий», or «синий #1A73E8» for a colour the
+/// What to call an accent: "blue", or "blue #1A73E8" for a colour the
 /// person added, as there may be several blues.
 String accentName(AppLocalizations l, int argb) {
   final name = _colorName(l, argb);
@@ -301,7 +301,7 @@ class AppearanceView extends ConsumerWidget {
   }
 }
 
-/// A round accent sample; without [color] it is the dashed «Свой цвет».
+/// A round accent sample; without [color] it is the dashed "Custom colour".
 class _Swatch extends StatelessWidget {
   final Color? color;
   final String label;

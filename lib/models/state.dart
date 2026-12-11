@@ -19,36 +19,6 @@ part 'generated/state.g.dart';
 // the field while leaving the parameter out keeps it.
 const _keep = Object();
 
-/// Two values compared together, as in a provider's `select`.
-final class VM2<A, B> {
-  final A a;
-  final B b;
-
-  const VM2(this.a, this.b);
-
-  @override
-  bool operator ==(Object other) =>
-      other.runtimeType == runtimeType &&
-      other is VM2<A, B> &&
-      const DeepCollectionEquality().equals(other.a, a) &&
-      const DeepCollectionEquality().equals(other.b, b);
-
-  @override
-  int get hashCode => Object.hash(
-    const DeepCollectionEquality().hash(a),
-    const DeepCollectionEquality().hash(b),
-  );
-}
-
-/// Three values handed to an isolate together.
-final class VM3<A, B, C> {
-  final A a;
-  final B b;
-  final C c;
-
-  const VM3(this.a, this.b, this.c);
-}
-
 final class MessageActionState {
   final String actionText;
   final VoidCallback action;

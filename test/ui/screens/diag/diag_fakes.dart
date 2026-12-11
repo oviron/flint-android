@@ -63,7 +63,19 @@ class FakeDiagSource extends DiagSource {
   }) : overrideRules = [
          for (var i = 0; i < overrides.length; i++)
            Rule(id: 1000 + i, value: overrides[i]),
-       ];
+       ],
+       super(
+         edits: _answeredHere,
+         controller: _answeredHere,
+         run: _answeredHere,
+         core: _answeredHere,
+         countries: _answeredHere,
+       );
+
+  // Every call that would reach the editor or the controllers is answered
+  // by this fake itself.
+  static Never _answeredHere() =>
+      throw UnimplementedError('FakeDiagSource answers this itself');
 
   List<TrackerInfo> active;
   List<DnsQuery> dns;

@@ -36,7 +36,7 @@ class IskraTextField extends StatefulWidget {
   /// Red line under the box; replaces [helper] and turns the border red.
   final String? error;
 
-  /// A chip at the end showing a detected type («Домен»); tap to change.
+  /// A chip at the end showing a detected type ("Domain"); tap to change.
   final String? typeChip;
   final VoidCallback? onTypeChipTap;
 

@@ -10,7 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'logic.dart';
 import 'widgets.dart';
 
-/// Back to the defaults of «Туннель».
+/// Back to the defaults of "Tunnel".
 void resetTunnel(WidgetRef ref) {
   ref
       .read(vpnSettingProvider.notifier)

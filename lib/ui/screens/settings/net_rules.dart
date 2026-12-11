@@ -16,7 +16,7 @@ import 'net_rule_sheet.dart';
 import 'net_rules_permission.dart';
 import 'widgets.dart';
 
-/// Back to the defaults of «Правила по сети»; the rules themselves stay.
+/// Back to the defaults of "Network rules"; the rules themselves stay.
 void resetNetRules(WidgetRef ref) {
   ref
       .read(networkRulesSettingsProvider.notifier)
@@ -175,7 +175,7 @@ class NetRulesView extends ConsumerWidget {
   }
 }
 
-/// «Wi-Fi AZATOTH HOME», «Мобильная сеть».
+/// "Wi-Fi AZATOTH HOME", "Cellular".
 String networkLabel(AppLocalizations l, NetworkSnapshot snapshot) =>
     switch (snapshot.type) {
       NetworkType.wifi =>
@@ -219,7 +219,7 @@ class _NowCard extends ConsumerWidget {
         permission == LocationPermissionState.permanentlyDenied ||
         permission == LocationPermissionState.serviceDisabled;
     final serviceOff = permission == LocationPermissionState.serviceDisabled;
-    // Shown over the status, so «Вернуть автоматику» stays in reach.
+    // Shown over the status, so "Resume automation" stays in reach.
     final warning = now.needsLocationPermission || (blocked && wifiRules)
         ? IskraCard(
             borderColor: t.warnLine,
@@ -362,7 +362,7 @@ class _ManualPlate extends ConsumerWidget {
   }
 }
 
-/// One rule as a card: «Если: A или B → VPN выкл», with its switch.
+/// One rule as a card: "If: A or B → VPN off", with its switch.
 class NetRuleCard extends ConsumerWidget {
   final NetworkRule rule;
   final int number;

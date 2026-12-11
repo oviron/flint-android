@@ -21,8 +21,8 @@ import 'tile.dart';
 import 'widgets.dart';
 import 'work_mode.dart';
 
-/// The Настройки tab: the active profile, then settings grouped by task,
-/// with everything about the core in «Расширенные».
+/// The Settings tab: the active profile, then settings grouped by task,
+/// with everything about the core in "Advanced".
 class SettingsView extends ConsumerWidget {
   const SettingsView({super.key});
 
@@ -128,7 +128,7 @@ class SettingsView extends ConsumerWidget {
   }
 }
 
-/// «Тёмная · из обоев · Русский».
+/// "Dark · from wallpaper · Russian".
 String appearanceSummary(BuildContext context, WidgetRef ref) {
   final l = AppLocalizations.of(context);
   final theme = ref.watch(themeSettingProvider);
@@ -202,7 +202,7 @@ class _ProfileCard extends ConsumerWidget {
   }
 }
 
-/// «Выбранные · 9 изменено»: which apps go through the VPN.
+/// "Selected · 9 changed": which apps go through the VPN.
 String appsSummary(AppLocalizations l, AccessControlProps acl) {
   if (!acl.enable) return l.setAppsAll;
   final selected = acl.mode == AccessControlMode.acceptSelected;
@@ -271,7 +271,7 @@ class _ConnectionCard extends ConsumerWidget {
   }
 }
 
-/// «Вкл · сейчас: VPN выключен».
+/// "On · now: VPN off".
 String netRulesSummary(AppLocalizations l, NetworkRulesNow now) {
   if (!now.enabled) return l.setOff;
   if (now.isManual) return l.setNetRulesManualSummary;

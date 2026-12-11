@@ -20,7 +20,7 @@ String profileName(List<Profile> profiles, int id) {
   return profile == null || profile.label.isEmpty ? '#$id' : profile.label;
 }
 
-/// A condition in words: «AZATOTH HOME», «Мобильная сеть», «не Любая Wi-Fi».
+/// A condition in words: "AZATOTH HOME", "Cellular", "not Any Wi-Fi".
 String conditionLabel(
   AppLocalizations l,
   NetworkCondition c,

@@ -16,13 +16,13 @@ sealed class IskraLatency {
   /// «—»: never measured.
   const factory IskraLatency.untested() = LatencyUntested;
 
-  /// «измеряем»: a test is running.
+  /// "measuring": a test is running.
   const factory IskraLatency.measuring() = LatencyMeasuring;
 
-  /// «таймаут»: the test failed.
+  /// "timeout": the test failed.
   const factory IskraLatency.timeout() = LatencyTimeout;
 
-  /// «N мс».
+  /// "N ms".
   const factory IskraLatency.ms(int value) = LatencyMs;
 
   /// Maps the app's delay value: null untested, 0 in progress, below 0 a
@@ -81,7 +81,7 @@ final class LatencyMs extends IskraLatency {
   int get hashCode => value.hashCode;
 }
 
-/// The latency text (`.lat`): «—», «измеряем», «таймаут» or «142 мс» in the
+/// The latency text (`.lat`): "—", "measuring", "timeout" or "142 ms" in the
 /// colour of its tier. With [onTap] it is a button that tests again.
 class LatencyText extends StatelessWidget {
   final IskraLatency latency;
@@ -211,17 +211,17 @@ class RouteText extends StatelessWidget {
 class AccordionGroup extends StatelessWidget {
   final String name;
 
-  /// The group type in words: «Вручную», «Авто», «Резерв».
+  /// The group type in words: "Manual", "Auto", "Fallback".
   final String? typeLabel;
 
   /// The current choice («→ auto»).
   final String? choice;
 
   /// The node really in use when it differs from [choice]
-  /// («· сейчас qde-xhttp-2053»).
+  /// ("· now qde-xhttp-2053").
   final String? now;
 
-  /// Replaces the choice line, e.g. «3 узла».
+  /// Replaces the choice line, e.g. "3 nodes".
   final String? summary;
   final IskraLatency? latency;
   final VoidCallback? onLatencyTap;
@@ -362,7 +362,7 @@ class MemberRow extends StatelessWidget {
   /// Emoji flag before the name.
   final String? flag;
 
-  /// Shown after the name, e.g. an «сейчас» badge.
+  /// Shown after the name, e.g. a "now" badge.
   final Widget? badge;
   final bool selected;
 
@@ -384,7 +384,7 @@ class MemberRow extends StatelessWidget {
   /// Lights every case-insensitive match of this text in [name] (search).
   final String? highlight;
 
-  /// The pin button's name; by default «Закрепить» / «Вернуть авто». Give
+  /// The pin button's name; by default "Pin" / "Back to auto". Give
   /// the node's name so a screen reader tells the rows apart.
   final String? pinTooltip;
 
@@ -517,8 +517,8 @@ class MemberRow extends StatelessWidget {
   }
 }
 
-/// The plate of a pinned node (`.pin-plate`): «Закреплён ru», where traffic
-/// goes now if that differs, and «Вернуть авто».
+/// The plate of a pinned node (`.pin-plate`): "Pinned ru", where traffic
+/// goes now if that differs, and "Back to auto".
 class PinnedPlate extends StatelessWidget {
   final String node;
 

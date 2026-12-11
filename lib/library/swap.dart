@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flint/library/library_plugin.dart';
 import 'package:flint/library/model.dart';
 import 'package:flint/plugins/service.dart';
+import 'package:flutter/foundation.dart';
 
 // Applies a core-version selection by recycling the :remote process so the new
 // .so is loaded by a fresh onCreate. [dir] null means reset to the APK-bundled
@@ -37,11 +38,13 @@ typedef CoreRecycle = ({
 /// replaced under a running one (it keeps the file it loaded). With
 /// [wasRunning] the VPN is stopped first, so no foreground tunnel is
 /// orphaned, and started again; the profile is applied either way.
+/// [via] stands in for the app's service in tests, where there is none.
 Future<void> recycleRemote({
   required bool wasRunning,
   required CoreRecycle recycle,
+  @visibleForTesting Service? via,
 }) async {
-  final svc = service;
+  final svc = via ?? service;
   if (svc == null) return;
   if (wasRunning) {
     await recycle.stop();

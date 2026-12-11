@@ -39,7 +39,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     ref.listenManual(checkIpProvider, (prev, next) {
-      if (prev != next && next.a) {
+      if (prev != next && next.init) {
         ref.read(networkDetectionProvider.notifier).startCheck();
       }
     });
@@ -229,9 +229,9 @@ bool askBatteryNow({
 }) => checkDone && started && !onboarding && verified;
 
 /// The check says what runs works: with the VPN ([vpn]), its answer came by
-/// the tunnel ([CheckRoute.works]); in «Только порт», the core answered through the port, which a
-/// check by the tunnel does not tell. The same rule the onboarding's check
-/// keeps. Only a check of the start that runs ([started]) counts: one that
+/// the tunnel ([CheckRoute.works]); in "Port only", the core answered
+/// through the port, which a check by the tunnel does not tell. The same
+/// rule the onboarding's check keeps. Only a check of the start that runs ([started]) counts: one that
 /// ran under the mode before a switch tells nothing of this one.
 bool checkWorked(
   NetworkDetectionState check, {

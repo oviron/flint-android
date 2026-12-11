@@ -2237,9 +2237,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "setAboutResetText": MessageLookupByLibrary.simpleMessage(
       "Автопроверка обновлений и режим разработчика вернутся к значениям по умолчанию.",
     ),
+    "setAccentBrightness": MessageLookupByLibrary.simpleMessage("Яркость"),
     "setAccentColor": m169,
     "setAccentCustom": MessageLookupByLibrary.simpleMessage("Свой цвет"),
+    "setAccentHue": MessageLookupByLibrary.simpleMessage("Оттенок"),
     "setAccentRemove": MessageLookupByLibrary.simpleMessage("Убрать этот цвет"),
+    "setAccentSaturation": MessageLookupByLibrary.simpleMessage("Насыщенность"),
     "setAccentWallpaper": MessageLookupByLibrary.simpleMessage("Из обоев"),
     "setAccentWallpaperDesc": MessageLookupByLibrary.simpleMessage(
       "Material You: цвет берётся из обоев",
@@ -3502,6 +3505,18 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "updateDownloading": MessageLookupByLibrary.simpleMessage(
       "Загрузка обновления…",
+    ),
+    "updateErrDamaged": MessageLookupByLibrary.simpleMessage(
+      "Загруженное обновление повреждено. Попробуйте ещё раз.",
+    ),
+    "updateErrStorage": MessageLookupByLibrary.simpleMessage(
+      "Не удалось сохранить обновление на устройстве",
+    ),
+    "updateErrTooLarge": MessageLookupByLibrary.simpleMessage(
+      "Обновление больше допустимого размера",
+    ),
+    "updateErrUntrusted": MessageLookupByLibrary.simpleMessage(
+      "Обновление пришло не со страницы релизов Flint",
     ),
     "updateInstall": MessageLookupByLibrary.simpleMessage("Установить"),
     "updateInstallFailed": MessageLookupByLibrary.simpleMessage(

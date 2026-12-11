@@ -13,7 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 abstract class TunnelControl {
   bool get isStart;
 
-  /// False in «Только порт»: a start brings up the proxy port, not a VPN.
+  /// False in "Port only": a start brings up the proxy port, not a VPN.
   bool get vpnEnabled;
 
   /// Asks for the tunnel and waits until the service says whether it came
@@ -56,7 +56,7 @@ class AppTunnelControl implements TunnelControl {
   final bool Function() _coreFailed;
   final Future<void> Function() _requestStart;
 
-  /// A start after the core failed: as «Перезапустить», and with the VPN.
+  /// A start after the core failed: as "Restart", and with the VPN.
   final Future<void> Function()? _requestRestart;
   final Future<void> Function() _requestStop;
 
@@ -189,7 +189,7 @@ class _RunStateWaiter with ServiceListener {
 }
 
 /// True while Home's start is in flight, so the button can say
-/// «Подключаемся…» before the tunnel exists.
+/// "Connecting…" before the tunnel exists.
 class HomeStarting extends Notifier<bool> {
   @override
   bool build() => false;

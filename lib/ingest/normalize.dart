@@ -119,7 +119,8 @@ Object? _tryJson(String t) {
   if (!(t.startsWith('{') || t.startsWith('['))) return null;
   try {
     return jsonDecode(t);
-  } catch (_) {
+  } on FormatException {
+    // Starts like JSON but is not: one of the other formats reads it.
     return null;
   }
 }
