@@ -18,6 +18,9 @@ import io.github.oviron.flint.common.networkrules.NetworkRulesEngine
 import io.github.oviron.flint.common.networkrules.NetworkRuleType
 import io.github.oviron.flint.common.networkrules.actuationOf
 import io.github.oviron.flint.common.networkrules.decideManualSwitch
+import io.github.oviron.flint.common.networkrules.AfterSettle
+import io.github.oviron.flint.common.networkrules.Decided
+import io.github.oviron.flint.common.networkrules.afterSettle
 import io.github.oviron.flint.common.networkrules.engineDesire
 import io.github.oviron.flint.common.networkrules.engineProfileApplied
 import io.github.oviron.flint.common.networkrules.overrideAfterTransition
@@ -83,7 +86,9 @@ object NetworkRulesController {
     private var engineDesired: Boolean? = null
     // The latest decision against what runs, each time a run state the engine
     // brought about settles; replayed through actuate when they differ.
-    private var reconciler = DecisionReconciler<NetworkResolution>()
+    private var reconciler = newReconciler()
+
+    private fun newReconciler() = DecisionReconciler<Decided>(GlobalState::log)
     // The profile the engine last handed to Dart; null after a headless apply
     // (Dart's activeProfileId is then stale and unattributable). Manual-switch
     // detection only arms while this is non-null.
@@ -156,7 +161,7 @@ object NetworkRulesController {
     private fun resetLocked() {
         manualOverride = null
         engineDesired = null
-        reconciler = DecisionReconciler()
+        reconciler = newReconciler()
         engineProfile = null
         currentKey = NO_NETWORK
         ProfileApplier.reset()
@@ -219,7 +224,7 @@ object NetworkRulesController {
             }
             override = manualOverride
             // Overridden, the engine wants nothing of the tunnel here.
-            if (override != null) reconciler.decided(number, wants = null, decision = resolution)
+            if (override != null) reconciler.decided(number, wants = null, decision = Decided(resolution, active))
         }
         publish(
             NetworkRulesStatus(
@@ -261,11 +266,13 @@ object NetworkRulesController {
             reconciler.decided(
                 number,
                 engineDesire(resolution.decision),
-                decision = resolution,
+                decision = Decided(resolution, active),
                 startsItself = !resolution.startHeld() && !startWithSwitch,
             )
         }
-        if (profileTarget != null) {
+        // Checked again right before each step that cannot be taken back: a
+        // decision made meanwhile acts itself, and a change by hand wins.
+        if (profileTarget != null && current(number)) {
             // Dart carries out a foreground switch with a stop and a start of its
             // own when the apps differ, and may put the old profile back: the
             // request number makes those the engine's, not the person's.
@@ -284,6 +291,10 @@ object NetworkRulesController {
             // File IO + binder calls run OUTSIDE the mutex (never held across State).
             ProfileApplier.apply(profileTarget, toDart, running, resolution, cause)
         }
+        if (!current(number)) {
+            GlobalState.log("network-rules: decision $number superseded before it acted")
+            return
+        }
         // A tunnel already down here must stay down, not come back through recovery.
         if (resolution.decision == NetworkDecision.STOP) State.disarmRecovery()
         when (act) {
@@ -292,6 +303,10 @@ object NetworkRulesController {
             else -> Unit
         }
     }
+
+    // Whether decision [number] may still act: the latest, and not overridden.
+    private suspend fun current(number: Long): Boolean =
+        mutex.withLock { reconciler.isLatest(number) && manualOverride == null }
 
     // A run state the engine did not bring about is manual: against what the
     // engine wants it overrides the rules on this network, back to it it hands
@@ -317,11 +332,22 @@ object NetworkRulesController {
                     changed = status?.copy(override = next)
                 }
             }
-            // Overridden since, the rules do not act on this network.
-            reconciler.settled(phase, by)?.takeIf { manualOverride == null }
+            val replay = reconciler.settled(phase, by)
+            val after = afterSettle(
+                replay,
+                overridden = manualOverride != null,
+                active = replay?.let { readMirror().activeProfileId },
+                engine = engineProfile,
+            )
+            // A pick by hand since the decision overrides it, as onSnapshot would find.
+            if (after == AfterSettle.PickedByHand) {
+                manualOverride = ManualOverride.PROFILE
+                changed = status?.copy(override = ManualOverride.PROFILE)
+            }
+            after as? AfterSettle.Act
         }
         changed?.let { publish(it) }
-        if (replay != null) actuate(replay.decision, readMirror().activeProfileId, replay.number)
+        if (replay != null) actuate(replay.decided.resolution, replay.active, replay.number)
     }
 
     // The bundle the mirror names for [profileId] now. Read in a turn of the

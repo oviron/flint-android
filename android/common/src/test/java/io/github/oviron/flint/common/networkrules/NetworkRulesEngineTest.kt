@@ -485,6 +485,22 @@ class NetworkRulesEngineTest {
         assertEquals(8L, decideManualSwitch(active = 8, engine = echoed))
     }
 
+    // A replay waits for a stop to land; the person may pick a profile
+    // meanwhile, which the app writes to the mirror. That is a pick by hand
+    // whether or not an apply of the engine's armed the detection, and the
+    // replay must not switch it back.
+    @Test
+    fun aProfilePickedSinceTheDecisionIsThePersonsUnlessTheEngineHandedItOver() {
+        // Decided with 6 running; 9 picked since, no apply of the engine's yet.
+        assertTrue(pickedSince(decidedWith = 6, active = 9, engine = null))
+        // The engine's own switch to 7, before and after the app echoed it.
+        assertFalse(pickedSince(decidedWith = 6, active = 7, engine = engineProfileApplied(7, 6)))
+        assertFalse(pickedSince(decidedWith = 6, active = 7, engine = EngineProfile(7, 6, echoed = true)))
+        // Nothing changed, or no profile known.
+        assertFalse(pickedSince(decidedWith = 6, active = 6, engine = null))
+        assertFalse(pickedSince(decidedWith = 6, active = null, engine = null))
+    }
+
     @Test
     fun anApplyDartHasNotEchoedIsNoManualPickHoweverLongItTakes() {
         // The engine handed profile 7 to Dart while 6 ran.

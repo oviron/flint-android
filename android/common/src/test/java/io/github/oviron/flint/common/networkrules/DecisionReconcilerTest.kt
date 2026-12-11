@@ -1,7 +1,9 @@
 package io.github.oviron.flint.common.networkrules
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 // The engine acts when it decides, and again each time a run state it brought
@@ -57,6 +59,59 @@ class DecisionReconcilerTest {
         assertNull(stopped(by = 1))
         reconciler.decided(2, wants = true, decision = "A")
         assertEquals(Replay(2, "A"), stopped(by = 1))
+    }
+
+    // :remote did not confirm the stop: State goes back to START under the
+    // same decision. Stopping again and again would loop; it waits for the
+    // next decision or network, as a start that did not come up does.
+    @Test
+    fun `a stop that did not take is not replayed for the same decision`() {
+        val logged = mutableListOf<String>()
+        val reconciler = DecisionReconciler<String>(logged::add)
+        reconciler.decided(1, wants = true, decision = "A")
+        reconciler.decided(2, wants = false, decision = "off")
+        assertNull(reconciler.settled(RunPhase.PENDING, 2))
+        assertNull(reconciler.settled(RunPhase.RUNNING, 2))
+        assertNull(reconciler.settled(RunPhase.RUNNING, 2))
+        assertEquals(1, logged.size)
+        reconciler.decided(3, wants = false, decision = "off")
+        assertEquals(Replay(3, "off"), reconciler.settled(RunPhase.RUNNING, 2))
+    }
+
+    // A replay chosen on a settle is checked again right before each step it
+    // takes: a decision made meanwhile is the one that acts.
+    @Test
+    fun `a replay is current only while its decision is the latest`() {
+        reconciler.decided(1, wants = false, decision = "off")
+        reconciler.decided(2, wants = true, decision = "B")
+        val replay = stopped(by = 1)
+        assertEquals(Replay(2, "B"), replay)
+        assertTrue(reconciler.isLatest(2))
+        reconciler.decided(3, wants = false, decision = "off")
+        assertFalse(reconciler.isLatest(2))
+    }
+
+    // While a stop finished, the person picked profile 9 in the app, which
+    // wrote it to the mirror. The decision made with 6 running would switch to
+    // 7: replayed, it would switch the pick back. The pick overrides it.
+    @Test
+    fun `a profile picked by hand since the decision is not switched back`() {
+        val toSeven = NetworkResolution(NetworkDecision.START, 7, emptyMap(), null)
+        val replay = Replay(3, Decided(toSeven, active = 6))
+        assertEquals(AfterSettle.PickedByHand, afterSettle(replay, overridden = false, active = 9, engine = null))
+        // The engine's own switch to 7 is no pick; nothing changed is none either.
+        val handed = engineProfileApplied(7, 6)
+        assertEquals(
+            AfterSettle.Act(3, Decided(toSeven, 6), active = 7),
+            afterSettle(replay, overridden = false, active = 7, engine = handed),
+        )
+        assertEquals(
+            AfterSettle.Act(3, Decided(toSeven, 6), active = 6),
+            afterSettle(replay, overridden = false, active = 6, engine = null),
+        )
+        // Overridden already, or nothing to replay.
+        assertEquals(AfterSettle.None, afterSettle(replay, overridden = true, active = 6, engine = null))
+        assertEquals(AfterSettle.None, afterSettle(null, overridden = false, active = 9, engine = null))
     }
 
     @Test

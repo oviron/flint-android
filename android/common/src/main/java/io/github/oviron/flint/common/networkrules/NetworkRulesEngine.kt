@@ -142,6 +142,13 @@ fun decideManualSwitch(active: Long?, engine: EngineProfile?): Long? = when {
     else -> active
 }
 
+// A profile the person picked after a decision made with [decidedWith] active:
+// the mirror shows another one ([active]) that the engine did not hand over
+// ([engine]). Unlike decideManualSwitch it needs no apply of the engine's to
+// arm it: a replay of the decision would switch the pick back.
+fun pickedSince(decidedWith: Long?, active: Long?, engine: EngineProfile?): Boolean =
+    active != null && active != decidedWith && active != engine?.id
+
 // A manual switch belongs to the network it was made on: a new network starts from the
 // active profile, unless the engine's own apply is still awaiting Dart's echo.
 fun rebaseOnNetworkChange(engine: EngineProfile?, active: Long?): EngineProfile? = when {
