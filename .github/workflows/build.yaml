@@ -64,7 +64,7 @@ jobs:
         run: |
           out=$(dart run dart_code_linter:metrics check-unused-code lib 2>&1)
           echo "$out"
-          if echo "$out" | grep -q "✖ total unused"; then
+          if grep -q "✖ total unused" <<<"$out"; then
             echo "::error::dart_code_linter found unused code"
             exit 1
           fi
@@ -72,7 +72,7 @@ jobs:
         run: |
           out=$(dart run dart_code_linter:metrics check-unused-files lib 2>&1)
           echo "$out"
-          if echo "$out" | grep -q "✖ total unused files"; then
+          if grep -q "✖ total unused files" <<<"$out"; then
             echo "::error::dart_code_linter found unused files"
             exit 1
           fi
@@ -80,7 +80,7 @@ jobs:
         run: |
           out=$(dart run dart_code_linter:metrics check-unused-l10n lib 2>&1)
           echo "$out"
-          if echo "$out" | grep -q "✖ total unused"; then
+          if grep -q "✖ total unused" <<<"$out"; then
             echo "::error::dart_code_linter found unused l10n"
             exit 1
           fi
