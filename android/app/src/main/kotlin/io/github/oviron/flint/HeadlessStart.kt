@@ -138,17 +138,20 @@ internal object HeadlessStart {
 // [options] of the config it applied as [generation].
 internal data class Planned(val options: VpnOptions?, val generation: Long)
 
-// A start without the app establishes its tunnel ([start]) in a turn of the
+// A start without the app establishes its tunnel ([commit]) in a turn of the
 // coordinator, so no apply lands between the check and the tunnel: with the
 // options it planned while the config it applied is still the accepted one,
 // else with the accepted config's, which the core runs now (the app applied
-// another while Android's consent was up).
-internal suspend fun establishPlanned(planned: Planned, options: VpnOptions, start: suspend (VpnOptions) -> Long): Long =
+// another while Android's consent was up); with none, so no tunnel, while an
+// apply is still in doubt. The turn is waited for before runLock is taken, so
+// a stop meanwhile is not held up and cancels the start at once.
+internal suspend fun establishPlanned(planned: Planned, commit: suspend (VpnOptions?) -> Unit) =
     CoreApply.coordinator.turn {
-        val now = establishOptions(options, planned.generation, generation) {
+        val now = establishOptions(planned.options, planned.generation, generation, unknownOp) {
             GlobalState.application.sharedState.vpnOptions
         }
-        if (now == null) 0L else start(now)
+        if (now == null) GlobalState.log("start: the config it applied is in doubt, no tunnel")
+        commit(now)
     }
 
 // Closes the core's listeners, for a config it took that no start follows.

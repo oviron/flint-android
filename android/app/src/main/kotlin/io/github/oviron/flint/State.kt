@@ -51,11 +51,11 @@ data class RunTransition(
 //     → a turn of CoreApply.coordinator: config.yaml, the accepted snapshot and
 //       the core's answer, for the app's calls, a start without the app and a
 //       hot switch. A turn runs in a coroutine of its own and is never held
-//       across calls; nothing in it takes runLock.
-//   State.runLock (LifecycleSequencer.lock): starts and stops. A start without
-//     the app takes a turn under it to establish its tunnel (establishPlanned);
-//     no turn ever waits for runLock: the setup (HeadlessStart) runs in a turn
-//     of its own and commits the start in another coroutine.
+//       across calls; only a start's establishment takes runLock in it.
+//   State.runLock (LifecycleSequencer.lock): starts and stops. Taken within a
+//     turn by a start without the app that establishes its tunnel
+//     (establishPlanned), never held while waiting for one: a stop is not held
+//     up by a turn, and nothing under runLock waits for one.
 //   NetworkRulesController.mutex: the controller's own fields; a leaf, never
 //     held across a State call or another lock.
 //   ProfileApplier.hotSeq is no lock: a counter that drops a hot switch
@@ -369,10 +369,17 @@ object State {
                 // The consent dialog stays open as long as the user leaves it, so it is awaited
                 // outside runLock; PENDING keeps other starts and stops out meanwhile.
                 if (options.enable && !prepareVpn()) return@launch
-                runLock.withLock {
-                    settled = true
-                    commitStartLocked(ticket, cause, options, request, planned.takeIf { pending })
+                // The tunnel is built with [built] and its app set saved, the
+                // same options; commitStartLocked checks the ticket, so a stop
+                // that came while a start without the app waited for its turn
+                // ends it there.
+                val commit: suspend (VpnOptions?) -> Unit = { built ->
+                    runLock.withLock {
+                        settled = true
+                        commitStartLocked(ticket, cause, built, request)
+                    }
                 }
+                planned?.takeIf { pending }?.let { establishPlanned(it, commit) } ?: commit(options)
             } finally {
                 // Once settled, a PENDING seen here belongs to a later stop.
                 if (!settled && runState == RunState.PENDING) {
@@ -398,17 +405,11 @@ object State {
     }
 
     // A stop requested while the consent dialog was open has cancelled the ticket.
-    private suspend fun commitStartLocked(
-        ticket: Long,
-        cause: RunCause,
-        options: VpnOptions,
-        request: Long?,
-        planned: Planned?,
-    ): Boolean {
+    private suspend fun commitStartLocked(ticket: Long, cause: RunCause, options: VpnOptions?, request: Long?): Boolean {
         var started = false
         try {
-            if (!lifecycle.isCancelled(ticket)) {
-                runTime = if (planned == null) startRemote(options) else establishPlanned(planned, options, ::startRemote)
+            if (!lifecycle.isCancelled(ticket) && options != null) {
+                runTime = startRemote(options)
                 started = runTime != 0L
                 if (started) {
                     RecoveryJob.schedule()
