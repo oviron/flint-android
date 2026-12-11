@@ -175,7 +175,12 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
     final Normalized normalized;
     try {
       normalized = (await _repo.ingest(input)).normalized;
-    } catch (_) {
+    } catch (e) {
+      // The toast says only that it failed; Logs keep why, links hidden.
+      commonPrint.log(
+        'node import failed: ${errorText(e)}',
+        logLevel: LogLevel.warning,
+      );
       return l10n.routingImportFailed;
     }
     final nothing = normalized.proxies.isEmpty;
