@@ -133,9 +133,17 @@ class FakeCore extends Fake implements CoreController {
     return (started: started, taken: false);
   }
 
+  /// What the next listeners' stop throws, as a core that stopped
+  /// answering would.
+  Object? stopListenerThrows;
+
   @override
   Future<bool> stopListener() async {
     calls.add('core.stopListener');
+    if (stopListenerThrows case final error?) {
+      stopListenerThrows = null;
+      throw error;
+    }
     return true;
   }
 

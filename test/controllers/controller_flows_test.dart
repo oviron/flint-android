@@ -397,6 +397,25 @@ void main() {
       expect(h.read(isStartProvider), isFalse);
     });
 
+    test('a final stop whose listeners\' stop throws still stops the service, '
+        'and the start\'s own error is what is told', () async {
+      final h = harness();
+      await h.controller.launch();
+      calls.clear();
+      h.service.startThrows = StateError('binder gone');
+      h.core.stopListenerThrows = TimeoutException('core silent');
+
+      await expectLater(
+        h.run.updateStatus(true).timeout(const Duration(seconds: 5)),
+        throwsA(
+          isA<StateError>().having((e) => e.message, 'message', 'binder gone'),
+        ),
+      );
+
+      expect(h.service.stops, [false]);
+      expect(h.read(isStartProvider), isFalse);
+    });
+
     test('a crash of the core while the final stop waits for Android is '
         'not a tunnel lost to bring back', () async {
       final h = await runningAutoRun();
