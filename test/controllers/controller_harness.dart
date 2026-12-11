@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flint/common/common.dart';
@@ -57,9 +58,14 @@ class FakeCore extends Fake implements CoreController {
   @override
   Future<void> get pendingTrafficReset async {}
 
+  /// Holds the core's connection until it completes, for a launch caught
+  /// midway.
+  Completer<void>? holdPreload;
+
   @override
   Future<String> preload(SharedState state) async {
     calls.add('core.preload');
+    await holdPreload?.future;
     connected = true;
     return '';
   }

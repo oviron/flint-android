@@ -35,8 +35,8 @@ final tunnelControlProvider = Provider<TunnelControl>(
     coreFailed: () => ref.read(coreFailureProvider) != null,
     requestStart: () {
       ref.read(tunnelRecreateProvider.notifier).newConnection();
-      // Before the launch settles, after it: its own start or apply first.
-      return ref.read(runControllerProvider).updateStatus(true);
+      // After the launch: its auto-start, when it made one, is this start.
+      return ref.read(runControllerProvider).ensureStatus(true);
     },
     requestRestart: () => ref.read(runControllerProvider).restartCore(true),
     requestStop: () => ref.read(runControllerProvider).updateStatus(false),

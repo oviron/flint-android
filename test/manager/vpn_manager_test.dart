@@ -14,10 +14,8 @@ class _Rebuild implements TunnelRebuild {
   final calls = <(String, int?)>[];
 
   @override
-  Future<void> stop({int? request}) async => calls.add(('stop', request));
-
-  @override
-  Future<void> start({int? request}) async => calls.add(('start', request));
+  Future<void> rebuild({int? request}) async =>
+      calls.addAll([('stop', request), ('start', request)]);
 
   @override
   void notice({required bool recreate}) {}

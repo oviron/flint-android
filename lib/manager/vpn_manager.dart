@@ -7,7 +7,6 @@ import 'package:flint/l10n/l10n.dart';
 import 'package:flint/manager/effects/vpn_reestablish_effect.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/applied_core.dart';
-import 'package:flint/providers/run_state.dart';
 import 'package:flint/providers/state.dart';
 import 'package:flint/providers/tunnel_run.dart';
 import 'package:flint/providers/vpn_reestablish_signal.dart';
@@ -16,10 +15,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// What a reconnect does to the tunnel.
 abstract class TunnelRebuild {
-  /// The stop of a rebuild: the start follows.
-  Future<void> stop({int? request});
-
-  Future<void> start({int? request});
+  /// The tunnel's stop and start as one step, after the launch; nothing
+  /// when it no longer runs by then.
+  Future<void> rebuild({int? request});
 
   void notice({required bool recreate});
 }
@@ -30,12 +28,7 @@ class _AppRebuild implements TunnelRebuild {
   const _AppRebuild(this._controller);
 
   @override
-  Future<void> stop({int? request}) =>
-      _controller.handleStop(request: request, rebuild: true);
-
-  @override
-  Future<void> start({int? request}) =>
-      _controller.updateStatus(true, request: request);
+  Future<void> rebuild({int? request}) => _controller.rebuild(request: request);
 
   @override
   void notice({required bool recreate}) => uiHost.showNotifier(
@@ -139,12 +132,7 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
     _recreate = false;
     try {
       _rebuild.notice(recreate: recreate);
-      await ref.read(statusQueueProvider).run(() async {
-        // A stop queued ahead of this one wins.
-        if (!ref.read(isStartProvider)) return;
-        await _rebuild.stop(request: request);
-        await _rebuild.start(request: request);
-      });
+      await _rebuild.rebuild(request: request);
     } finally {
       _reestablishing = false;
     }

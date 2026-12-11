@@ -50,6 +50,21 @@ class RunController {
     );
   }
 
+  /// Builds the tunnel again for options it takes only when established:
+  /// its stop, which keeps the service's recovery armed, and its start, as
+  /// one turn of the lane after the launch. A stop queued ahead wins.
+  /// [request]: the network rule's switch it is for.
+  Future<void> rebuild({int? request}) {
+    final lane = _ref.read(statusQueueProvider);
+    return _startup.after(
+      () => lane.run(() async {
+        if (!_ref.read(isStartProvider)) return;
+        await handleStop(request: request, rebuild: true);
+        await _updateStatus(true, request: request);
+      }),
+    );
+  }
+
   /// Starts on a config applied first, whatever the port: the launch's own
   /// start, and the start of a core restarted. In turn, without waiting for
   /// the launch, which may be what runs it.

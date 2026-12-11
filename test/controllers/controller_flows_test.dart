@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flint/ui/screens/home/tunnel_control.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/own_route.dart';
 import 'package:flint/providers/profile_refusal.dart';
@@ -65,6 +68,50 @@ void main() {
   });
 
   group('while the launch runs', () {
+    test('a rebuild of a tunnel that was up runs after the launch, '
+        'without holding it', () async {
+      final h = harness();
+      // The tile's tunnel runs already; the core connects slowly.
+      h.service.runTime = DateTime.now();
+      h.core.holdPreload = Completer();
+
+      final launch = h.controller.launch();
+      await Future<void>.delayed(Duration.zero);
+      final rebuild = h.run.rebuild();
+      h.core.holdPreload!.complete();
+      await Future.wait([launch, rebuild]).timeout(const Duration(seconds: 5));
+
+      expect(calls, [
+        'core.preload',
+        'apply 1',
+        'core.startListener',
+        'service.start',
+        'core.stopListener',
+        'service.stop',
+        'core.startListener',
+        'service.start',
+      ]);
+      expect(h.read(isStartProvider), isTrue);
+    });
+
+    test('Home\'s connect during an auto-run launch starts once', () async {
+      final h = harness(
+        settings: const AppSettingProps(
+          disclaimerAccepted: true,
+          crashReports: false,
+          usageStats: false,
+          autoRun: true,
+        ),
+      );
+
+      final launch = h.controller.launch();
+      final connect = h.read(tunnelControlProvider).start();
+      await Future.wait([launch, connect]);
+
+      expect(calls.where((c) => c == 'service.start'), hasLength(1));
+      expect(h.read(isStartProvider), isTrue);
+    });
+
     test('a start the service asks for runs after it, not dropped', () async {
       final h = harness();
 
