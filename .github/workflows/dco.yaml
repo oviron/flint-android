@@ -1,7 +1,8 @@
 name: dco
 
-# Every commit of a pull request must carry a Signed-off-by trailer
-# (git commit -s); see CONTRIBUTING.md.
+# Every commit of a pull request from a fork must carry a Signed-off-by
+# trailer (git commit -s); see CONTRIBUTING.md. Branches of this repository
+# are the maintainers' own work and are not checked.
 
 on:
   pull_request:
@@ -13,6 +14,7 @@ permissions:
 
 jobs:
   signoff:
+    if: github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:

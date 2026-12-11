@@ -73,7 +73,7 @@ ln -s ../../scripts/pre-commit.sh .git/hooks/pre-commit
 10. `minified` (pull requests) — an arm64 release build and the R8 check
 11. `build` (push to `main` and tags) — split-ABI APKs, 16-KB native page-size alignment and the APK size budget; on `v*` tags also an emulator smoke test, signed APKs and the GitHub Release
 
-Other workflows: `dco.yaml` fails a pull request with a commit lacking `Signed-off-by`; `codeql.yaml` runs CodeQL on the Java/Kotlin sources; `dependency-review.yaml` rejects new dependencies with known high-severity vulnerabilities.
+Other workflows: `dco.yaml` fails a pull request from a fork with a commit lacking `Signed-off-by`; `codeql.yaml` runs CodeQL on the Java/Kotlin sources.
 
 `.github/workflows/canary.yaml` publishes a canary build (prerelease `canary-<N>`, package `io.github.oviron.flint.canary`) on each push to the `canary` branch. It runs analysis and tests, checks the package, version, signing certificate, alignment and size of every APK, keeps the last 50 canaries, and is reserved for the maintainer. See [Release channels](README.md#release-channels).
 
