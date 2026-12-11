@@ -237,7 +237,12 @@ class ProfileApplier {
         if (!stopOnFailure) return ApplyVerdict.refused;
         if (reason.isNotEmpty) _ui.showNotifier(reason);
         if (_ref.read(isStartProvider)) {
-          final stop = _run.stopInTurn();
+          // Only while no apply was taken since this refusal: a restart's
+          // working apply may come first, and the tunnel runs on it.
+          final refusedAt = _ref.read(appliedCoreProvider).accepts;
+          final stop = _run.stopInTurn(
+            stillDue: () => _ref.read(appliedCoreProvider).accepts == refusedAt,
+          );
           // Inside a turn of the profile lane (an edit's apply) and not of
           // the status lane, the stop waits for that turn to end rather
           // than hold it: what the status lane runs meanwhile (a restart, a

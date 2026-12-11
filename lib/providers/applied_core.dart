@@ -39,6 +39,11 @@ class AppliedCore {
   /// with it.
   final AccessControlProps? accessControl;
 
+  /// How many configs the core has taken from the app's applies this
+  /// session: what was decided on an apply's refusal holds only while no
+  /// apply was taken since.
+  final int accepts;
+
   const AppliedCore({
     this.config,
     this.profileId,
@@ -47,6 +52,7 @@ class AppliedCore {
     this.setupState,
     this.applying = false,
     this.accessControl,
+    this.accepts = 0,
   });
 
   AppliedCore _copyWith({
@@ -57,6 +63,7 @@ class AppliedCore {
     Object? setupState = _keep,
     bool? applying,
     Object? accessControl = _keep,
+    int? accepts,
   }) => AppliedCore(
     config: identical(config, _keep)
         ? this.config
@@ -71,6 +78,7 @@ class AppliedCore {
     accessControl: identical(accessControl, _keep)
         ? this.accessControl
         : accessControl as AccessControlProps?,
+    accepts: accepts ?? this.accepts,
   );
 }
 
@@ -96,6 +104,7 @@ class AppliedCoreNotifier extends Notifier<AppliedCore> {
     lan: lan,
     setupState: setupState,
     accessControl: accessControl,
+    accepts: state.accepts + 1,
   );
 
   /// The core took an update that listens on [port], with or without the

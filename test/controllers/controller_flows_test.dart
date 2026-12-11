@@ -145,10 +145,13 @@ void main() {
       expect(calls, contains('core.shutdown'));
     });
 
-    test('an edit\'s apply that must stop the tunnel while a restart waits '
-        'for it: neither waits for the other', () async {
+    // An edit in the profile lane whose apply is refused while a restart
+    // waits for that lane: the tunnel runs on no config this run accepted,
+    // so the refusal asks for a stop, which runs once the turn ends.
+    Future<Harness> refusedWhileRestarting({
+      required void Function(Harness h) afterRefusal,
+    }) async {
       final h = harness();
-      // The tunnel runs on no config this run accepted: a refusal stops it.
       h.read(runStateProvider.notifier).report(DateTime.now());
       h.read(startupGateProvider).open();
       h.transactions.refuse[first.id] = 'bad rule';
@@ -157,16 +160,44 @@ void main() {
       final editing = h.read(profileQueueProvider).run(() async {
         await edit.future;
         await h.applier.applyProfile(force: true);
+        afterRefusal(h);
       });
       final restart = h.run.restartCore();
       await Future<void>.delayed(const Duration(milliseconds: 20));
       edit.complete();
 
       await Future.wait([editing, restart]).timeout(const Duration(seconds: 5));
-      // The stop the refusal asked for runs once the restart is through.
-      await h.run.updateStatus(false).timeout(const Duration(seconds: 5));
+      // Whatever was queued behind them is through: no stop of the test's.
+      await h
+          .read(statusQueueProvider)
+          .run(() async {})
+          .timeout(const Duration(seconds: 5));
+      return h;
+    }
+
+    test('an edit\'s refusal that must stop the tunnel and a restart waiting '
+        'for it: neither waits for the other, and the stop is made', () async {
+      // The new core does not connect: nothing the restart applies.
+      final h = await refusedWhileRestarting(
+        afterRefusal: (h) => h.core.preloadAnswer = 'gone',
+      );
+
       expect(calls, contains('core.shutdown'));
       expect(calls, contains('core.stopListener'));
+      expect(h.read(isStartProvider), isFalse);
+    });
+
+    test('a refusal\'s stop that a restart\'s working apply overtook is '
+        'dropped', () async {
+      // The restart's apply takes the profile.
+      final h = await refusedWhileRestarting(
+        afterRefusal: (h) => h.transactions.refuse.clear(),
+      );
+
+      final up = calls.lastIndexOf('core.startListener');
+      expect(up, isNonNegative);
+      expect(calls.sublist(up), isNot(contains('core.stopListener')));
+      expect(h.read(isStartProvider), isTrue);
     });
   });
 

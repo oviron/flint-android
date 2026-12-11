@@ -84,9 +84,17 @@ class RunController {
 
   /// Stops in turn without waiting for the launch: for an apply that cannot
   /// go on (the first config of a run refused), which the launch may run.
-  Future<void> stopInTurn() {
+  /// What asked for it may be overtaken by its turn: [stillDue] says so,
+  /// and the tunnel stays.
+  Future<void> stopInTurn({bool Function()? stillDue}) {
     final lane = _ref.read(statusQueueProvider)..ask(false);
-    return lane.run(() => _updateStatus(false));
+    return lane.run(() async {
+      if (stillDue != null && !stillDue()) {
+        commonPrint.log('stop dropped: what asked for it was overtaken');
+        return;
+      }
+      await _updateStatus(false);
+    });
   }
 
   // For requests made against a state that may change before they run, such as
