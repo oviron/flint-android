@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:flint/providers/own_route.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/controllers/config_builder.dart';
 import 'package:flint/controllers/profile_applier.dart';
@@ -428,4 +429,7 @@ class _RunOf implements RunView {
 
   @override
   bool get applyingConfig => _ref.read(appliedCoreProvider).applying;
+
+  @override
+  bool get tunnel => _ref.read(ownRouteProvider).tunnel;
 }

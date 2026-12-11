@@ -29,6 +29,9 @@ abstract interface class RunView {
 
   /// A profile's apply is rebuilding the core's config.
   bool get applyingConfig;
+
+  /// The VPN's tunnel takes the app's requests (`OwnRoute.tunnel`).
+  bool get tunnel;
 }
 
 // Before the app attaches its run: stopped, and the app's name for a client.
@@ -46,6 +49,9 @@ class _NoRun implements RunView {
 
   @override
   bool get applyingConfig => false;
+
+  @override
+  bool get tunnel => false;
 }
 
 class Request {
@@ -84,7 +90,11 @@ class Request {
     required bool subscription,
   }) {
     commonPrint.log('$source error ${errorText(error)}');
-    final message = describeNetworkError(error, subscription: subscription);
+    final message = describeNetworkError(
+      error,
+      subscription: subscription,
+      throughVpn: _run.tunnel,
+    );
     if (message == null) throw error;
     throw NetworkFailure(
       message,
@@ -197,7 +207,7 @@ class Request {
       if (_run.applyingConfig) return Result.error(checkIpBusy);
       // Without the tunnel («Только порт») the sites below see the phone's
       // own address, which is not the one of the proxy.
-      if (!OwnRoute.tunnel) return Result.success(null);
+      if (!_run.tunnel) return Result.success(null);
     }
 
     return _askSites(cancelToken);
@@ -230,7 +240,7 @@ class Request {
     // off while it waited for its turn, or while it ran, ends it.
     ({Result<IpInfo?> result, CheckRoute route}) cancelled() =>
         (result: Result<IpInfo?>.error('cancelled'), route: CheckRoute.none);
-    return _checkTurns.takeFor(() => (_run.isStart, OwnRoute.tunnel), () async {
+    return _checkTurns.takeFor(() => (_run.isStart, _run.tunnel), () async {
       if (cancelToken?.isCancelled ?? false) return cancelled();
       onTurn?.call();
       return _checkRoute(cancelToken: cancelToken, onAppAnswer: onAppAnswer);
@@ -244,7 +254,7 @@ class Request {
     final watch = Stopwatch()..start();
     Future<OwnCheck> appProbe() =>
         _ownCheck(answered: (_) => onAppAnswer?.call(watch.elapsed));
-    if (!_run.isStart || !OwnRoute.tunnel) {
+    if (!_run.isStart || !_run.tunnel) {
       final result = await checkIp(cancelToken: cancelToken);
       _logCheck(result, CheckRoute.none);
       return (result: result, route: CheckRoute.none);
@@ -409,13 +419,13 @@ class NetworkFailure implements Exception {
 String? describeNetworkError(
   Object error, {
   bool subscription = false,
-  bool? throughVpn,
+  bool throughVpn = false,
 }) {
   // Through the VPN the phone's network is the tunnel's, which the core
   // answers for: a connection to a subscription it could not take on to the
   // server breaks off, before an answer or during TLS, and the server is what
   // is out of reach, not the phone's network.
-  String lost() => subscription && (throughVpn ?? OwnRoute.tunnel)
+  String lost() => subscription && throughVpn
       ? appLocalizations.subscriptionUnreachable
       : appLocalizations.networkException;
   String? broke(Object? cause) => switch (cause) {

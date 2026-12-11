@@ -1,4 +1,5 @@
 import 'package:flint/models/models.dart';
+import 'package:flint/providers/own_route.dart';
 import 'package:flint/providers/profile_refusal.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -130,6 +131,21 @@ void main() {
 
       expect(calls, ['core.stopListener', 'service.stop', 'core.resetTraffic']);
       expect(h.read(isStartProvider), isFalse);
+    });
+
+    test('the app\'s requests take the tunnel once the service reports it '
+        'up, and leave it with its stop', () async {
+      final h = harness();
+      await h.controller.launch();
+      await h.run.updateStatus(true);
+      expect(h.read(ownRouteProvider).tunnel, isFalse, reason: 'not yet said');
+
+      await h.run.applyRunState(h.service.runTime);
+      expect(h.read(ownRouteProvider).tunnel, isTrue);
+
+      await h.run.updateStatus(false);
+      await h.run.applyRunState(h.service.runTime);
+      expect(h.read(ownRouteProvider).tunnel, isFalse);
     });
 
     test(

@@ -1,4 +1,4 @@
-import 'package:flint/common/http.dart';
+import 'package:flint/providers/own_route.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/quickstart_verification.dart';
@@ -111,7 +111,6 @@ void main() {
   test(
     'the tunnel is judged as it was when the check began, not after',
     () async {
-      addTearDown(() => OwnRoute.tunnel = false);
       final probe = Completer<Result<IpInfo?>>();
       final container = ProviderContainer(
         overrides: [
@@ -123,13 +122,14 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
-      OwnRoute.tunnel = true;
+      final route = container.read(ownRouteProvider.notifier);
+      route.reported(DateTime(2026, 12, 9, 8), vpn: true);
       final verdict = container
           .read(quickStartVerificationProvider.notifier)
           .run();
       // The VPN goes off while the check runs: an answer with no route
       // confirmed is still no working tunnel.
-      OwnRoute.tunnel = false;
+      route.reported(null, vpn: true);
       probe.complete(
         Result.success(const IpInfo(ip: '203.0.113.7', countryCode: 'US')),
       );

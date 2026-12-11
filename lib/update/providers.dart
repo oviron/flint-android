@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flint/providers/own_route.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/providers/applied_core.dart';
 import 'package:flint/providers/config.dart';
@@ -47,7 +48,8 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
 
   // The app's requests go through the tunnel, which the core carries.
   bool _throughTunnel() =>
-      OwnRoute.tunnel && !ref.read(appliedCoreProvider).applying;
+      ref.read(ownRouteProvider).tunnel &&
+      !ref.read(appliedCoreProvider).applying;
 
   String get _currentVersion => globalState.packageInfo.version;
 

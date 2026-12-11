@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flint/providers/own_route.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/controllers/profile_applier.dart';
 import 'package:flint/controllers/proxies_controller.dart';
@@ -327,16 +328,13 @@ class RunController {
     final wasStart = _ref.read(isStartProvider);
     // The service's word, also on a start or a stop from the app, which
     // marks the tunnel before it is there.
-    OwnRoute.reported(
-      startTime,
-      vpn: _ref.read(vpnSettingProvider).enable,
-      changed: () {
-        request.dropConnections();
-        // Up from anywhere (the tile, a network rule, a restore): the check
-        // looks at this tunnel.
-        if (OwnRoute.tunnel) addCheckIp();
-      },
-    );
+    final route = _ref.read(ownRouteProvider.notifier);
+    if (route.reported(startTime, vpn: _ref.read(vpnSettingProvider).enable)) {
+      request.dropConnections();
+      // Up from anywhere (the tile, a network rule, a restore): the check
+      // looks at this tunnel.
+      if (_ref.read(ownRouteProvider).tunnel) addCheckIp();
+    }
     _ref.read(runStateProvider.notifier).report(startTime);
     final tunnel = _ref.read(tunnelRunProvider.notifier);
     if (startTime != null) {

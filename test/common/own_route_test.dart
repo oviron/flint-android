@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flint/providers/own_route.dart';
 import 'package:flint/common/http.dart';
 import 'package:flint/common/own_probe.dart';
 import 'package:flint/common/request.dart';
@@ -166,21 +167,26 @@ void main() {
   });
 
   test('the route changes when the service says so, not before', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final route = container.read(ownRouteProvider.notifier);
     var dropped = 0;
-    void report(DateTime? at, {bool vpn = true}) =>
-        OwnRoute.reported(at, vpn: vpn, changed: () => dropped++);
+    void report(DateTime? at, {bool vpn = true}) {
+      if (route.reported(at, vpn: vpn)) dropped++;
+    }
+
     final start = DateTime(2026, 12, 9, 8);
     report(start);
-    expect((OwnRoute.tunnel, dropped), (true, 1));
+    expect((container.read(ownRouteProvider).tunnel, dropped), (true, 1));
     report(start);
     expect(dropped, 1, reason: 'the same start, said again');
     report(start.add(const Duration(minutes: 1)));
     expect(dropped, 2, reason: 'a new tunnel');
     report(null);
-    expect((OwnRoute.tunnel, dropped), (false, 3));
+    expect((container.read(ownRouteProvider).tunnel, dropped), (false, 3));
     // «Только порт»: the service runs, without a tunnel.
     report(start, vpn: false);
-    expect((OwnRoute.tunnel, dropped), (false, 4));
+    expect((container.read(ownRouteProvider).tunnel, dropped), (false, 4));
   });
 
   group('the check of the GLOBAL watchdog', () {

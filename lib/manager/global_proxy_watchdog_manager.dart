@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flint/providers/own_route.dart';
 import 'package:flint/controllers/proxies_controller.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/core/core.dart';
@@ -80,7 +81,7 @@ class _GlobalProxyWatchdogManagerState
   bool get _enabled => watchdogOn(
     init: ref.read(initProvider),
     running: ref.read(isStartProvider),
-    tunnel: OwnRoute.tunnel,
+    tunnel: ref.read(ownRouteProvider).tunnel,
     coreConnected: ref.read(coreStatusProvider) == CoreStatus.connected,
     mode: ref.read(patchClashConfigProvider).mode,
     global: ref.read(groupsProvider).getGroup(GroupName.GLOBAL.name)?.type,

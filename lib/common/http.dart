@@ -11,26 +11,3 @@ class FlintHttpOverrides extends HttpOverrides {
   HttpClient createHttpClient(SecurityContext? context) =>
       super.createHttpClient(context)..findProxy = (_) => 'DIRECT';
 }
-
-/// The route the app's own requests take, as the service last reported it.
-class OwnRoute {
-  static DateTime? _started;
-
-  /// The VPN's tunnel is up and takes the app's requests: the service has
-  /// confirmed a start, with the VPN and not as «Только порт».
-  static bool tunnel = false;
-
-  /// The service reported [startTime] (null: stopped), with the VPN or not.
-  /// [changed] runs when the route is another than before.
-  static void reported(
-    DateTime? startTime, {
-    required bool vpn,
-    required void Function() changed,
-  }) {
-    final now = startTime != null && vpn;
-    if (startTime == _started && now == tunnel) return;
-    _started = startTime;
-    tunnel = now;
-    changed();
-  }
-}
