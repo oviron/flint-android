@@ -63,7 +63,7 @@ Future<bool> claimPort(
 
 /// How a call makes our core open its port: [port] (0: none), where the LAN
 /// and the `bind-address` say ([coreBindAddresses]); whether a port another
-/// program holds stops the call ([refuse], «Только порт») or the call goes
+/// program holds stops the call ([refuse], "Port only") or the call goes
 /// on without it (the VPN, a config); whether the call opens it at once
 /// ([moves]) or only hands it to the core for the next start of its
 /// listeners, which opens it and tries it again then, the claim as it is
@@ -205,7 +205,7 @@ List<InternetAddress> coreBindAddresses({
 
 /// Whether [port] is free where the core serves this device
 /// ([coreLoopback]), for TCP: the one refusal sure enough to make before a
-/// start, as a false one would keep «Только порт» from starting at all. A
+/// start, as a false one would keep "Port only" from starting at all. A
 /// port taken for UDP, on IPv6 or on the LAN's addresses fails the core's
 /// bind, which closes its TCP listener too: the start's check that the core
 /// answers ([coreAnswers]) sees it. The probe lets go of its socket before it
@@ -229,7 +229,7 @@ Future<bool> portFree(
 
 /// Whether [port] is free everywhere the core binds it ([coreBindAddresses]),
 /// for TCP and UDP both, IPv6 tried on its own. Too wary to refuse a start
-/// with (one false «taken» would keep «Только порт» from starting at all),
+/// with (one false "taken" would keep "Port only" from starting at all),
 /// it only decides whether a report of a taken port may go: a conflict for
 /// UDP, on IPv6 or on the LAN's addresses keeps it.
 Future<bool> portFreeEverywhere(
@@ -280,7 +280,7 @@ bool _noIPv6(SocketException e) => const {
   10047, 10049,
 }.contains(e.osError?.errorCode);
 
-/// Whether «Только порт» may listen on [port]: free ([portFree]), tried a
+/// Whether "Port only" may listen on [port]: free ([portFree]), tried a
 /// few times ([tries], [wait]) for a program that lets go of it a moment
 /// later. Our own core's port is told apart by the claim, not here.
 Future<bool> portUsable(

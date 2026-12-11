@@ -78,7 +78,7 @@ final coreFailureProvider = NotifierProvider<CoreFailure, String?>(
 );
 
 /// [message] from the service in the person's words, when it is one the
-/// app knows: «Service disconnected» is the core's process gone.
+/// app knows: "Service disconnected" is the core's process gone.
 String coreFailureText(String message) => switch (message.trim()) {
   'Service disconnected' => appLocalizations.coreServiceDisconnected,
   _ => message,

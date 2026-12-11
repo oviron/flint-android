@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The time for «5 минут назад», so that what is on screen does not go stale:
+/// The time for "5 minutes ago", so that what is on screen does not go stale:
 /// moves on every [Clock.step] while the app is in the foreground.
 final clockProvider = NotifierProvider.autoDispose<Clock, DateTime>(Clock.new);
 

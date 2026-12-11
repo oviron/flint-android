@@ -8,7 +8,7 @@ class OwnRoute {
   final DateTime? started;
 
   /// The VPN's tunnel is up and takes the app's requests: the service has
-  /// confirmed a start, with the VPN and not as «Только порт».
+  /// confirmed a start, with the VPN and not as "Port only".
   final bool tunnel;
 
   const OwnRoute({this.started, this.tunnel = false});

@@ -6,7 +6,7 @@ import 'package:flint/providers/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// When what runs (the tunnel, or «Только порт») started, as the app knows
+/// When what runs (the tunnel, or "Port only") started, as the app knows
 /// it. The one source of the start time: the start flag and the timer are
 /// read from it.
 @immutable
