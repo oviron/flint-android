@@ -202,6 +202,15 @@ fun NetworkResolution.startHeld(): Boolean =
 fun startGoesWithSwitch(switchHandedToApp: Boolean, act: NetworkDecision?): Boolean =
     switchHandedToApp && act == NetworkDecision.START
 
+// Whether the engine runs the start [resolution] wants itself, with the tunnel
+// [running] or not: not one held back for a profile the app could not build,
+// nor one that goes with the profile switch handed to the app ([switchToApp]).
+fun engineStartsItself(resolution: NetworkResolution, running: Boolean, switchToApp: Boolean): Boolean {
+    val target = resolution.profileId?.takeIf { running || resolution.decision == NetworkDecision.START }
+    val withSwitch = startGoesWithSwitch(target != null && switchToApp, actuationOf(resolution, running))
+    return !resolution.startHeld() && !withSwitch
+}
+
 // The tunnel state the engine wants on this network, or null when it leaves
 // the tunnel alone.
 fun engineDesire(decision: NetworkDecision): Boolean? = when (decision) {

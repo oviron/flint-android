@@ -485,6 +485,19 @@ class NetworkRulesEngineTest {
         assertEquals(8L, decideManualSwitch(active = 8, engine = echoed))
     }
 
+    @Test
+    fun theEngineRunsAStartItselfUnlessHeldOrCarriedByTheSwitch() {
+        val start = NetworkResolution(NetworkDecision.START, 8L, emptyMap(), null, bundle = workBundle)
+        // Down, the app open: the switch to 8 carries the start.
+        assertFalse(engineStartsItself(start, running = false, switchToApp = true))
+        // Without the app, or up already (a switch without a start), its own.
+        assertTrue(engineStartsItself(start, running = false, switchToApp = false))
+        assertTrue(engineStartsItself(start, running = true, switchToApp = true))
+        // No profile picked: its own; one the app could not build: held.
+        assertTrue(engineStartsItself(start.copy(profileId = null), running = false, switchToApp = true))
+        assertFalse(engineStartsItself(start.copy(bundle = null), running = false, switchToApp = false))
+    }
+
     // A replay waits for a stop to land; the person may pick a profile
     // meanwhile, which the app writes to the mirror. That is a pick by hand
     // whether or not an apply of the engine's armed the detection, and the

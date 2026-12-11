@@ -5,23 +5,20 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// "Connect at boot" with network rules on: the rules own on and off. Their
-// service starts at boot too (NetworkRulesBootReceiver) and its first decision
-// starts the tunnel with the profile it picks, where it wants it on. A start
-// of the receiver's own would race it with the profile that ran before, as the
-// app's auto-start does not (it waits for the rules' decision).
+// "Connect at boot" starts the tunnel at boot and after an update, network
+// rules on or off: waiting for the rules' first decision could wait forever (a
+// boot in airplane mode reports no network). Where a rule then wants another
+// profile or the VPN off, the engine replays its decision once that start has
+// settled (DecisionReconciler).
 class AutoStartTest {
     @Test
-    fun `a boot starts the tunnel itself only with the rules off`() {
-        for (action in BOOT_ACTIONS) {
-            assertTrue(action, startsAtBoot(action, rulesOn = false))
-            assertFalse(action, startsAtBoot(action, rulesOn = true))
-        }
+    fun `a boot or an update starts the tunnel`() {
+        for (action in BOOT_ACTIONS) assertTrue(action, startsAtBoot(action))
     }
 
     @Test
     fun `nothing else starts it`() {
-        assertFalse(startsAtBoot(Intent.ACTION_SCREEN_ON, rulesOn = false))
-        assertFalse(startsAtBoot(null, rulesOn = false))
+        assertFalse(startsAtBoot(Intent.ACTION_SCREEN_ON))
+        assertFalse(startsAtBoot(null))
     }
 }

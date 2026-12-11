@@ -10,6 +10,9 @@ import io.github.oviron.flint.common.SharedFiles
 import io.github.oviron.flint.common.networkrules.DecisionReconciler
 import io.github.oviron.flint.common.networkrules.EngineProfile
 import io.github.oviron.flint.common.networkrules.RunPhase
+import io.github.oviron.flint.common.networkrules.SettledBy
+import io.github.oviron.flint.common.networkrules.engineStartsItself
+import io.github.oviron.flint.pendingConfig
 import io.github.oviron.flint.common.networkrules.ManualOverride
 import io.github.oviron.flint.common.networkrules.NetworkDecision
 import io.github.oviron.flint.common.networkrules.NetworkResolution
@@ -223,8 +226,10 @@ object NetworkRulesController {
                 manualOverride = ManualOverride.PROFILE
             }
             override = manualOverride
-            // Overridden, the engine wants nothing of the tunnel here.
-            if (override != null) reconciler.decided(number, wants = null, decision = Decided(resolution, active))
+            // Recorded here, under the lock it is made in: a replay of an older
+            // decision finds itself superseded from now on. Overridden, the
+            // engine wants nothing of the tunnel here.
+            record(number, Decided(resolution, active), overridden = override != null)
         }
         publish(
             NetworkRulesStatus(
@@ -240,11 +245,6 @@ object NetworkRulesController {
             ),
         )
         if (override == null) actuate(resolution, active, number)
-        // "Connect at boot" waits for the rules' first decision (BootStart).
-        if (BootStarts.boot.decided(resolution.decision, resolution.startHeld())) {
-            GlobalState.log("network-rules: first decision leaves the VPN as it is; connect at boot starts it")
-            State.request { handleStartServiceAction(RunCause.System) }
-        }
     }
 
     // Each action carries this decision's [number] as its cause, so the run state it
@@ -265,16 +265,9 @@ object NetworkRulesController {
         holdStart(resolution, wanted = actuationOf(resolution.copy(profileId = null), running), act = act)
         // A start Dart runs once its switch has ended, not apart from it.
         val startWithSwitch = startGoesWithSwitch(profileTarget != null && foreground != null, act)
-        // What later settles are held against (onRunStateChanged): a start that
-        // is held back or goes with the switch is not the engine's to run then.
-        mutex.withLock {
-            reconciler.decided(
-                number,
-                engineDesire(resolution.decision),
-                decision = Decided(resolution, active),
-                startsItself = !resolution.startHeld() && !startWithSwitch,
-            )
-        }
+        // A replay sees the tunnel as it is now: recorded again for what later
+        // settles are held against. A decision made meanwhile keeps its own.
+        mutex.withLock { record(number, Decided(resolution, active), overridden = false) }
         // Checked again right before each step that cannot be taken back: a
         // decision made meanwhile acts itself, and a change by hand wins.
         if (profileTarget != null && current(number)) {
@@ -309,6 +302,27 @@ object NetworkRulesController {
         }
     }
 
+    // What later settles are held against (onRunStateChanged); under [mutex]. A
+    // start that is held back or goes with the switch is not the engine's to run.
+    private fun record(number: Long, decided: Decided, overridden: Boolean) {
+        val resolution = decided.resolution
+        reconciler.decided(
+            number,
+            wants = if (overridden) null else engineDesire(resolution.decision),
+            decision = decided,
+            startsItself = engineStartsItself(
+                resolution,
+                running = State.runState == RunState.START,
+                switchToApp = profileSwitchListener != null,
+            ),
+            profile = resolution.profileId,
+        )
+    }
+
+    // The profile the core runs, as its accepted config says; null when unknown.
+    private fun runningProfile(): Long? =
+        runCatching { GlobalState.application.pendingConfig().appliedProfileId() }.getOrNull()
+
     // Whether decision [number] may still act: the latest, and not overridden.
     private suspend fun current(number: Long): Boolean =
         mutex.withLock { reconciler.isLatest(number) && manualOverride == null }
@@ -326,7 +340,13 @@ object NetworkRulesController {
             RunState.START -> RunPhase.RUNNING
             RunState.STOP -> RunPhase.STOPPED
         }
-        val by = (transition.cause as? RunCause.Engine)?.decision
+        val by = when (val cause = transition.cause) {
+            is RunCause.Engine -> SettledBy.Engine(cause.decision)
+            RunCause.System -> SettledBy.System
+            RunCause.User, RunCause.Tile -> SettledBy.Person
+        }
+        // What the core runs, for a start of Android's or Flint's on another profile.
+        val runningProfile = if (by == SettledBy.System && phase == RunPhase.RUNNING) runningProfile() else null
         var changed: NetworkRulesStatus? = null
         val replay = mutex.withLock {
             if (phase != RunPhase.PENDING) {
@@ -337,7 +357,7 @@ object NetworkRulesController {
                     changed = status?.copy(override = next)
                 }
             }
-            val replay = reconciler.settled(phase, by)
+            val replay = reconciler.settled(phase, by, runningProfile)
             val after = afterSettle(
                 replay,
                 overridden = manualOverride != null,
