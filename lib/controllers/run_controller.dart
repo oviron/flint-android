@@ -54,14 +54,19 @@ class RunController {
   /// its stop, which keeps the service's recovery armed, and its start, as
   /// one turn of the lane after the launch. A stop queued ahead wins, and
   /// what brought it may have changed back by its turn: then [stillDue]
-  /// says so, and the tunnel stays. [request]: the network rule's switch it
-  /// is for.
-  Future<void> rebuild({int? request, bool Function()? stillDue}) {
+  /// says so, and the tunnel stays. [proceeding] hears when it goes ahead.
+  /// [request]: the network rule's switch it is for.
+  Future<void> rebuild({
+    int? request,
+    bool Function()? stillDue,
+    void Function()? proceeding,
+  }) {
     final lane = _ref.read(statusQueueProvider);
     return _startup.after(
       () => lane.run(() async {
         if (!_ref.read(isStartProvider)) return;
         if (stillDue != null && !stillDue()) return;
+        proceeding?.call();
         await handleStop(request: request, rebuild: true);
         await _updateStatus(true, request: request);
       }),

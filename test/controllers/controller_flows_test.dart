@@ -211,9 +211,15 @@ void main() {
       await h.run.updateStatus(true);
       calls.clear();
 
-      await h.run.rebuild(stillDue: () => false);
+      var announced = 0;
+      await h.run.rebuild(stillDue: () => false, proceeding: () => announced++);
 
       expect(calls, isEmpty);
+      expect(announced, 0);
+
+      await h.run.rebuild(stillDue: () => true, proceeding: () => announced++);
+      expect(announced, 1);
+      expect(calls.first, 'core.stopListener');
       expect(h.read(isStartProvider), isTrue);
     });
 
