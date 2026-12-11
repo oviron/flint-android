@@ -1,7 +1,9 @@
+import 'dart:io';
 import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flint/providers/port_taken.dart';
 import 'package:flint/controllers/run_controller.dart';
 import 'package:flint/services/profile_queue.dart';
 import 'package:flint/ui/screens/home/tunnel_control.dart';
@@ -263,6 +265,86 @@ void main() {
       expect(calls, contains('service.stop'));
       // The listeners that did not start are stopped once, not again.
       expect(calls.where((c) => c == 'core.stopListener'), hasLength(1));
+    });
+
+    Future<Harness> runningAutoRun({
+      ClashConfig patch = defaultClashConfig,
+    }) async {
+      final h = harness(
+        patch: patch,
+        settings: const AppSettingProps(
+          disclaimerAccepted: true,
+          crashReports: false,
+          usageStats: false,
+          autoRun: true,
+        ),
+      );
+      await h.controller.launch();
+      expect(h.read(isStartProvider), isTrue);
+      calls.clear();
+      h.service.stops.clear();
+      return h;
+    }
+
+    test('a healthy rebuild ends without a final stop', () async {
+      final h = await runningAutoRun();
+
+      await h.run.rebuild().timeout(const Duration(seconds: 5));
+
+      expect(h.service.stops, [true]);
+      expect(h.read(isStartProvider), isTrue);
+    });
+
+    test('a switch to Port only whose port is taken ends the rebuild as a '
+        'final stop', () async {
+      final taken = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(taken.close);
+      final h = await runningAutoRun(
+        patch: defaultClashConfig.copyWith(mixedPort: taken.port),
+      );
+      h.read(vpnSettingProvider.notifier).value = const VpnProps(enable: false);
+
+      await h.run.rebuild().timeout(const Duration(seconds: 10));
+
+      expect(h.service.stops, [true, false]);
+      expect(h.read(isStartProvider), isFalse);
+      expect(h.read(portTakenProvider), taken.port);
+    });
+
+    test('a recovery asked for while a rebuild fails does not start the '
+        'tunnel after its final stop', () async {
+      final h = await runningAutoRun();
+      h.core.listenersStart = false;
+
+      final rebuild = h.run.rebuild();
+      final recovery = h.run.ensureStatus(true, restoring: true);
+      await Future.wait([
+        rebuild,
+        recovery,
+      ]).timeout(const Duration(seconds: 5));
+
+      expect(h.service.stops, [true, false]);
+      expect(calls, isNot(contains('service.start')));
+      expect(calls.where((c) => c == 'core.startListener'), hasLength(1));
+      expect(h.read(isStartProvider), isFalse);
+    });
+
+    test('a crash of the core while the final stop waits for Android is '
+        'not a tunnel lost to bring back', () async {
+      final h = await runningAutoRun();
+      h.core.listenersStart = false;
+      h.service.holdFinalStop = Completer();
+
+      final rebuild = h.run.rebuild();
+      while (!h.service.stops.contains(false)) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      final lost = h.read(tunnelRunProvider.notifier).coreDied();
+      h.service.holdFinalStop!.complete();
+      await rebuild.timeout(const Duration(seconds: 5));
+
+      expect(lost, isFalse);
+      expect(h.read(tunnelRunProvider).lostToCrash, isFalse);
     });
 
     test('a rebuild whose start fails ends as a final stop: off at once, '

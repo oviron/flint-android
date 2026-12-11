@@ -160,10 +160,15 @@ class FakeService extends Fake implements Service {
   /// Whether each stop sent kept the service's recovery armed (a rebuild's).
   final stops = <bool>[];
 
+  /// Holds a final stop (not a rebuild's) until it completes, as Android
+  /// takes its time to answer.
+  Completer<void>? holdFinalStop;
+
   @override
   Future<bool> stop(int request, {bool rebuild = false}) async {
     calls.add('service.stop');
     stops.add(rebuild);
+    if (!rebuild) await holdFinalStop?.future;
     runTime = null;
     return true;
   }
