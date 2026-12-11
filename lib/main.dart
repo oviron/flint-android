@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flint/ingest/init.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/state.dart';
 import 'package:flint/ui/iskra/theme.dart';
@@ -17,7 +16,6 @@ import 'common/common.dart';
 Future<void> main() async {
   try {
     WidgetsFlutterBinding.ensureInitialized();
-    initIngest();
     final version = await system.version;
     final container = await globalState.init(version);
     HttpOverrides.global = FlintHttpOverrides();

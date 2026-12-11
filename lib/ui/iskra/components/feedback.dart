@@ -263,7 +263,10 @@ class ToastCover extends NavigatorObserver {
   }
 }
 
-/// The [ToastCover] of the app's navigator.
+/// The [ToastCover] of the app's navigator. A global, not a provider: it
+/// must be the very observer MaterialApp registers, before any provider
+/// scope is read, and the toast functions take only a BuildContext. There
+/// is one root navigator, so there is one of these, and it never changes.
 final toastCover = ToastCover();
 
 // Runs [show] once no sheet or dialog covers the pages: right away, or

@@ -1,3 +1,7 @@
+import 'package:flint/ingest/happ/happ_fetch.dart';
+import 'package:flint/ingest/happ/happ_module.dart';
+import 'package:flint/ingest/happ/happ_resolver.dart';
+import 'package:flint/ingest/init.dart';
 import 'package:flint/ingest/registry.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -19,43 +23,51 @@ class _FakeFetch implements FetchStrategy {
 }
 
 void main() {
-  setUp(resetIngestRegistry);
-
-  group('resolver registry', () {
-    test('no resolvers -> input passes through unchanged', () {
-      expect(resolveInput('https://h/happ?token=x'), 'https://h/happ?token=x');
+  group('resolvers', () {
+    test('none -> input passes through unchanged', () {
+      final registry = IngestRegistry(fetchStrategy: _FakeFetch());
+      expect(
+        registry.resolve('https://h/happ?token=x'),
+        'https://h/happ?token=x',
+      );
     });
 
-    test('a registered resolver rewrites its input', () {
-      registerResolver(_Rewrite('a', 'b'));
-      expect(resolveInput('a'), 'b');
-      expect(resolveInput('other'), 'other');
+    test('a resolver rewrites its input', () {
+      final registry = IngestRegistry(
+        resolvers: [_Rewrite('a', 'b')],
+        fetchStrategy: _FakeFetch(),
+      );
+      expect(registry.resolve('a'), 'b');
+      expect(registry.resolve('other'), 'other');
     });
 
-    test('first resolver returning non-null wins', () {
-      registerResolver(_Rewrite('a', 'first'));
-      registerResolver(_Rewrite('a', 'second'));
-      expect(resolveInput('a'), 'first');
-    });
-
-    test('reset clears resolvers', () {
-      registerResolver(_Rewrite('a', 'b'));
-      resetIngestRegistry();
-      expect(resolveInput('a'), 'a');
+    test('the first resolver returning non-null wins', () {
+      final registry = IngestRegistry(
+        resolvers: [_Rewrite('a', 'first'), _Rewrite('a', 'second')],
+        fetchStrategy: _FakeFetch(),
+      );
+      expect(registry.resolve('a'), 'first');
     });
   });
 
-  group('fetch strategy registry', () {
-    test('dispatches to the registered strategy', () async {
-      final fake = _FakeFetch();
-      registerFetchStrategy(fake);
-      final res = await fetchSubscription('https://h/sub');
-      expect(res.body, 'body-of:https://h/sub');
-      expect(fake.calls, 1);
-    });
+  test('a fetch goes to the strategy', () async {
+    final fake = _FakeFetch();
+    final registry = IngestRegistry(fetchStrategy: fake);
+    final res = await registry.fetch('https://h/sub');
+    expect(res.body, 'body-of:https://h/sub');
+    expect(fake.calls, 1);
+  });
 
-    test('no strategy set -> StateError (app must init)', () {
-      expect(() => fetchSubscription('https://h/sub'), throwsStateError);
+  test('the Happ module brings its resolver and its fetch', () {
+    final registry = happIngestRegistry((url, {headers}) async {
+      fail('not fetched here');
     });
+    expect(registry.resolvers.single, isA<HappResolver>());
+    expect(registry.fetchStrategy, isA<HappFetchStrategy>());
+  });
+
+  test('the app ingests through the Happ module', () {
+    expect(appIngestRegistry.resolvers.single, isA<HappResolver>());
+    expect(appIngestRegistry.fetchStrategy, isA<HappFetchStrategy>());
   });
 }

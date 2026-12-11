@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flint/telemetry/telemetry.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// The app's [Telemetry], for code that has a Ref; tests override it.
+final telemetryProvider = Provider<Telemetry>((ref) => telemetry);
+
 /// Crashes kept on the phone while reports were off: the home card offers
 /// to send them.
 final pendingCrashesProvider =
@@ -12,7 +15,8 @@ final pendingCrashesProvider =
 
 class PendingCrashesNotifier extends AsyncNotifier<List<PendingCrash>> {
   @override
-  Future<List<PendingCrash>> build() => telemetry.pendingCrashes();
+  Future<List<PendingCrash>> build() =>
+      ref.watch(telemetryProvider).pendingCrashes();
 
   bool _sending = false;
 
@@ -23,7 +27,9 @@ class PendingCrashesNotifier extends AsyncNotifier<List<PendingCrash>> {
     if (_sending || shown.isEmpty) return 0;
     _sending = true;
     try {
-      return await telemetry.sendPendingCrashes([for (final c in shown) c.id]);
+      return await ref.read(telemetryProvider).sendPendingCrashes([
+        for (final c in shown) c.id,
+      ]);
     } finally {
       _sending = false;
       ref.invalidateSelf();
@@ -31,17 +37,17 @@ class PendingCrashesNotifier extends AsyncNotifier<List<PendingCrash>> {
   }
 
   Future<void> discard() async {
-    await telemetry.discardPendingCrashes();
+    await ref.read(telemetryProvider).discardPendingCrashes();
     state = const AsyncData([]);
   }
 }
 
 /// What waits on the phone to be sent, for the settings page.
 final telemetryQueueProvider = FutureProvider.autoDispose<TelemetryQueue>(
-  (ref) => telemetry.queueState(),
+  (ref) => ref.watch(telemetryProvider).queueState(),
 );
 
 /// Whether this build reports at all (false for a package that is not ours).
 final telemetryAvailableProvider = FutureProvider<bool>(
-  (ref) => telemetry.available(),
+  (ref) => ref.watch(telemetryProvider).available(),
 );

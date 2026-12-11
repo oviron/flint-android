@@ -26,9 +26,9 @@ class DiagSource {
   /// The profile edits Diagnostics makes go through the editor's
   /// ([ProfileEditRepo]).
   const DiagSource({
-    this.edits = _noEdits,
-    this.controller = _noController,
-    this.run = _noRun,
+    required this.edits,
+    required this.controller,
+    required this.run,
   });
 
   final ProfileEditRepo Function() edits;
@@ -38,15 +38,6 @@ class DiagSource {
 
   /// What runs, for a restart of the core.
   final RunController Function() run;
-
-  static ProfileEditRepo _noEdits() =>
-      throw StateError('Diagnostics has no profile editor here');
-
-  static AppController _noController() =>
-      throw StateError('Diagnostics has no app controller here');
-
-  static RunController _noRun() =>
-      throw StateError('Diagnostics has no run controller here');
 
   Future<List<TrackerInfo>> connections() => coreController.getConnections();
 
