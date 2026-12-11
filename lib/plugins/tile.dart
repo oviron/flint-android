@@ -8,7 +8,8 @@ import 'package:flutter/services.dart';
 abstract mixin class TileListener {
   /// [restoring]: the service brings back a tunnel that died. [request]: the
   /// number the start that carries it out echoes to the service.
-  void onStart({bool restoring = false, int? request}) {}
+  /// [decision]: a network rule's start, numbered with its decision.
+  void onStart({bool restoring = false, int? request, int? decision}) {}
 
   void onStop({int? request}) {}
 }
@@ -24,7 +25,7 @@ class Tile {
 
   final ObserverList<TileListener> _listeners = ObserverList<TileListener>();
 
-  // A start comes as {restoring, request}, a stop as its request.
+  // A start comes as {restoring, request, decision}, a stop as its request.
   Future<void> _methodCallHandler(MethodCall call) async {
     final args = call.arguments is Map
         ? (call.arguments as Map).cast<String, Object?>()
@@ -35,6 +36,7 @@ class Tile {
           listener.onStart(
             restoring: args['restoring'] == true,
             request: args['request'] as int?,
+            decision: args['decision'] as int?,
           );
           break;
         case 'stop':

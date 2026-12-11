@@ -597,6 +597,57 @@ void main() {
       expect(h.read(isStartProvider), isFalse);
     });
 
+    // A rule that turns the VPN on with no profile switch hands its start
+    // over as the tile does (TileManager), numbered with its decision; it
+    // waits for the launch while the phone moves to a network whose rule
+    // keeps the VPN off.
+    test('a network rule\'s plain start queued behind the launch goes once '
+        'a later decision keeps the VPN off', () async {
+      final h = harness();
+      final decisions = h.read(engineDecisionsProvider);
+      decisions.heard(
+        NetworkRulesPlugin.parseStatus({'decision': 'START', 'number': 1}),
+      );
+
+      final launch = h.controller.launch();
+      final start = h.run.want(
+        true,
+        source: WishSource.service,
+        request: 7,
+        stands: ruleStartGuard(decisions, 1),
+      );
+      decisions.heard(
+        NetworkRulesPlugin.parseStatus({'decision': 'STOP', 'number': 2}),
+      );
+      // The service carries the stop out too, the tunnel off or not.
+      final stop = h.run.want(false, source: WishSource.service, request: 8);
+      await Future.wait([launch, start, stop]);
+
+      expect(calls, ['core.preload', 'apply 1']);
+      expect(h.read(isStartProvider), isFalse);
+    });
+
+    // Every stop the rules decide reaches the app, the tunnel off too.
+    test(
+      'a network rule\'s stop with nothing running changes nothing',
+      () async {
+        final h = harness();
+        await h.controller.launch();
+        calls.clear();
+
+        await h.run.want(false, source: WishSource.service, request: 8);
+
+        expect(calls, isEmpty);
+        expect(h.service.stops, isEmpty);
+        expect(h.read(isStartProvider), isFalse);
+      },
+    );
+
+    test('a start not of a network rule has no guard', () {
+      final h = harness();
+      expect(ruleStartGuard(h.read(engineDecisionsProvider), null), isNull);
+    });
+
     test('with the rules on, a tunnel that runs already is the service\'s to '
         'stop, not the launch\'s', () async {
       final h = harness(

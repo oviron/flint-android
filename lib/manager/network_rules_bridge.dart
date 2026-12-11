@@ -155,7 +155,8 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
                           true,
                           source: WishSource.service,
                           request: request,
-                          stands: () => _decisions.startStands(
+                          stands: ruleStartGuard(
+                            _decisions,
                             number,
                             profileId: profileId,
                           ),
@@ -200,6 +201,22 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
 final engineDecisionsProvider = Provider<EngineDecisions>(
   (_) => EngineDecisions(),
 );
+
+/// The guard of a network rule's start ([RunWish.stands]), handed over as
+/// decision [decision], with its profile switch to [profileId] or as the
+/// tile's start without one: it stands while no later decision says
+/// otherwise ([EngineDecisions.startStands]). Null for any other start. The
+/// service also carries out every stop the rules decide, the tunnel off
+/// too, which supersedes a start queued before it; a switch's start is asked
+/// for only once the switch ends, after such a stop, and this guard is what
+/// drops it then.
+bool Function()? ruleStartGuard(
+  EngineDecisions decisions,
+  int? decision, {
+  int? profileId,
+}) => decision == null
+    ? null
+    : () => decisions.startStands(decision, profileId: profileId);
 
 /// A network rule's profile switches with the app open, one at a time, and
 /// the mirror writes that wait for them. The mirror shows the active profile:
