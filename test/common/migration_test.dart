@@ -7,6 +7,7 @@ import 'package:flint/common/accepted.dart';
 import 'package:flint/common/constant.dart';
 import 'package:flint/common/file.dart';
 import 'package:flint/common/migration.dart';
+import 'package:flint/common/path.dart';
 import 'package:flint/common/preferences.dart';
 import 'package:flint/common/print.dart';
 import 'package:flint/database/database.dart';
@@ -545,6 +546,22 @@ void main() {
           ),
           throwsA(isA<FileSystemException>()),
         );
+      });
+
+      // A launch would try it again; after the commit nothing would, and
+      // the restore marks every profile edited, which the repair leaves.
+      test('a pasted link\'s profile the repair cannot read refuses the '
+          'archive', () async {
+        await putProfile(1, flintAloneFile(quickStartEnvelope()));
+        final original = File(join(dir.path, originalFileName('1')))
+          ..createSync(recursive: true)
+          ..writeAsBytesSync(notUtf8);
+
+        await expectLater(
+          migrateArchive(profiles(), version: 4),
+          throwsA(isA<QuickStartNotRepaired>()),
+        );
+        expect(original.readAsBytesSync(), notUtf8);
       });
 
       test('an app set that does not move refuses the archive, its set '

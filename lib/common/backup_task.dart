@@ -282,10 +282,13 @@ Future<T> _refusingDamaged<T>(Future<T> Function() read) async {
   }
 }
 
-// An app set that cannot move refuses the backup ([migrateArchive]).
+// An app set that cannot move, or a profile the Quick Start repair cannot
+// read, refuses the backup ([migrateArchive]).
 Future<void> _refusingUnmoved(Future<void> Function() migrate) async {
   try {
     await migrate();
+  } on QuickStartNotRepaired catch (e) {
+    throw BackupRefusedException(BackupRefusal.invalid, detail: '$e');
   } on AppSetNotMoved catch (e) {
     // No room is the device's, said by stageBackup.
     if (_noRoom(e.cause)) throw e.cause;

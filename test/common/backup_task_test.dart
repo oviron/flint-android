@@ -485,6 +485,21 @@ void main() {
       expect(Directory(join(root.path, 'restore')).existsSync(), isFalse);
     });
 
+    test('a pasted link\'s profile whose last download does not read '
+        'refuses the backup: its repair would never run', () async {
+      await writeLocalProfile(flintAloneFile(quickStartEnvelope()));
+      final original = profileFile(home, originalFileName('1'));
+      await original.create(recursive: true);
+      await original.writeAsBytes([0xff, 0xfe, 0x00, 0xc3]);
+      final zip = await backUp(
+        ['1.yaml', originalFileName('1')],
+        configMap: const {'version': 4},
+      );
+
+      await expectLater(restoreApart(zip), invalid);
+      expect(Directory(join(root.path, 'restore')).existsSync(), isFalse);
+    });
+
     test('no room to write the app set into its file is said as that, not '
         'as a bad backup: nothing staged', () async {
       await Directory(join(home, 'profiles')).create(recursive: true);
