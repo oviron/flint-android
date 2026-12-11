@@ -82,20 +82,36 @@ class RunController {
     return lane.run(() => _updateStatus(true, kind: _StartKind.applying));
   }
 
-  /// Stops in turn without waiting for the launch: for an apply that cannot
-  /// go on (the first config of a run refused), which the launch may run.
-  /// What asked for it may be overtaken by its turn: [stillDue] says so,
-  /// and the tunnel stays.
-  Future<void> stopInTurn({bool Function()? stillDue}) {
-    final lane = _ref.read(statusQueueProvider)..ask(false);
-    return lane.run(() async {
-      if (stillDue != null && !stillDue()) {
-        commonPrint.log('stop dropped: what asked for it was overtaken');
-        return;
-      }
-      await _updateStatus(false);
-    });
-  }
+  // The listeners this session started on the core and has not stopped:
+  // with a config the core took, what actually runs from the app. A
+  // restart's shutdown takes them with the old process.
+  bool _listenersUp = false;
+
+  /// For an apply refused before any config of this run was taken: in its
+  /// turn of the lane, without waiting for the launch (which may run it),
+  /// stops what shows as running when nothing actually runs, that is when
+  /// no config the core took is known or its listeners are not up. A start
+  /// that came first in the lane and runs is left as it is. Not a stop
+  /// asked for: what was last asked (a start) stays the last word, for a
+  /// recovery after a crash. Logs what it found either way.
+  Future<void> stopIfNothingRuns() =>
+      _ref.read(statusQueueProvider).run(() async {
+        if (!_ref.read(isStartProvider)) {
+          commonPrint.log('refused apply: nothing shows as running');
+          return;
+        }
+        final config = _ref.read(appliedCoreProvider).config;
+        if (config != null && _listenersUp) {
+          commonPrint.log('refused apply: what runs since was taken; kept');
+          return;
+        }
+        commonPrint.log(
+          'refused apply: shown running with '
+          '${config == null ? 'no config the core took' : 'no listeners up'}'
+          '; stopping',
+        );
+        await _updateStatus(false);
+      });
 
   // For requests made against a state that may change before they run, such as
   // a tile action queued behind the stop before it, or one sent while the
@@ -189,6 +205,7 @@ class RunController {
     // Only the tunnel closes: the core keeps its port (listener.Cleanup),
     // which stays ours.
     await _core.stopListener();
+    _listenersUp = false;
     // :remote closes the core's connections once the tunnel is down
     // (stopWithCore), whoever asked for the stop.
     if (id != null) await _service?.stop(id, rebuild: rebuild);
@@ -259,13 +276,23 @@ class RunController {
     starter?.awaitStart(id);
     final (:started, taken: _) = await _core.startListener(port: port);
     if (!started) {
-      runState.revert(before);
       starter?.awaitStart(null);
       // Refused, or the core did not answer on its port: its listeners
       // stay down.
       await _core.stopListener();
+      _listenersUp = false;
+      if (before == null) {
+        runState.revert(before);
+        return false;
+      }
+      // What ran before went with the listeners: shown off, as it is, and
+      // the service's tunnel, which would pass nothing, stopped too.
+      _ref.read(tunnelRunProvider.notifier).down();
+      await handleStop(request: request);
+      runState.report(null);
       return false;
     }
+    _listenersUp = true;
     // The first start asks for the VPN in Android's own dialog.
     if (starter != null && id != null) {
       await overFlint(() => starter.start(id));
@@ -470,6 +497,8 @@ class RunController {
     // could take it after the new one took the restart's. In turn with the
     // profile lane; asked from within its turn, it runs there.
     await _ref.read(profileQueueProvider).run(() => _core.shutdown(true));
+    // The old process took its listeners with it.
+    _listenersUp = false;
     _proxies.clearDelay();
     await connectCore();
     // Nothing to set up or start without it; Home says why.

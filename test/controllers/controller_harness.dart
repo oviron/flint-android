@@ -109,12 +109,15 @@ class FakeCore extends Fake implements CoreController {
   @override
   Future<List<ExternalProvider>> getExternalProviders() async => const [];
 
+  /// Whether the listeners open their port when started.
+  bool listenersStart = true;
+
   @override
   Future<({bool started, bool taken})> startListener({
     required PortUse port,
   }) async {
     calls.add('core.startListener');
-    return (started: true, taken: false);
+    return (started: listenersStart, taken: false);
   }
 
   @override
