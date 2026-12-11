@@ -8,8 +8,10 @@ import 'package:archive/archive.dart';
 import 'package:drift/native.dart';
 import 'package:flint/common/app_localizations.dart';
 import 'package:flint/common/backup_task.dart';
+import 'package:flint/common/future.dart';
 import 'package:flint/common/migration.dart';
 import 'package:flint/common/path.dart';
+import 'package:flint/common/restore_transaction.dart';
 import 'package:flint/database/database.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/reapply.dart';
@@ -87,6 +89,7 @@ void main() {
     await writeBackup(
       zip,
       homeDirPath: home,
+      databasePath: join(home, 'database.sqlite'),
       configMap: configMap,
       fileNames: fileNames,
       tempFilePath: () async => join(root.path, 'temp${temps++}'),
@@ -94,13 +97,43 @@ void main() {
     return zip;
   }
 
-  Future<MigrationData> restoreTo(String zip, String to) => restoreBackup(
-    zip,
-    restoreDirPath: join(root.path, 'restore'),
-    homeDirPath: to,
-    openDatabase: (dir) =>
-        Database(NativeDatabase(File(join(dir, 'database.sqlite')))),
-  );
+  Database openAt(String dir, {String name = 'database.sqlite'}) =>
+      Database(NativeDatabase(File(join(dir, name))));
+
+  // Staged, then committed to [to] as the app does.
+  Future<MigrationData> restoreTo(String zip, String to) async {
+    final staging = join(to, 'restore');
+    final data = await stageBackup(
+      zip,
+      stagingDirPath: staging,
+      openDatabase: openAt,
+    );
+    await Directory(to).create(recursive: true);
+    final db = openAt(to);
+    try {
+      await commitRestore(
+        RestoreTarget(
+          homeDirPath: to,
+          stagingDirPath: staging,
+          database: db,
+          saveConfig: (_) async {},
+          importPreferences: (_) async {},
+          sync: (_) async {},
+          openStaged: openAt,
+        ),
+        RestoreJournal(
+          override: true,
+          fromSibling: false,
+          config: null,
+          restoredAt: DateTime.utc(2026, 6),
+        ),
+        hold: SerialQueue(),
+      );
+    } finally {
+      await db.close();
+    }
+    return data;
+  }
 
   Future<void> restore(String zip, String to) async {
     final data = await restoreTo(zip, to);
@@ -155,6 +188,32 @@ void main() {
     expect(profileFile(home, originalFileName('1')).existsSync(), isFalse);
     expect(profileFile(home, releasedAppsFileName('1')).existsSync(), isFalse);
     expect(await update(home), contains('PROCESS-NAME,org.web,DIRECT'));
+  });
+
+  test('a backup takes the database as it was at one moment, with the files '
+      'of its rows', () async {
+    await Directory(join(home, 'profiles')).create(recursive: true);
+    await writeProfile();
+    final live = openAt(home);
+    final snapshot = join(root.path, 'snapshot.sqlite');
+
+    final files = await snapshotDatabase(live, snapshot);
+    // Added after the copy: neither its row nor its file goes in.
+    await live.profiles.put(
+      const Profile(
+        id: 2,
+        label: 'p2',
+        url: 'https://subs.test/2',
+        autoUpdateDuration: Duration(hours: 1),
+      ).toCompanion(),
+    );
+    await live.close();
+
+    expect(files, profileBackupFiles(1));
+    expect(await databaseUserVersion(File(snapshot)), databaseSchemaVersion);
+    final copy = openAt(dirname(snapshot), name: basename(snapshot));
+    expect((await copy.profilesDao.all().get()).map((item) => item.id), [1]);
+    await copy.close();
   });
 
   // A database as schema v12 kept it: profile [id]'s app set in its row.
@@ -212,12 +271,10 @@ void main() {
     // are not loaded there.
     Future<MigrationData> restoreApart(String zip) {
       final restoreDir = join(root.path, 'restore');
-      final to = home;
       return Isolate.run(
-        () => restoreBackup(
+        () => stageBackup(
           zip,
-          restoreDirPath: restoreDir,
-          homeDirPath: to,
+          stagingDirPath: restoreDir,
           openDatabase: (dir) =>
               Database(NativeDatabase(File(join(dir, 'database.sqlite')))),
         ),
@@ -371,10 +428,9 @@ void main() {
           'database.sqlite': List.filled(100, 0),
         });
         await expectLater(
-          restoreBackup(
+          stageBackup(
             zip,
-            restoreDirPath: join(root.path, 'restore'),
-            homeDirPath: home,
+            stagingDirPath: join(root.path, 'restore'),
             openDatabase: (_) => throw SqliteException(
               extendedResultCode: 14,
               message: 'cannot open',

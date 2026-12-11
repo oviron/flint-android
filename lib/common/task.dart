@@ -429,8 +429,23 @@ Future<List<String>> _shakingProfileTask(
   final scriptIds = data.b;
   final token = data.c;
   BackgroundIsolateBinaryMessenger.ensureInitialized(token);
-  final profilesDir = Directory(await appPath.profilesPath);
-  final scriptsDir = Directory(await appPath.scriptsDirPath);
+  return storeFilesExcept(
+    profilesDir: await appPath.profilesPath,
+    scriptsDir: await appPath.scriptsDirPath,
+    profileIds: profileIds,
+    scriptIds: scriptIds,
+  );
+}
+
+/// The files in [profilesDir] and [scriptsDir] of no profile in [profileIds]
+/// and no script in [scriptIds]; what is kept beside a profile file, in
+/// folders, stays.
+List<String> storeFilesExcept({
+  required String profilesDir,
+  required String scriptsDir,
+  required Iterable<int> profileIds,
+  required Iterable<int> scriptIds,
+}) {
   final List<String> targets = [];
   void scanDirectory(
     Directory dir,
@@ -454,8 +469,8 @@ Future<List<String>> _shakingProfileTask(
     }
   }
 
-  scanDirectory(profilesDir, profileIds, skipProvidersFolder: true);
-  scanDirectory(scriptsDir, scriptIds);
+  scanDirectory(Directory(profilesDir), profileIds, skipProvidersFolder: true);
+  scanDirectory(Directory(scriptsDir), scriptIds);
   return targets;
 }
 

@@ -38,13 +38,21 @@ class SerialQueue {
   final Object _zoneKey = Object();
   Future<void> _tail = Future.value();
   Object? _running;
+  Object? _halted;
+
+  /// Stops the lane for good: every task waiting and every one asked for
+  /// later fails with [reason] instead of running. For work left half done
+  /// that no task may build on, until the app starts again.
+  void halt(Object reason) => _halted ??= reason;
 
   Future<T> run<T>(Future<T> Function() task, {bool reentrant = true}) {
     final caller = Zone.current[_zoneKey];
     if (reentrant && caller != null && identical(caller, _running)) {
+      if (_halted case final reason?) return Future.error(reason);
       return task();
     }
     final result = _tail.then((_) {
+      if (_halted case final reason?) throw reason;
       final token = Object();
       _running = token;
       return runZoned(task, zoneValues: {_zoneKey: token}).whenComplete(() {

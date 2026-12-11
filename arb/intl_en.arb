@@ -106,7 +106,6 @@
   "vpnReestablishing": "Reconnecting to apply the change. Active connections briefly drop.",
   "vpnRestoringTunnel": "Restoring the tunnel…",
   "unknownNetworkError": "Unknown network error",
-  "restoreException": "Recovery exception",
   "networkException": "Network exception, please check your connection and try again",
   "serverHttpError": "Server responded with HTTP {code}",
   "subscriptionUnreachable": "The subscription server can't be reached",
@@ -1323,6 +1322,18 @@
   "setBackupRestoreFile": "Restore from a file",
   "setBackupDone": "Backup saved",
   "setRestoreDone": "Data restored",
+  "setRestoreNotApplied": "Data restored, but the core did not take it and keeps the previous config: {reason}",
+  "@setRestoreNotApplied": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
+  "restoreNotFinished": "A restore was cut off and could not be finished, so the data is half restored: {reason}. Start the app again to finish it.",
+  "@restoreNotFinished": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
   "setSectionRestore": "When restoring",
   "setRestoreMerge": "Merge",
   "setRestoreReplace": "Replace",

@@ -11,13 +11,13 @@ extension NetworkRulesCacheControllerExt on AppController {
   // Reuses the foreground generation path (getProfileWithId + _finishConfig),
   // so a cached profile is the one applied live, its subscriptions read from
   // the copy the last apply fetched. Runs in the profile-edit queue: it never
-  // reads a file an edit has saved but the core has not yet accepted.
-  Future<Map<int, NetworkRulesBundle>> rebuildNetworkRulesCache(
-    Set<int> profileIds,
-  ) => globalState.profileQueue.run(
-    () => _rebuildNetworkRulesCache(profileIds),
-    // Set off by a change an apply makes, it reads files once that settles.
-    reentrant: false,
+  // reads a file an edit has saved but the core has not yet accepted. The
+  // rules are read in the same turn, from the database (bakeInTurn).
+  Future<({List<NetworkRule> rules, Map<int, NetworkRulesBundle> bundles})>
+  rebuildNetworkRulesCache() => bakeInTurn(
+    globalState.profileQueue,
+    rules: () => database.networkRulesDao.watchAll().first,
+    bake: _rebuildNetworkRulesCache,
   );
 
   Future<Map<int, NetworkRulesBundle>> _rebuildNetworkRulesCache(

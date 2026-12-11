@@ -106,7 +106,6 @@
   "vpnReestablishing": "正在重新连接以应用更改。当前连接会短暂中断。",
   "vpnRestoringTunnel": "正在恢复隧道…",
   "unknownNetworkError": "未知网络错误",
-  "restoreException": "恢复异常",
   "networkException": "网络异常，请检查连接后重试",
   "serverHttpError": "服务器返回 HTTP {code}",
   "subscriptionUnreachable": "无法连接订阅服务器",
@@ -1323,6 +1322,18 @@
   "setBackupRestoreFile": "从文件恢复",
   "setBackupDone": "备份已保存",
   "setRestoreDone": "数据已恢复",
+  "setRestoreNotApplied": "数据已恢复，但核心未接受，仍在使用之前的配置：{reason}",
+  "@setRestoreNotApplied": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
+  "restoreNotFinished": "恢复被中断且未能完成，数据只恢复了一部分：{reason}。请重新启动应用以完成恢复。",
+  "@restoreNotFinished": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
   "setSectionRestore": "恢复时",
   "setRestoreMerge": "合并",
   "setRestoreReplace": "替换",

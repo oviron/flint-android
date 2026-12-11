@@ -849,16 +849,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Recovery exception`
-  String get restoreException {
-    return Intl.message(
-      'Recovery exception',
-      name: 'restoreException',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Network exception, please check your connection and try again`
   String get networkException {
     return Intl.message(
@@ -8410,6 +8400,26 @@ class AppLocalizations {
       name: 'setRestoreDone',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `Data restored, but the core did not take it and keeps the previous config: {reason}`
+  String setRestoreNotApplied(Object reason) {
+    return Intl.message(
+      'Data restored, but the core did not take it and keeps the previous config: $reason',
+      name: 'setRestoreNotApplied',
+      desc: '',
+      args: [reason],
+    );
+  }
+
+  /// `A restore was cut off and could not be finished, so the data is half restored: {reason}. Start the app again to finish it.`
+  String restoreNotFinished(Object reason) {
+    return Intl.message(
+      'A restore was cut off and could not be finished, so the data is half restored: $reason. Start the app again to finish it.',
+      name: 'restoreNotFinished',
+      desc: '',
+      args: [reason],
     );
   }
 

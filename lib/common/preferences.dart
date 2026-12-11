@@ -96,9 +96,55 @@ class Preferences {
     return Config.fromJson(configMap);
   }
 
-  Future<bool> saveConfig(Config config) async {
-    final preferences = await sharedPreferencesCompleter.future;
-    return preferences?.setString(configKey, json.encode(config)) ?? false;
+  /// Keeps [config]; false, and not kept, while a restore holds the settings
+  /// ([holdConfig]): it was read before the restored ones.
+  Future<bool> saveConfig(Config config) =>
+      _configHold != null ? Future.value(false) : _writeConfig(config);
+
+  /// The settings write of the restore that holds them.
+  Future<bool> saveHeldConfig(Config config) {
+    assert(_configHold != null, 'saveHeldConfig outside holdConfig');
+    return _writeConfig(config);
+  }
+
+  /// Runs [body] as the only writer of the settings, once the write in
+  /// flight has landed: [saveConfig] keeps nothing meanwhile, and
+  /// [whenConfigFree] waits for it to end.
+  Future<T> holdConfig<T>(Future<T> Function() body) async {
+    // Inline, so no other hold starts between the check and this one.
+    for (var other = _configHold; other != null; other = _configHold) {
+      await other.future;
+    }
+    final hold = _configHold = Completer<void>();
+    try {
+      await _configWrites;
+      return await body();
+    } finally {
+      _configHold = null;
+      hold.complete();
+    }
+  }
+
+  /// When no restore holds the settings; a save that reads them after this
+  /// reads what such a restore published.
+  Future<void> whenConfigFree() async {
+    for (var hold = _configHold; hold != null; hold = _configHold) {
+      await hold.future;
+    }
+  }
+
+  Completer<void>? _configHold;
+  Future<void> _configWrites = Future.value();
+
+  // One at a time, so a hold can wait for the one in flight.
+  Future<bool> _writeConfig(Config config) {
+    final write = _configWrites.then((_) async {
+      final preferences = await sharedPreferencesCompleter.future;
+      return await preferences?.setString(configKey, json.encode(config)) ??
+          false;
+    });
+    _configWrites = write.then((_) {}, onError: (_) {});
+    return write;
   }
 
   Future<String?> getInboundAuth() async {
