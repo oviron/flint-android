@@ -12,6 +12,7 @@ import 'package:flint/database/database.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/checked_write.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
+import 'package:flint/providers/plugins.dart';
 import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/routes.dart';
@@ -29,6 +30,7 @@ class DiagSource {
     this.edits = _noEdits,
     this.controller = _noController,
     this.run = _noRun,
+    this.countries = _noCountries,
   });
 
   final ProfileEditRepo Function() edits;
@@ -39,6 +41,9 @@ class DiagSource {
   /// What runs, for a restart of the core.
   final RunController Function() run;
 
+  /// The countries of addresses, cached for the run of the core.
+  final CountryCodeCache Function() countries;
+
   static ProfileEditRepo _noEdits() =>
       throw StateError('Diagnostics has no profile editor here');
 
@@ -47,6 +52,9 @@ class DiagSource {
 
   static RunController _noRun() =>
       throw StateError('Diagnostics has no run controller here');
+
+  static CountryCodeCache _noCountries() =>
+      throw StateError('Diagnostics has no country cache here');
 
   Future<List<TrackerInfo>> connections() => coreController.getConnections();
 
@@ -74,12 +82,12 @@ class DiagSource {
   /// The country of [ip], cached; null for private addresses and failures.
   Future<IpInfo?> country(String ip) {
     if (!shouldLookUpCountryCode(ip)) return Future.value();
-    return countryCodeCache.resolve(ip);
+    return countries().resolve(ip);
   }
 
   /// The country of [ip] when it is already cached, without a lookup.
   IpInfo? peekCountry(String ip) =>
-      shouldLookUpCountryCode(ip) ? countryCodeCache.peek(ip) : null;
+      shouldLookUpCountryCode(ip) ? countries().peek(ip) : null;
 
   /// The exit IP through the tunnel and how the answer came, by the same
   /// check Home makes ([Request.checkRoute]: the core's probe and the app's
@@ -217,5 +225,6 @@ final diagSourceProvider = Provider<DiagSource>(
     edits: () => ref.read(profileEditRepoProvider),
     controller: () => ref.read(appControllerProvider),
     run: () => ref.read(runControllerProvider),
+    countries: () => ref.read(countryCodeCacheProvider),
   ),
 );
