@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
+import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/script_rollbacks.dart';
@@ -10,12 +11,16 @@ import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/settings/scripts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Locale;
 
 import 'settings_host.dart';
 import '../../finders.dart';
 import 'settings_fakes.dart';
 
 void main() {
+  // The strings the tests read without a widget, whichever runs first.
+  setUpAll(() => AppLocalizations.load(const Locale('en')));
+
   group('script reset', () {
     final scripts = [
       Script(id: 1, label: 'a', lastUpdateTime: DateTime(2026)),
