@@ -1,12 +1,15 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
 import 'package:flint/common/accepted.dart';
 import 'package:flint/common/constant.dart';
 import 'package:flint/common/file.dart';
 import 'package:flint/common/migration.dart';
 import 'package:flint/common/preferences.dart';
 import 'package:flint/common/print.dart';
+import 'package:flint/database/database.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
@@ -14,6 +17,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yaml/yaml.dart';
+
+import '../helpers/quick_start_fixtures.dart';
 
 void main() {
   group('isSupportedBackupConfig', () {
@@ -94,19 +99,21 @@ void main() {
     Future<void> move(
       List<StoredAccessControl> stored, {
       int? crashAfterWrite,
-    }) => moveStoredAccessControl(
-      stored,
-      // As at a launch.
-      passByFailures: true,
-      readProfile: (id) async => files[id],
-      writeProfile: (id, yaml) async {
-        files[id] = yaml;
-        if (id == crashAfterWrite) {
-          throw const FileSystemException('power loss');
-        }
-      },
-      clear: (id, {required edited}) async => cleared.add(id),
-    );
+    }) async {
+      for (final set in stored) {
+        await moveStoredAccessControl(
+          set,
+          readProfile: (id) async => files[id],
+          writeProfile: (id, yaml) async {
+            files[id] = yaml;
+            if (id == crashAfterWrite) {
+              throw const FileSystemException('power loss');
+            }
+          },
+          clear: (id, {required edited}) async => cleared.add(id),
+        );
+      }
+    }
 
     AccessControlProps? resolved(int id) =>
         aclFromTunYaml(Map<String, dynamic>.from(loadYaml(files[id]!) as Map));
@@ -206,76 +213,17 @@ void main() {
           acceptList: ['org.example.bank'],
         ),
       );
-      // The launch goes on; the set stays for the next one.
-      await move(const [stored], crashAfterWrite: 1);
+      // The set stays for the next try.
+      await expectLater(
+        move(const [stored], crashAfterWrite: 1),
+        throwsA(isA<FileSystemException>()),
+      );
       expect(cleared, isEmpty);
       final first = files[1];
 
       await move(const [stored]);
       expect(files[1], first);
       expect(cleared, [1]);
-    });
-
-    test('a profile file that does not read is passed by and kept for the '
-        'next launch, the others moved', () async {
-      final dir = await Directory.systemTemp.createTemp('unreadable');
-      addTearDown(() => dir.delete(recursive: true));
-      // Not UTF-8.
-      final broken = File(join(dir.path, '1.yaml'))
-        ..writeAsBytesSync([0xff, 0xfe, 0x00, 0xc3]);
-      files[2] = 'rules:\n  - MATCH,DIRECT\n';
-      final lines = <String>[];
-      commonPrint.attach((text, _) => lines.add(text));
-      addTearDown(() => commonPrint.attach(null));
-      const acl = AccessControlProps(
-        enable: true,
-        mode: AccessControlMode.acceptSelected,
-        acceptList: ['org.example.bank'],
-      );
-
-      await moveStoredAccessControl(
-        const [(profileId: 1, acl: acl), (profileId: 2, acl: acl)],
-        passByFailures: true,
-        readProfile: (id) async => id == 1 ? broken.readAsString() : files[id],
-        writeProfile: (id, yaml) async => files[id] = yaml,
-        clear: (id, {required edited}) async => cleared.add(id),
-      );
-
-      expect(cleared, [2]);
-      expect(resolved(2)!.acceptList, ['org.example.bank']);
-      expect(broken.readAsBytesSync(), [0xff, 0xfe, 0x00, 0xc3]);
-      expect(lines.single, startsWith('app set of profile 1 not moved'));
-    });
-
-    group('a profile whose tun the editor will not change (an anchor)', () {
-      const acl = AccessControlProps(
-        enable: true,
-        mode: AccessControlMode.acceptSelected,
-        acceptList: ['org.example.bank'],
-      );
-      setUp(
-        () => files[1] =
-            'apps: &apps\n  - org.example.a\ntun:\n  include-package: *apps\n'
-            'rules:\n  - MATCH,DIRECT\n',
-      );
-
-      test('at a launch, is passed by and its set kept for the next', () async {
-        await move(const [(profileId: 1, acl: acl)]);
-        expect(cleared, isEmpty);
-      });
-
-      test('elsewhere (a restore), stops the move with its set kept', () async {
-        await expectLater(
-          moveStoredAccessControl(
-            const [(profileId: 1, acl: acl)],
-            readProfile: (id) async => files[id],
-            writeProfile: (id, yaml) async => files[id] = yaml,
-            clear: (id, {required edited}) async => cleared.add(id),
-          ),
-          throwsA(isA<Exception>()),
-        );
-        expect(cleared, isEmpty);
-      });
     });
 
     test('a file put in place whole or not at all: a failed write leaves the '
@@ -299,112 +247,320 @@ void main() {
     });
   });
 
-  group('migrateStoredConfig', () {
-    late SharedPreferences store;
+  group('the launch and the archive', () {
+    // An install or a staged archive: the profile rows in memory, the files
+    // in a folder of their own.
+    late Database db;
+    late Directory dir;
+    late List<List<String>> synced;
 
-    setUpAll(() async {
-      TestWidgetsFlutterBinding.ensureInitialized();
-      SharedPreferences.setMockInitialValues({});
-      store = (await preferences.sharedPreferencesCompleter.future)!;
+    String path(int id) => join(dir.path, '$id.yaml');
+
+    MigratedProfiles profiles({Future<String> Function(int id)? filePath}) =>
+        MigratedProfiles(
+          rows: db.profilesDao,
+          filePath: filePath ?? (id) async => path(id),
+          sync: (paths) async => synced.add(paths),
+        );
+
+    Future<void> putProfile(int id, String text) async {
+      await db.profiles.put(
+        Profile(
+          id: id,
+          label: 'p$id',
+          url: '',
+          lastUpdateDate: DateTime(2026, 12, 1),
+          autoUpdateDuration: const Duration(hours: 1),
+        ).toCompanion(),
+      );
+      File(path(id)).writeAsStringSync(text);
+    }
+
+    Future<void> putAppSet(int id, AccessControlProps acl) => db
+        .into(db.legacyAccessControls)
+        .insert(
+          LegacyAccessControlsCompanion.insert(
+            profileId: Value(id),
+            accessControlProps: acl,
+          ),
+        );
+
+    Future<List<int>> appSetsLeft() async => [
+      for (final s in await db.profilesDao.storedAccessControl()) s.profileId,
+    ];
+
+    const bank = AccessControlProps(
+      enable: true,
+      mode: AccessControlMode.acceptSelected,
+      acceptList: ['org.example.bank'],
+    );
+    // A tun the editor will not change.
+    const anchored =
+        'apps: &apps\n  - org.example.a\ntun:\n  include-package: *apps\n'
+        'rules:\n  - MATCH,DIRECT\n';
+    const notUtf8 = [0xff, 0xfe, 0x00, 0xc3];
+
+    setUp(() async {
+      db = Database(NativeDatabase.memory());
+      dir = await Directory.systemTemp.createTemp('migration');
+      synced = [];
     });
 
-    setUp(() async => store.clear());
-
-    test('seeds once, from a version before 4', () async {
-      await store.setInt('version', 3);
-      await store.setInt('appliedProfileId', 7);
-      await store.setString('tunnelAccessControl', '{"enable":false}');
-      var seeds = 0;
-      Future<void> seed() async => seeds++;
-
-      await migrateStoredConfig({}, seedAccepted: seed);
-      expect(seeds, 1);
-      expect(store.getInt('version'), preferencesVersion);
-      // The Android side's own state left these preferences for its files.
-      expect(store.containsKey('appliedProfileId'), isFalse);
-      expect(store.containsKey('tunnelAccessControl'), isFalse);
-
-      await migrateStoredConfig({}, seedAccepted: seed);
-      expect(seeds, 1);
+    tearDown(() async {
+      await db.close();
+      await dir.delete(recursive: true);
     });
 
-    test('the first snapshot is seeded from what older builds kept, before '
-        'it goes', () async {
-      await store.setInt('version', 3);
-      await store.setInt('appliedProfileId', 7);
-      AcceptedSnapshot? seeded;
-      await migrateStoredConfig(
+    group('migrateInstall', () {
+      late SharedPreferences store;
+
+      setUpAll(() async {
+        TestWidgetsFlutterBinding.ensureInitialized();
+        SharedPreferences.setMockInitialValues({});
+        store = (await preferences.sharedPreferencesCompleter.future)!;
+      });
+
+      setUp(() async => store.clear());
+
+      Future<Config> launch({
+        Future<void> Function()? seedAccepted,
+        Future<String> Function(int id)? filePath,
+      }) => migrateInstall(
         {},
-        seedAccepted: () async {
-          final legacy = await preferences.legacyStartState();
-          expect(legacy.appliedProfileId, 7);
-          seeded = legacyAcceptedSnapshot(
-            sharedState: _legacySharedState,
-            appliedProfileId: legacy.appliedProfileId,
-            revisionOf: (id) => id == 7 ? 1700 : null,
-          );
+        profiles: profiles(filePath: filePath),
+        seedAccepted: seedAccepted,
+      );
+
+      test('seeds once, from a version before 4', () async {
+        await store.setInt('version', 3);
+        await store.setInt('appliedProfileId', 7);
+        await store.setString('tunnelAccessControl', '{"enable":false}');
+        var seeds = 0;
+        Future<void> seed() async => seeds++;
+
+        await launch(seedAccepted: seed);
+        expect(seeds, 1);
+        expect(store.getInt('version'), preferencesVersion);
+        // The Android side's own state left these preferences for its files.
+        expect(store.containsKey('appliedProfileId'), isFalse);
+        expect(store.containsKey('tunnelAccessControl'), isFalse);
+
+        await launch(seedAccepted: seed);
+        expect(seeds, 1);
+      });
+
+      test('the first snapshot is seeded from what older builds kept, before '
+          'it goes', () async {
+        await store.setInt('version', 3);
+        await store.setInt('appliedProfileId', 7);
+        AcceptedSnapshot? seeded;
+        await launch(
+          seedAccepted: () async {
+            final legacy = await preferences.legacyStartState();
+            expect(legacy.appliedProfileId, 7);
+            seeded = legacyAcceptedSnapshot(
+              sharedState: _legacySharedState,
+              appliedProfileId: legacy.appliedProfileId,
+              revisionOf: (id) => id == 7 ? 1700 : null,
+            );
+          },
+        );
+        expect(seeded?.profileId, 7);
+        expect(seeded?.revision, 1700);
+        expect(store.containsKey('appliedProfileId'), isFalse);
+      });
+
+      test('a seed that fails is tried again at the next launch', () async {
+        await store.setInt('version', 3);
+        await store.setInt('appliedProfileId', 7);
+        await expectLater(
+          launch(seedAccepted: () async => throw const FileSystemException()),
+          throwsA(isA<FileSystemException>()),
+        );
+        expect(store.getInt('version'), 3);
+      });
+
+      test(
+        'repairs pasted links\' profiles once, from a version before 5',
+        () async {
+          await store.setInt('version', 4);
+          await putProfile(1, flintAloneFile(quickStartEnvelope()));
+
+          await launch();
+          final repaired = File(path(1)).readAsStringSync();
+          expect(ProfileRulesDocument(repaired).includedPackages, isEmpty);
+          expect(store.getInt('version'), preferencesVersion);
+          expect(synced, [
+            [path(1), dir.path],
+          ]);
+
+          // Put back as it was: a launch at this version leaves it.
+          File(path(1)).writeAsStringSync(flintAloneFile(quickStartEnvelope()));
+          await launch();
+          expect(synced, hasLength(1));
         },
       );
-      expect(seeded?.profileId, 7);
-      expect(seeded?.revision, 1700);
-      expect(store.containsKey('appliedProfileId'), isFalse);
-    });
 
-    test('a seed that fails is tried again at the next launch', () async {
-      await store.setInt('version', 3);
-      await store.setInt('appliedProfileId', 7);
-      await expectLater(
-        migrateStoredConfig(
-          {},
-          seedAccepted: () async => throw const FileSystemException(),
-        ),
-        throwsA(isA<FileSystemException>()),
-      );
-      expect(store.getInt('version'), 3);
-    });
-
-    test(
-      'repairs pasted links\' profiles once, from a version before 5',
-      () async {
+      test('a repair that fails does not stop the launch and is tried '
+          'again at the next', () async {
         await store.setInt('version', 4);
-        var repairs = 0;
-        Future<bool> repair() async {
-          repairs++;
-          return true;
+        await putProfile(1, flintAloneFile(quickStartEnvelope()));
+        final config = await launch(
+          filePath: (_) async => throw const FileSystemException(),
+        );
+        expect(config, isA<Config>());
+        expect(store.getInt('version'), 4);
+
+        await launch();
+        expect(store.getInt('version'), preferencesVersion);
+      });
+
+      test('a repair that left a profile unread is tried again at the next '
+          'launch', () async {
+        await store.setInt('version', 4);
+        await putProfile(1, '');
+        File(path(1)).writeAsBytesSync(notUtf8);
+
+        await launch();
+        expect(store.getInt('version'), 4);
+
+        File(path(1)).writeAsStringSync(flintAloneFile(quickStartEnvelope()));
+        await launch();
+        expect(store.getInt('version'), preferencesVersion);
+        expect(
+          ProfileRulesDocument(
+            File(path(1)).readAsStringSync(),
+          ).includedPackages,
+          isEmpty,
+        );
+      });
+
+      test('moves the app sets older versions kept into their files, '
+          'on disk', () async {
+        await store.setInt('version', preferencesVersion);
+        await putProfile(1, 'rules:\n  - MATCH,DIRECT\n');
+        await putAppSet(1, bank);
+
+        await launch();
+        expect(
+          ProfileRulesDocument(
+            File(path(1)).readAsStringSync(),
+          ).includedPackages,
+          ['org.example.bank'],
+        );
+        expect(await appSetsLeft(), isEmpty);
+        expect((await db.profilesDao.all().get()).single.editedAt, isNotNull);
+        expect(synced, [
+          [path(1), dir.path],
+        ]);
+      });
+
+      test('an app set that does not move is logged and kept for the next '
+          'launch, the others moved', () async {
+        await store.setInt('version', preferencesVersion);
+        final lines = <String>[];
+        commonPrint.attach((text, _) => lines.add(text));
+        addTearDown(() => commonPrint.attach(null));
+        await putProfile(1, '');
+        File(path(1)).writeAsBytesSync(notUtf8);
+        await putProfile(2, anchored);
+        await putProfile(3, 'rules:\n  - MATCH,DIRECT\n');
+        for (final id in [1, 2, 3]) {
+          await putAppSet(id, bank);
         }
 
-        await migrateStoredConfig({}, repairProfiles: repair);
-        expect(repairs, 1);
-        expect(store.getInt('version'), preferencesVersion);
+        final config = await launch();
+        expect(config, isA<Config>());
+        expect(await appSetsLeft(), [1, 2]);
+        expect(File(path(1)).readAsBytesSync(), notUtf8);
+        expect(File(path(2)).readAsStringSync(), anchored);
+        expect(
+          ProfileRulesDocument(
+            File(path(3)).readAsStringSync(),
+          ).includedPackages,
+          ['org.example.bank'],
+        );
+        expect(lines.where((l) => l.startsWith('app set of profile')), [
+          startsWith('app set of profile 1 not moved'),
+          startsWith('app set of profile 2 not moved'),
+        ]);
 
-        await migrateStoredConfig({}, repairProfiles: repair);
-        expect(repairs, 1);
-      },
-    );
-
-    test('a repair that fails does not stop the launch and is tried '
-        'again at the next', () async {
-      await store.setInt('version', 4);
-      final config = await migrateStoredConfig(
-        {},
-        repairProfiles: () async => throw const FileSystemException(),
-      );
-      expect(config, isA<Config>());
-      expect(store.getInt('version'), 4);
+        File(path(2)).writeAsStringSync('rules:\n  - MATCH,DIRECT\n');
+        await launch();
+        expect(await appSetsLeft(), [1]);
+      });
     });
 
-    test('a repair that left a profile unread is tried again at the next '
-        'launch', () async {
-      await store.setInt('version', 4);
-      var repairs = 0;
-      Future<bool> repair() async => ++repairs > 1;
+    group('migrateArchive', () {
+      test('moves the app sets into the staged files and repairs pasted '
+          'links\' profiles from a version before 5', () async {
+        await putProfile(1, 'rules:\n  - MATCH,DIRECT\n');
+        await putAppSet(1, bank);
+        await putProfile(2, flintAloneFile(quickStartEnvelope()));
 
-      await migrateStoredConfig({}, repairProfiles: repair);
-      expect(store.getInt('version'), 4);
+        await migrateArchive(profiles(), version: 4);
+        expect(
+          ProfileRulesDocument(
+            File(path(1)).readAsStringSync(),
+          ).includedPackages,
+          ['org.example.bank'],
+        );
+        expect(await appSetsLeft(), isEmpty);
+        expect(
+          ProfileRulesDocument(
+            File(path(2)).readAsStringSync(),
+          ).includedPackages,
+          isEmpty,
+        );
+      });
 
-      await migrateStoredConfig({}, repairProfiles: repair);
-      expect(repairs, 2);
-      expect(store.getInt('version'), preferencesVersion);
+      test('a profile moved from its app set is the person\'s: the repair '
+          'leaves it', () async {
+        await putProfile(1, flintAloneFile(quickStartEnvelope()));
+        await putAppSet(1, bank);
+
+        await migrateArchive(profiles(), version: 4);
+        expect(
+          ProfileRulesDocument(
+            File(path(1)).readAsStringSync(),
+          ).includedPackages,
+          ['org.example.bank'],
+        );
+      });
+
+      test('an archive written since is not repaired', () async {
+        final text = flintAloneFile(quickStartEnvelope());
+        await putProfile(1, text);
+
+        await migrateArchive(profiles(), version: preferencesVersion);
+        expect(File(path(1)).readAsStringSync(), text);
+      });
+
+      test('a repair that fails fails the restore', () async {
+        await putProfile(1, flintAloneFile(quickStartEnvelope()));
+        await expectLater(
+          migrateArchive(
+            profiles(filePath: (_) async => throw const FileSystemException()),
+            version: 4,
+          ),
+          throwsA(isA<FileSystemException>()),
+        );
+      });
+
+      test('an app set that does not move refuses the archive, its set '
+          'kept', () async {
+        await putProfile(1, anchored);
+        await putAppSet(1, bank);
+
+        await expectLater(
+          migrateArchive(profiles(), version: 3),
+          throwsA(
+            isA<AppSetNotMoved>().having((e) => e.profileId, 'profileId', 1),
+          ),
+        );
+        expect(await appSetsLeft(), [1]);
+        expect(File(path(1)).readAsStringSync(), anchored);
+      });
     });
   });
 

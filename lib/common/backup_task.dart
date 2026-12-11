@@ -16,7 +16,6 @@ import 'package:flint/common/file.dart';
 import 'package:flint/common/migration.dart';
 import 'package:flint/common/path.dart';
 import 'package:flint/common/print.dart';
-import 'package:flint/common/quickstart_repair.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/database/database.dart';
 import 'package:flint/models/models.dart';
@@ -283,20 +282,21 @@ Future<T> _refusingDamaged<T>(Future<T> Function() read) async {
   }
 }
 
-Future<void> _refusingUnmoved(Future<void> Function() move) async {
+// An app set that cannot move refuses the backup ([migrateArchive]).
+Future<void> _refusingUnmoved(Future<void> Function() migrate) async {
   try {
-    await move();
-  } on BackupRefusedException {
-    rethrow;
-  } on Exception catch (e) {
+    await migrate();
+  } on AppSetNotMoved catch (e) {
     // No room is the device's, said by stageBackup.
-    if (_noRoom(e)) rethrow;
+    if (_noRoom(e.cause)) throw e.cause;
     // A profile file that does not read as one (text that does not decode
     // comes as a file error too), or a tun the editor will not change: the
     // backup's.
     throw BackupRefusedException(
       BackupRefusal.invalid,
-      detail: 'an app set does not move into its profile: ${errorText(e)}',
+      detail:
+          'an app set does not move into its profile: '
+          '${errorText(e.cause)}',
     );
   }
 }
@@ -366,31 +366,19 @@ Future<MigrationData> _stageBackup(
     // migration took them out, and they move into the staged files here, so
     // the staged rows and files are what the commit puts in place as they
     // are. A set whose profile file the archive lacks goes nowhere, never
-    // into a file of this device.
-    // A set that cannot move refuses the backup: the staged rows would lose
-    // it, and nothing tries it again after the commit.
-    final stored = await database.profilesDao.storedAccessControl();
+    // into a file of this device. Pasted links' profiles are repaired before
+    // their edit times become the restore's, which hide that a profile was
+    // never edited.
     await _refusingUnmoved(
-      () => moveStoredAccessControl(
-        stored,
-        readProfile: (id) async {
-          final file = File(profileFileUnder(stagingDirPath, id));
-          return await file.exists() ? file.readAsString() : null;
-        },
-        writeProfile: (id, yaml) =>
-            writeFile(profileFileUnder(stagingDirPath, id), yaml),
-        clear: (id, {required edited}) => database.profilesDao
-            .clearAccessControl(id, editedAt: edited ? DateTime.now() : null),
+      () => migrateArchive(
+        MigratedProfiles(
+          rows: database.profilesDao,
+          filePath: (id) async => profileFileUnder(stagingDirPath, id),
+          writeFile: writeFile,
+        ),
+        version: restoreConfigMap['version'] as int,
       ),
     );
-    // Before its edit times become the restore's, which hide that a
-    // profile was never edited.
-    if ((restoreConfigMap['version'] as int) < quickStartTunnelVersion) {
-      await repairQuickStartTunnels(
-        database.profilesDao,
-        profilePath: (id) async => profileFileUnder(stagingDirPath, id),
-      );
-    }
     final rows = await readRestoreRows(database);
     for (final profile in rows.profiles) {
       await _checkProfileFile(stagingDirPath, profile.id);

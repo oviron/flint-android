@@ -1,8 +1,6 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:dynamic_color/dynamic_color.dart';
-import 'package:flint/common/quickstart_repair.dart';
 import 'package:flint/common/restore_transaction.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/app.dart';
@@ -106,16 +104,17 @@ class _Bootstrap {
     initRunningPackageName(appBuild.packageInfo.packageName);
     await _completeInterruptedRestore();
     final configMap = await preferences.getConfigMap();
-    final config = await migrateStoredConfig(
+    // The files and their directory entries are on disk before a row says
+    // they changed, so a power loss in between moves or repairs them again.
+    final config = await migrateInstall(
       configMap,
-      seedAccepted: _seedAccepted,
-      repairProfiles: () => repairQuickStartTunnels(
-        database.profilesDao,
-        profilePath: (id) => appPath.getProfilePath('$id'),
+      profiles: MigratedProfiles(
+        rows: database.profilesDao,
+        filePath: (id) => appPath.getProfilePath('$id'),
         sync: (paths) async => app?.syncFiles(paths),
       ),
+      seedAccepted: _seedAccepted,
     );
-    await _moveStoredAccessControl();
     final configOverrides = buildConfigOverrides(config);
     final overrides = <Override>[
       ...appStateOverrides,
@@ -149,32 +148,6 @@ class _Bootstrap {
     if (await completeInterruptedRestore(await appRestoreTarget())) {
       commonPrint.log('finished an interrupted restore');
     }
-  }
-
-  // The app sets the database migration took out of the profile rows go into
-  // the profile files, at every launch while any is left (one whose file is
-  // missing stays). The file and its directory entry are on disk before the
-  // set is cleared, so a power loss in between moves it again.
-  Future<void> _moveStoredAccessControl() async {
-    final stored = await database.profilesDao.storedAccessControl();
-    if (stored.isEmpty) return;
-    await moveStoredAccessControl(
-      stored,
-      passByFailures: true,
-      readProfile: (id) async {
-        final file = File(await appPath.getProfilePath('$id'));
-        return await file.exists() ? file.readAsString() : null;
-      },
-      writeProfile: (id, yaml) async {
-        final file = File(await appPath.getProfilePath('$id'));
-        await file.writeAtomically(yaml);
-        await app?.syncFiles([file.path, file.parent.path]);
-      },
-      clear: (id, {required edited}) => database.profilesDao.clearAccessControl(
-        id,
-        editedAt: edited ? DateTime.now() : null,
-      ),
-    );
   }
 
   // The first accepted snapshot of an upgraded install, from what older builds
