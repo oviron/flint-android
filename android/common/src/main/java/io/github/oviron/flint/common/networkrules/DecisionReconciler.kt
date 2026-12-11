@@ -34,15 +34,30 @@ fun afterSettle(replay: Replay<Decided>?, overridden: Boolean, active: Long?, en
         else -> AfterSettle.Act(replay.number, replay.decision, active)
     }
 
+// Who brought a run state about (RunCause): the engine's decision, Android or
+// Flint (a boot or update start, a recovery, a crash, a sync with :remote), or
+// the person, whose own start or stop goes to the manual override alone.
+sealed interface SettledBy {
+    data class Engine(val decision: Long) : SettledBy
+
+    data object System : SettledBy
+
+    data object Person : SettledBy
+}
+
 // The engine acts on a decision when it makes it, from the run state it sees
 // then; its starts and stops complete later, after decisions made meanwhile (a
 // stop queued in the app while the tunnel still runs, a start refused while an
-// older one winds down). So each time a run state the engine brought about
-// settles, the latest decision is held against what runs, and when they differ
-// the decision is replayed through the same path as the first time, never a
-// bare start that would come up on another profile: level, not edge. A start
-// or stop of the latest decision that began and did not take is not tried
-// again until the decision, or the network, changes.
+// older one winds down), and Android or Flint start and stop the tunnel too (a
+// boot start on the profile that ran before). So each time a run state settles
+// that the person did not bring about, the latest decision is held against what
+// runs, the profile too where it picks one, and when they differ the decision
+// is replayed through the same path as the first time, never a bare start that
+// would come up on another profile: level, not edge. Bounded: a run state the
+// latest decision brought about itself is its own outcome (a start that did
+// not come up, a stop :remote did not confirm, the app's rebuild for its
+// switch) and is not acted on again; one of Android's or Flint's leads to one
+// replay per decision.
 class DecisionReconciler<D>(private val log: (String) -> Unit = {}) {
     private var latest: Replay<D>? = null
 
@@ -54,38 +69,46 @@ class DecisionReconciler<D>(private val log: (String) -> Unit = {}) {
     // the app could not build, nor one a profile switch carries in the app.
     private var startsItself = false
 
-    // The last decision whose start or stop began (a run state with its cause).
-    private var began: Long? = null
+    // The profile the latest decision picks; null for whichever runs.
+    private var profile: Long? = null
 
-    // The decision whose start or stop was last given up on, said in the log.
+    // The decision last replayed for a run state of Android's or Flint's.
+    private var replayedForSystem: Long? = null
+
+    // The decision whose own outcome was last left as it is, said in the log.
     private var gaveUp: Long? = null
 
     // Decisions are numbered in the order made; one told late changes nothing.
     @Synchronized
-    fun decided(number: Long, wants: Boolean?, decision: D, startsItself: Boolean = true) {
+    fun decided(number: Long, wants: Boolean?, decision: D, startsItself: Boolean = true, profile: Long? = null) {
         if ((latest?.number ?: Long.MIN_VALUE) > number) return
         latest = Replay(number, decision)
         this.wants = wants
         this.startsItself = startsItself
+        this.profile = profile
     }
 
-    // The run state is [phase] now, brought about by the engine's decision [by]
-    // (RunCause.Engine), or by anyone else (null), which is left to the manual
-    // override. Returns the latest decision when what runs is not what it
-    // wants, or null.
+    // The run state is [phase] now, brought about [by] whom, with
+    // [runningProfile] the profile the core runs. Returns the latest decision
+    // when what runs is not what it wants, or null.
     @Synchronized
-    fun settled(phase: RunPhase, by: Long?): Replay<D>? {
-        if (by != null && phase == RunPhase.PENDING) began = by
-        val latest = latest?.takeIf { by != null && phase != RunPhase.PENDING && differs(phase) }
-            ?: return null
-        // Its own start or stop began and left this: :remote did not confirm a
-        // stop, or the start did not come up. Once is enough, and said once.
-        val tookAlready = began == latest.number
-        if (tookAlready && gaveUp != latest.number) {
-            gaveUp = latest.number
-            log("network-rules: decision ${latest.number} did not take; left until the next decision")
+    fun settled(phase: RunPhase, by: SettledBy, runningProfile: Long? = null): Replay<D>? {
+        val latest = latest?.takeIf { phase != RunPhase.PENDING && by != SettledBy.Person } ?: return null
+        return when (by) {
+            is SettledBy.Engine -> latest.takeIf { differs(phase) }?.let { replay ->
+                // Its own outcome, PENDING between heard or not: once is enough.
+                if (by.decision != replay.number) return@let replay
+                if (gaveUp != replay.number) {
+                    gaveUp = replay.number
+                    log("network-rules: decision ${replay.number} did not take; left until the next decision")
+                }
+                null
+            }
+            SettledBy.System -> latest.takeIf {
+                (differs(phase) || otherProfile(phase, runningProfile)) && replayedForSystem != it.number
+            }?.also { replayedForSystem = it.number }
+            SettledBy.Person -> null
         }
-        return latest.takeUnless { tookAlready }
     }
 
     // Whether what runs in [phase] is not what the latest decision wants.
@@ -93,6 +116,14 @@ class DecisionReconciler<D>(private val log: (String) -> Unit = {}) {
         true -> phase == RunPhase.STOPPED && startsItself
         false -> phase == RunPhase.RUNNING
         null -> false
+    }
+
+    // Whether the tunnel runs on another profile than the one the latest
+    // decision wants it on with.
+    private fun otherProfile(phase: RunPhase, running: Long?): Boolean {
+        val wanted = profile
+        return wants == true && phase == RunPhase.RUNNING &&
+            wanted != null && running != null && running != wanted
     }
 
     // Whether decision [number] is still the latest: a replay checks it again

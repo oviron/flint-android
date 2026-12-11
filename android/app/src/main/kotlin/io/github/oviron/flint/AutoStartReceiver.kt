@@ -4,8 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import io.github.oviron.flint.common.RunCause
-import io.github.oviron.flint.networkrules.BootStarts
-import io.github.oviron.flint.networkrules.NetworkRulesManager
 
 
 // What counts as the system coming up for the app: a boot, and an update of
@@ -29,19 +27,12 @@ val BOOT_ACTIONS = setOf(
 
 class AutoStartReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action !in BOOT_ACTIONS) return
-        val start = startsAtBoot(intent.action, NetworkRulesManager.isEnabled(context)) ||
-            // With the rules on, the wish waits for their first decision, or
-            // meets it when that came first (BootStart).
-            BootStarts.boot.wanted()
-        if (start) State.request { handleStartServiceAction(RunCause.System) }
+        if (!startsAtBoot(intent.action)) return
+        State.request { handleStartServiceAction(RunCause.System) }
     }
 }
 
-// Whether "connect at boot" starts the tunnel on [action] itself: not with
-// network rules on ([rulesOn]), which own on and off. Their service starts at
-// boot too (NetworkRulesBootReceiver), and its first decision starts the tunnel
-// with the profile it picks, or, leaving the VPN as it is, carries out this
-// wish (BootStart); a start of this one's own would race it with the profile
-// that ran before. The app's auto-start waits for the rules the same way.
-internal fun startsAtBoot(action: String?, rulesOn: Boolean): Boolean = action in BOOT_ACTIONS && !rulesOn
+// Whether "connect at boot" starts the tunnel on [action], network rules on or
+// off: their first decision may never come (a boot in airplane mode reports no
+// network), and the engine replays it over this start once that has settled.
+internal fun startsAtBoot(action: String?): Boolean = action in BOOT_ACTIONS

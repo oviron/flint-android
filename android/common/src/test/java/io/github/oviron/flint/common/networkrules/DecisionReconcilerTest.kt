@@ -6,18 +6,21 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// The engine acts when it decides, and again each time a run state it brought
-// about settles: what the latest decision wants against what runs then. Its own
-// actions complete late, after decisions that came meanwhile. What it then
-// carries out is the latest decision itself, replayed as it was first acted on
-// (its profile staged or switched to, its number), never a bare start.
+// The engine acts when it decides, and again each time a run state settles that
+// it, Android or Flint brought about: what the latest decision wants against
+// what runs then. Its own actions complete late, after decisions that came
+// meanwhile. What it then carries out is the latest decision itself, replayed
+// as it was first acted on (its profile staged or switched to, its number),
+// never a bare start.
 class DecisionReconcilerTest {
     // A decision as the controller acts on it: here, the profile it picks.
     private val reconciler = DecisionReconciler<String>()
 
-    private fun pending(by: Long?) = reconciler.settled(RunPhase.PENDING, by)
-    private fun running(by: Long?) = reconciler.settled(RunPhase.RUNNING, by)
-    private fun stopped(by: Long?) = reconciler.settled(RunPhase.STOPPED, by)
+    private fun engine(by: Long) = SettledBy.Engine(by)
+
+    private fun pending(by: Long) = reconciler.settled(RunPhase.PENDING, engine(by))
+    private fun running(by: Long) = reconciler.settled(RunPhase.RUNNING, engine(by))
+    private fun stopped(by: Long) = reconciler.settled(RunPhase.STOPPED, engine(by))
 
     // Without the app: decision 1 starts profile A and is still setting up
     // (PENDING); decision 2 stops, which cancels it but leaves PENDING until it
@@ -36,25 +39,21 @@ class DecisionReconcilerTest {
     // With the app: decision 2's stop waits in the app's queue while the tunnel
     // runs; the phone is back on a network whose decision 3 wants it on with
     // profile B, which went to the app as a switch without a start, the tunnel
-    // being up. The old stop lands later: decision 3 is replayed, now as a
-    // switch to B that carries the start, under its own number.
+    // being up. The old stop lands later: decision 3 is replayed.
     @Test
     fun `a stop that lands after a newer start decision replays that decision`() {
         reconciler.decided(1, wants = true, decision = "A")
-        assertNull(pending(by = 1))
         assertNull(running(by = 1))
         reconciler.decided(2, wants = false, decision = "off")
         reconciler.decided(3, wants = true, decision = "B")
-        assertNull(pending(by = 2))
         assertEquals(Replay(3, "B"), stopped(by = 2))
     }
 
-    // A start of the latest decision that began and did not come up is not
-    // tried again until the decision or the network changes.
+    // A start of the latest decision that did not come up is not tried again
+    // until the decision or the network changes.
     @Test
     fun `a start that fails is not replayed for the same decision`() {
         reconciler.decided(1, wants = true, decision = "A")
-        assertNull(pending(by = 1))
         assertNull(stopped(by = 1))
         assertNull(stopped(by = 1))
         reconciler.decided(2, wants = true, decision = "A")
@@ -62,20 +61,20 @@ class DecisionReconcilerTest {
     }
 
     // :remote did not confirm the stop: State goes back to START under the
-    // same decision. Stopping again and again would loop; it waits for the
-    // next decision or network, as a start that did not come up does.
+    // same decision, its PENDING between maybe never heard (a StateFlow keeps
+    // the last state only). Stopping again and again would loop; it waits for
+    // the next decision, as a start that did not come up does.
     @Test
-    fun `a stop that did not take is not replayed for the same decision`() {
+    fun `a stop that did not take is not repeated, its PENDING heard or not`() {
         val logged = mutableListOf<String>()
         val reconciler = DecisionReconciler<String>(logged::add)
         reconciler.decided(1, wants = true, decision = "A")
         reconciler.decided(2, wants = false, decision = "off")
-        assertNull(reconciler.settled(RunPhase.PENDING, 2))
-        assertNull(reconciler.settled(RunPhase.RUNNING, 2))
-        assertNull(reconciler.settled(RunPhase.RUNNING, 2))
+        assertNull(reconciler.settled(RunPhase.RUNNING, engine(2)))
+        assertNull(reconciler.settled(RunPhase.RUNNING, engine(2)))
         assertEquals(1, logged.size)
         reconciler.decided(3, wants = false, decision = "off")
-        assertEquals(Replay(3, "off"), reconciler.settled(RunPhase.RUNNING, 2))
+        assertEquals(Replay(3, "off"), reconciler.settled(RunPhase.RUNNING, engine(2)))
     }
 
     // A replay chosen on a settle is checked again right before each step it
@@ -84,11 +83,42 @@ class DecisionReconcilerTest {
     fun `a replay is current only while its decision is the latest`() {
         reconciler.decided(1, wants = false, decision = "off")
         reconciler.decided(2, wants = true, decision = "B")
-        val replay = stopped(by = 1)
-        assertEquals(Replay(2, "B"), replay)
+        assertEquals(Replay(2, "B"), stopped(by = 1))
         assertTrue(reconciler.isLatest(2))
         reconciler.decided(3, wants = false, decision = "off")
         assertFalse(reconciler.isLatest(2))
+    }
+
+    // At boot "connect at boot" starts the profile that ran before, A, while
+    // the rules' latest decision wants profile B (its own start found A's
+    // PENDING and was refused). Once A's start settles, B is replayed: the
+    // tunnel is switched to it.
+    @Test
+    fun `a start of Android's or Flint's on another profile replays the decision`() {
+        reconciler.decided(1, wants = true, decision = "B", profile = 2)
+        assertNull(reconciler.settled(RunPhase.PENDING, SettledBy.System))
+        assertEquals(Replay(1, "B"), reconciler.settled(RunPhase.RUNNING, SettledBy.System, runningProfile = 1))
+    }
+
+    @Test
+    fun `a start of Android's or Flint's that is what the decision wants stays`() {
+        reconciler.decided(1, wants = true, decision = "B", profile = 2)
+        assertNull(reconciler.settled(RunPhase.RUNNING, SettledBy.System, runningProfile = 2))
+        // A rule that picks no profile takes whichever runs.
+        reconciler.decided(2, wants = true, decision = "any")
+        assertNull(reconciler.settled(RunPhase.RUNNING, SettledBy.System, runningProfile = 1))
+    }
+
+    // Where the rules keep the VPN off, a start of the system's is ended; a
+    // tunnel that dies on every start is replayed once per decision, not
+    // started over and over.
+    @Test
+    fun `a run state of Android's or Flint's against the decision is replayed once`() {
+        reconciler.decided(1, wants = false, decision = "off")
+        assertEquals(Replay(1, "off"), reconciler.settled(RunPhase.RUNNING, SettledBy.System))
+        reconciler.decided(2, wants = true, decision = "A")
+        assertEquals(Replay(2, "A"), reconciler.settled(RunPhase.STOPPED, SettledBy.System))
+        assertNull(reconciler.settled(RunPhase.STOPPED, SettledBy.System))
     }
 
     // While a stop finished, the person picked profile 9 in the app, which
@@ -133,16 +163,16 @@ class DecisionReconcilerTest {
     fun `a stop with nothing running asks for nothing more`() {
         reconciler.decided(1, wants = false, decision = "off")
         assertNull(stopped(by = 1))
+        assertNull(reconciler.settled(RunPhase.STOPPED, SettledBy.System))
     }
 
-    // The person's start or stop, Android's or Flint's (a crash, a recovery)
-    // is not the engine's: the manual override answers those.
+    // The person's start or stop is left to the manual override.
     @Test
-    fun `a run state the engine did not bring about is left alone`() {
+    fun `a run state the person brought about is left alone`() {
         reconciler.decided(1, wants = true, decision = "A")
-        assertNull(stopped(by = null))
+        assertNull(reconciler.settled(RunPhase.STOPPED, SettledBy.Person))
         reconciler.decided(2, wants = false, decision = "off")
-        assertNull(running(by = null))
+        assertNull(reconciler.settled(RunPhase.RUNNING, SettledBy.Person))
     }
 
     // A start held back for a profile the app could not build, one a profile
@@ -155,5 +185,6 @@ class DecisionReconcilerTest {
         reconciler.decided(3, wants = null, decision = "overridden")
         assertNull(stopped(by = 1))
         assertNull(running(by = 1))
+        assertNull(reconciler.settled(RunPhase.RUNNING, SettledBy.System, runningProfile = 1))
     }
 }
