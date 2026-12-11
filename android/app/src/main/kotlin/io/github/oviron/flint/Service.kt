@@ -1,7 +1,9 @@
 package io.github.oviron.flint
 
 import io.github.oviron.flint.common.GlobalState
+import android.os.SystemClock
 import io.github.oviron.flint.common.ProcessDiedException
+import io.github.oviron.flint.common.SessionClock
 import io.github.oviron.flint.common.ServiceDelegate
 import io.github.oviron.flint.common.awaitAnswer
 import io.github.oviron.flint.common.LifecycleTimeouts.RUN_STATE_MS
@@ -45,7 +47,21 @@ object Service {
         delegate.bind()
     }
 
+    // This process's sessions with :remote (SessionGate): one per binding,
+    // numbered above any an earlier process of the app used.
+    private val sessions = SessionClock { SystemClock.elapsedRealtimeNanos() }
+
+    // The session a call is asked in; take it when the call is asked, not
+    // when it is sent.
+    val session: Long get() = sessions.current
+
+    // Ends the session: :remote runs none of its calls that arrive later, a
+    // call that left before the unbind and was answered as unanswered
+    // included. One-way on the binder still bound, so this never waits.
     fun unbind() {
+        val ended = sessions.current
+        sessions.next()
+        delegate.serviceState.value?.first?.let { runCatching { it.endSession(ended) } }
         delegate.unbind()
     }
 
@@ -63,41 +79,36 @@ object Service {
     // send once a binder is there, or not at all (PendingCall.sendIfOpen): a
     // call answered while it waited for the binder is not sent afterwards.
     // The send goes on the binder useService handed over, never one bound later.
+    // [session]: the session the call was asked in (Service.session then).
     suspend fun invokeAction(
         data: String,
         cb: ((result: String) -> Unit)?,
         entered: () -> Unit = {},
         failed: (reason: String) -> Unit = {},
         sendIf: (send: () -> Unit) -> Boolean = { it(); true },
+        session: Long = this.session,
     ): Result<Unit> {
-        val res = mutableListOf<ByteArray>()
-        return delegate.useService {
-            sendIf { send(it, data, res, cb, entered, failed) }
+        return delegate.useService { service ->
+            sendIf {
+                entered()
+                service.invokeAction(data, session, replyTo(cb, failed))
+            }
         }.map { }
     }
 
-    private fun send(
-        service: IRemoteInterface,
-        data: String,
-        res: MutableList<ByteArray>,
-        cb: ((result: String) -> Unit)?,
-        entered: () -> Unit,
-        failed: (reason: String) -> Unit,
-    ) {
-        entered()
-        service.invokeAction(
-            data,
-            object : ICallbackInterface.Stub() {
-                override fun onResult(result: ByteArray?, last: Boolean, ack: IAckInterface?) {
-                    res.add(result ?: byteArrayOf())
-                    ack?.onAck()
-                    if (last) cb?.invoke(res.formatString())
-                }
+    // Gathers the reply's chunks and hands it over whole, or says it will not come.
+    private fun replyTo(cb: ((result: String) -> Unit)?, failed: (reason: String) -> Unit) =
+        object : ICallbackInterface.Stub() {
+            private val res = mutableListOf<ByteArray>()
 
-                override fun onFailed(reason: String) = failed(reason)
-            },
-        )
-    }
+            override fun onResult(result: ByteArray?, last: Boolean, ack: IAckInterface?) {
+                res.add(result ?: byteArrayOf())
+                ack?.onAck()
+                if (last) cb?.invoke(res.formatString())
+            }
+
+            override fun onFailed(reason: String) = failed(reason)
+        }
 
     suspend fun quickSetup(
         initParamsString: String,
@@ -105,6 +116,7 @@ object Service {
         onStarted: (() -> Unit)?,
         onResult: ((result: String) -> Unit)?,
         entered: () -> Unit = {},
+        session: Long = this.session,
     ): Result<Unit> {
         val res = mutableListOf<ByteArray>()
         return delegate.useService {
@@ -112,6 +124,7 @@ object Service {
             it.quickSetup(
                 initParamsString,
                 setupParamsString,
+                session,
                 object : ICallbackInterface.Stub() {
                     override fun onResult(
                         result: ByteArray?, last: Boolean, ack: IAckInterface?

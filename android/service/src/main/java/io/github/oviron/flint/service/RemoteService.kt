@@ -16,6 +16,7 @@ import io.github.oviron.flint.common.awaitAnswer
 import io.github.oviron.flint.common.Logger
 import io.github.oviron.flint.common.MemoryTrimGate
 import io.github.oviron.flint.common.ServiceDelegate
+import io.github.oviron.flint.common.SessionGate
 import io.github.oviron.flint.common.SharedFiles
 import io.github.oviron.flint.common.buildHostLogAction
 import io.github.oviron.flint.common.chunkedForAidl
@@ -47,6 +48,11 @@ class RemoteService : Service(),
     companion object {
         // The process's one session: the services RemoteService starts read it too.
         internal val session = RemoteSession()
+
+        // Which of the app's sessions are over. The process's, not this
+        // service's: a regular restart of the core keeps :remote and may make a
+        // new RemoteService, while a call of the old session is still on its way.
+        private val appSessions = SessionGate()
     }
 
     // The app waits for each reply, so requests only overlap after it gave up on one.
@@ -177,23 +183,29 @@ class RemoteService : Service(),
     }
 
     private val binder = object : IRemoteInterface.Stub() {
-        override fun invokeAction(data: String, callback: ICallbackInterface) {
-            Clash.invokeAction(data) {
-                sendChunked("invokeAction", it, callback.asBinder(), callback::onFailed, callback::onResult)
-            }
+        override fun invokeAction(data: String, session: Long, callback: ICallbackInterface) {
+            appSessions.runIfCurrent(session) {
+                Clash.invokeAction(data) {
+                    sendChunked("invokeAction", it, callback.asBinder(), callback::onFailed, callback::onResult)
+                }
+            } ?: superseded("invokeAction", session, callback)
         }
 
         override fun quickSetup(
             initParamsString: String,
             setupParamsString: String,
+            session: Long,
             callback: ICallbackInterface,
             onStarted: IVoidInterface
         ) {
-            Clash.quickSetup(initParamsString, setupParamsString) {
-                sendChunked("quickSetup", it, callback.asBinder(), callback::onFailed, callback::onResult)
-            }
-            onStarted()
+            appSessions.runIfCurrent(session) {
+                Clash.quickSetup(initParamsString, setupParamsString) {
+                    sendChunked("quickSetup", it, callback.asBinder(), callback::onFailed, callback::onResult)
+                }
+            }?.also { onStarted() } ?: superseded("quickSetup", session, callback)
         }
+
+        override fun endSession(session: Long) = appSessions.end(session)
 
         override fun updateNotificationParams(params: NotificationParams?) {
             session.notificationParams.value = params
@@ -243,6 +255,12 @@ class RemoteService : Service(),
         override fun getLoadedCore(): String = LoadedCore.describe(this@RemoteService)
 
         override fun getStartError(): String? = session.startError
+    }
+
+    // A call of a session the app ended: not run; the app already answered it.
+    private fun superseded(what: String, session: Long, callback: ICallbackInterface) {
+        GlobalState.log("$what of an ended session ($session) not run")
+        runCatching { callback.onFailed("superseded: the app's session $session ended") }
     }
 
     // Whether the system has our VPN network: one binder call to it, no core call.
