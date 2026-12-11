@@ -16,11 +16,16 @@ class AppShell extends StatelessWidget {
   @visibleForTesting
   final List<ShellTab> tabs;
 
-  const AppShell({super.key, this.tabs = shellTabs});
+  /// Leaves the app from a tab; tests watch it instead.
+  @visibleForTesting
+  final Future<void> Function()? onLeave;
+
+  const AppShell({super.key, this.tabs = shellTabs, this.onLeave});
 
   @override
   Widget build(BuildContext context) {
     return _ShellBack(
+      onLeave: onLeave ?? appController.handleBackOrExit,
       child: Material(
         color: context.iskra.bg,
         child: Consumer(
@@ -153,9 +158,10 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
 
 /// Back closes what is open over the tab, or leaves the app from it.
 class _ShellBack extends ConsumerWidget {
+  final Future<void> Function() onLeave;
   final Widget child;
 
-  const _ShellBack({required this.child});
+  const _ShellBack({required this.onLeave, required this.child});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -167,8 +173,10 @@ class _ShellBack extends ConsumerWidget {
         final tab = GlobalObjectKey(pageLabel).currentContext ?? context;
         if (Navigator.canPop(tab)) {
           Navigator.of(tab).pop();
-        } else {
-          await appController.handleBackOrExit();
+        } else if (!ref.read(backBlockProvider)) {
+          // A tab that took this press itself, such as Servers closing its
+          // search, holds the block until every handler has heard it.
+          await onLeave();
         }
       },
       child: child,

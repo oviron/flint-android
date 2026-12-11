@@ -5,6 +5,8 @@ import 'package:flint/ui/screens/servers/providers_page.dart';
 import 'package:flint/ui/screens/servers/servers_view.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/screens/servers/servers_search.dart';
+import 'package:flint/ui/shell/shell.dart';
+import 'package:flint/ui/shell/tabs.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/semantics.dart';
@@ -492,42 +494,68 @@ void main() {
     expect(find.byType(ProvidersPage), findsOneWidget);
   });
 
-  testWidgets('back closes the search and holds the app open meanwhile', (
+  // The tabs' pages around Servers are placeholders.
+  Future<List<String>> pumpShell(WidgetTester tester) async {
+    final leaves = <String>[];
+    await pumpServers(
+      tester,
+      AppShell(
+        tabs: [
+          for (final tab in shellTabs)
+            ShellTab(
+              page: tab.page,
+              icon: tab.icon,
+              title: tab.title,
+              keep: tab.keep,
+              builder: tab.page == PageLabel.proxies
+                  ? (_) => const ServersView(
+                      key: GlobalObjectKey(PageLabel.proxies),
+                    )
+                  : (_) => Text('page:${tab.page.name}'),
+            ),
+        ],
+        onLeave: () async => leaves.add('left'),
+      ),
+      actions: actions,
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.byType(IskraNavBar),
+        matching: find.text('Servers'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return leaves;
+  }
+
+  testWidgets('the first back closes the search, the second leaves', (
     tester,
   ) async {
-    await pumpServers(tester, const ServersView(), actions: actions);
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(ServersView)),
-    );
+    final leaves = await pumpShell(tester);
     await tester.tap(findTooltip('Search'));
     await tester.pumpAndSettle();
-    // The home screen hears the same back press; handleBackOrExit leaves the
-    // app alone while this block is up.
-    expect(container.read(backBlockProvider), isTrue);
 
     await tester.binding.handlePopRoute();
-    // Let go once that press is handled, not a frame later: a second press
-    // right after it leaves the app. Idle runs what is queued, draws nothing.
-    await tester.idle();
-    expect(container.read(backBlockProvider), isFalse);
+    expect(leaves, isEmpty);
+    // Pressed again before the next frame: it leaves all the same.
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byType(ServersSearchBar), findsNothing);
-    expect(find.text('Servers'), findsOneWidget);
-    expect(container.read(backBlockProvider), isFalse);
+    expect(leaves, ['left']);
   });
 
-  testWidgets('closing the search by its button lets go of back as well', (
+  testWidgets('back leaves at once after the search closes by its button', (
     tester,
   ) async {
-    await pumpServers(tester, const ServersView(), actions: actions);
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(ServersView)),
-    );
+    final leaves = await pumpShell(tester);
     await tester.tap(findTooltip('Search'));
     await tester.pumpAndSettle();
     await tester.tap(findTooltip('Close search'));
-    await tester.pump();
-    expect(container.read(backBlockProvider), isFalse);
+    await tester.pumpAndSettle();
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(leaves, ['left']);
   });
 
   testWidgets('TalkBack can press the controls', (tester) async {
