@@ -200,6 +200,15 @@ void main() {
       expect(released.existsSync(), isFalse);
       expect(changed, [after, before]);
     });
+
+    test('a file that starts with a byte order mark keeps it', () async {
+      // Read as text the mark is gone; written back, the file has it again,
+      // so an undo gives the file back byte for byte.
+      const bom = [0xEF, 0xBB, 0xBF];
+      file.writeAsBytesSync([...bom, ...utf8.encode(before)]);
+      expect(await save(), isNull);
+      expect(file.readAsBytesSync(), [...bom, ...utf8.encode(after)]);
+    });
   });
 
   test('every file of the profile comes back', () async {

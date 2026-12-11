@@ -33,12 +33,20 @@ Future<String?> saveProfileText({
   required SaveProfile save,
   required void Function() onChanged,
 }) async {
-  final before = await file.exists() ? await file.readAsString() : '';
+  final exists = await file.exists();
+  // Read as text a leading byte order mark is gone; it goes back with the
+  // write, so an edit keeps it and an undo gives the file back exactly.
+  final bom =
+      exists &&
+      _startsWithBom(
+        await file.openRead(0, 3).fold<List<int>>([], (a, b) => a..addAll(b)),
+      );
+  final before = exists ? await file.readAsString() : '';
   final refusal = await save(
     write: () async {
       final message = await validate(next);
       if (message.isNotEmpty) return message;
-      await file.safeWriteAsString(next);
+      await file.safeWriteAsString(bom ? '﻿$next' : next);
       return null;
     },
     onWritten: onChanged,
@@ -49,6 +57,12 @@ Future<String?> saveProfileText({
   }
   return refusal;
 }
+
+bool _startsWithBom(List<int> bytes) =>
+    bytes.length >= 3 &&
+    bytes[0] == 0xEF &&
+    bytes[1] == 0xBB &&
+    bytes[2] == 0xBF;
 
 // Changes a profile's [files] with [write]. Returns why it was refused, or
 // null; after a refusal they are put back as they were.
