@@ -61,7 +61,7 @@ class _Coordinator implements ConfigTransactions {
   }
 
   @override
-  Future<({ConfigOutcome outcome, int? previousProfileId, bool taken})> apply({
+  Future<({ConfigOutcome outcome, int? previousProfileId, bool? taken})> apply({
     required String yaml,
     required AcceptedSnapshot snapshot,
     required SetupParams setup,

@@ -256,7 +256,7 @@ class App implements ConfigTransactions {
   }
 
   @override
-  Future<({ConfigOutcome outcome, int? previousProfileId, bool taken})> apply({
+  Future<({ConfigOutcome outcome, int? previousProfileId, bool? taken})> apply({
     required String yaml,
     required AcceptedSnapshot snapshot,
     required SetupParams setup,
@@ -269,7 +269,7 @@ class App implements ConfigTransactions {
     return (
       outcome: ConfigOutcome.fromMap(answer),
       previousProfileId: (answer['previousProfileId'] as num?)?.toInt(),
-      taken: answer['taken'] == true,
+      taken: answer['taken'] as bool?,
     );
   }
 

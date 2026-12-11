@@ -135,10 +135,11 @@ abstract interface class ConfigTransactions {
   /// A profile's built config ([yaml]) in place while the core decides on
   /// it with [setup], kept with [snapshot] once it takes it. Says which
   /// profile the core ran before, when that was known, and whether another
-  /// program holds the port it opens ([taken]): the coordinator tries it in
+  /// program holds the port it opens ([taken], null when it tried none, as
+  /// for an apply in doubt that asks nothing): the coordinator tries it in
   /// the turn, after an apply in doubt is settled, and keeps the claim on
   /// it, for an answer that comes and for one the fence finds ran.
-  Future<({ConfigOutcome outcome, int? previousProfileId, bool taken})> apply({
+  Future<({ConfigOutcome outcome, int? previousProfileId, bool? taken})> apply({
     required String yaml,
     required AcceptedSnapshot snapshot,
     required SetupParams setup,
