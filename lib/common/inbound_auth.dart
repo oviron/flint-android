@@ -7,7 +7,8 @@ import 'preferences.dart';
 const inboundAuthUser = 'flint';
 
 // The login before it was named after the app. It still works, with the same
-// password: other programs may have it saved.
+// password, where v0.2.8 or older made that password: other programs may have
+// it saved. It can go once no such install is left to upgrade.
 const legacyInboundAuthUser = 'fl-clash';
 const _kInboundAuthAlphabet =
     'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz0123456789';
@@ -22,14 +23,21 @@ String _generateInboundPassword() {
   return buf.toString();
 }
 
-Future<String> _ensureInboundPassword() async {
+// The port's password, made on first use. One made now is stored with its
+// login, `flint:<password>`; a bare password is what v0.2.8 and older stored
+// ([legacy]), which other programs may have saved under the old login. The
+// alphabet has no colon, so the two cannot be mistaken.
+Future<({String password, bool legacy})> _ensureInboundPassword() async {
   final existing = await preferences.getInboundAuth();
   if (existing != null && existing.isNotEmpty) {
-    return existing;
+    const own = '$inboundAuthUser:';
+    return existing.startsWith(own)
+        ? (password: existing.substring(own.length), legacy: false)
+        : (password: existing, legacy: true);
   }
   final pwd = _generateInboundPassword();
-  await preferences.setInboundAuth(pwd);
-  return pwd;
+  await preferences.setInboundAuth('$inboundAuthUser:$pwd');
+  return (password: pwd, legacy: false);
 }
 
 // The logins of [auth] to show: the old name of Flint's own one is left out
@@ -106,9 +114,9 @@ Future<void> ensureInboundAuth(
   final existing = config['authentication'];
   if (existing is Iterable && existing.isNotEmpty) return;
 
-  final pwd = await _ensureInboundPassword();
+  final (password: pwd, :legacy) = await _ensureInboundPassword();
   config['authentication'] = [
     '$inboundAuthUser:$pwd',
-    '$legacyInboundAuthUser:$pwd',
+    if (legacy) '$legacyInboundAuthUser:$pwd',
   ];
 }

@@ -137,7 +137,9 @@ void migrateBackupConfig(Map<String, Object?> configMap) {
 }
 
 // The old default accent is indistinguishable from a deliberate choice, so it
-// follows the new default; any other accent stays.
+// follows the new default; any other accent stays. Installs and backups of
+// v0.2.8 and older (preferences version 2) still need it: it can go once
+// neither is restored or upgraded any more.
 void migrateLegacyAccent(Map<String, Object?> configMap) {
   final theme = configMap['themeProps'];
   if (theme is! Map) return;

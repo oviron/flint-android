@@ -221,7 +221,9 @@ class Preferences {
 
   /// What builds before preferences version 4 kept here of what a start
   /// without the app runs: the whole shared state, and the profile the
-  /// Android side recorded as applied.
+  /// Android side recorded as applied. Read once, by the step to version 4,
+  /// which every install from v0.2.8 (version 2) takes; it can go with that
+  /// step once no such install is left to upgrade.
   Future<({String? sharedState, int? appliedProfileId})>
   legacyStartState() async {
     final preferences = await sharedPreferencesCompleter.future;

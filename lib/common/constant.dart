@@ -55,8 +55,8 @@ const ruleListEquality = ListEquality<Rule>();
 const scriptListEquality = ListEquality<Script>();
 const profileListEquality = ListEquality<Profile>();
 
-// The Iskra coral. The accent shipped before it is moved here on upgrade
-// (`migrateLegacyAccent`).
+// The Iskra coral. The accent shipped before it, up to v0.2.8, is moved here
+// on upgrade (`migrateLegacyAccent`).
 const defaultPrimaryColor = 0xFFFF9A69;
 const legacyDefaultPrimaryColor = 0XFFD8C0C3;
 
