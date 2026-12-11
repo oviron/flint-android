@@ -89,7 +89,7 @@ void main() {
       expect(failure('install_blocked'), UpdateFailure.installBlocked);
       expect(failure('install_storage'), UpdateFailure.storage);
       expect(failure('install_incompatible'), UpdateFailure.incompatible);
-      expect(failure('install_conflict'), UpdateFailure.notThisApp);
+      expect(failure('install_conflict'), UpdateFailure.conflict);
       // Nothing more to say than that the install failed.
       expect(failure('install_failed'), isNull);
       expect(failure('invalid_args'), isNull);
@@ -107,6 +107,7 @@ void main() {
         UpdateFailure.busy: l10n.updateErrBusy,
         UpdateFailure.installBlocked: l10n.updateErrInstallBlocked,
         UpdateFailure.incompatible: l10n.updateErrIncompatible,
+        UpdateFailure.conflict: l10n.updateErrConflict,
       };
       for (final MapEntry(key: failure, value: text) in expected.entries) {
         expect(

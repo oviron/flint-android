@@ -1938,6 +1938,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Android could not install the update: it clashes with another installed app`
+  String get updateErrConflict {
+    return Intl.message(
+      'Android could not install the update: it clashes with another installed app',
+      name: 'updateErrConflict',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `An update is already being installed`
   String get updateErrBusy {
     return Intl.message(

@@ -2591,6 +2591,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateCheckFailed": MessageLookupByLibrary.simpleMessage("检查更新失败"),
     "updateDownloading": MessageLookupByLibrary.simpleMessage("正在下载更新…"),
     "updateErrBusy": MessageLookupByLibrary.simpleMessage("更新已在安装中"),
+    "updateErrConflict": MessageLookupByLibrary.simpleMessage(
+      "Android 无法安装此更新：它与另一个已安装的应用冲突",
+    ),
     "updateErrDamaged": MessageLookupByLibrary.simpleMessage("下载的更新已损坏，请重试。"),
     "updateErrIncompatible": MessageLookupByLibrary.simpleMessage(
       "此更新无法在此手机上运行",

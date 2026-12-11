@@ -48,7 +48,7 @@ Android 10 or newer is now required: Android 7–9 devices stay on v0.2.8, which
 - **Subscriptions that did not download:** adding a subscription whose link could not be fetched now says so.
 - **Country flags in Diagnostics:** a flag that could not be looked up is looked up again the next time it is shown.
 - **Editor search on big files:** a file over 5,000 lines is searched on Enter, away from the UI, so a 40,000-line profile no longer freezes the editor.
-- **Why an update did not install:** an update the phone blocked (a device policy or Android's app checks), one without room to install, one this phone cannot run, or one that clashes with the installed app now says so instead of only that it failed.
+- **Why an update did not install:** an update the phone blocked (a device policy or Android's app checks), one without room to install, one this phone cannot run, or one that clashes with another installed app now says so instead of only that it failed.
 - **Updates for a newer Android:** a release that needs a newer Android is not handed to the installer; Flint names the Android it needs.
 
 ### Security and privacy

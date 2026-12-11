@@ -267,6 +267,7 @@
   "updateErrPermission": "Flint にはアプリをインストールする権限がありません。設定で許可してから、もう一度お試しください。",
   "updateErrInstallBlocked": "この端末がアップデートをブロックしました: デバイスのポリシーまたは Android のアプリ確認が拒否しました",
   "updateErrIncompatible": "このアップデートはこの端末では動作しません",
+  "updateErrConflict": "Android はアップデートをインストールできませんでした: インストール済みの別のアプリと競合しています",
   "updateErrBusy": "アップデートはすでにインストール中です",
   "updateNeedsNewerAndroid": "このバージョンには Android {need} が必要ですが、この端末は Android {have} です。Flint は現在のバージョンで引き続き動作します。",
   "updatePermissionTitle": "アプリのインストールを許可",

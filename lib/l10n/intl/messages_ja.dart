@@ -2898,6 +2898,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateErrBusy": MessageLookupByLibrary.simpleMessage(
       "アップデートはすでにインストール中です",
     ),
+    "updateErrConflict": MessageLookupByLibrary.simpleMessage(
+      "Android はアップデートをインストールできませんでした: インストール済みの別のアプリと競合しています",
+    ),
     "updateErrDamaged": MessageLookupByLibrary.simpleMessage(
       "ダウンロードしたアップデートが破損しています。もう一度お試しください。",
     ),
