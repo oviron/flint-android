@@ -175,6 +175,19 @@ void main() {
               Script(id: 1, label: 'a', lastUpdateTime: DateTime(2026)),
             ], []),
           ),
+          // The profile in use runs the script.
+          currentSetupStateProvider.overrideWithValue(
+            SetupState(
+              profileId: 1,
+              profileLastUpdateDate: 1,
+              overwriteType: OverwriteType.script,
+              addedRules: const [],
+              script: Script(id: 1, label: 'a', lastUpdateTime: DateTime(2026)),
+              overrideDns: false,
+              dns: defaultDns,
+              dnsOverrideKeys: const {},
+            ),
+          ),
         ],
       );
       addTearDown(container.dispose);
@@ -187,7 +200,7 @@ void main() {
         container.read(scriptsProvider).value!.single,
         urlOf: (_) async => 'https://scripts.example/a.js',
         download: (_) async => 'new',
-        contentOf: (_) async => 'old',
+        contentOf: (_) async => written.lastOrNull ?? 'old',
         check: (_, _) async => null,
         save: (s, c) async {
           written.add(c);
@@ -197,9 +210,9 @@ void main() {
       expect(result.outcome, ScriptRefresh.updated);
       // The apply queue takes the record with the change and runs it on a
       // refusal.
-      final undos = container.read(settingsUndoJournalProvider).take(script: 1);
-      expect(undos, hasLength(1));
-      await undos.single();
+      final taken = container.read(settingsUndoJournalProvider).take(script: 1);
+      expect(taken, hasLength(1));
+      await taken.single.undo();
       expect(written, ['new', 'old']);
     });
 
@@ -208,12 +221,15 @@ void main() {
       addTearDown(c.dispose);
       final q = ColdApplyQueue(
         read: c.read,
-        apply: () async => !c
-            .read(patchClashConfigProvider)
-            .dns
-            .nameserverPolicy
-            .containsKey('bad'),
-        applyFinal: () async => true,
+        apply: () async =>
+            c
+                .read(patchClashConfigProvider)
+                .dns
+                .nameserverPolicy
+                .containsKey('bad')
+            ? ApplyVerdict.refused
+            : ApplyVerdict.accepted,
+        applyFinal: () async => ApplyVerdict.accepted,
         onRolledBack: () {},
         delay: const Duration(days: 1),
       );

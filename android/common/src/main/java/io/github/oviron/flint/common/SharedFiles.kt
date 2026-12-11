@@ -37,4 +37,16 @@ object SharedFiles {
         filesDir,
         "$NETWORK_RULES_CACHE/$bundle/" + if (previous) NETWORK_RULES_BUNDLE_PREVIOUS else NETWORK_RULES_BUNDLE_CONFIG,
     )
+
+    // Deletes from the bundle cache every entry that is not a bundle directory
+    // in [keep]: the bundles of the mirror just written and of the one it
+    // replaced. Loose files are configs of the layout before bundles. Run
+    // within a turn of ConfigCoordinator, so no switch reads a bundle it
+    // deletes.
+    fun pruneNetworkRulesBundles(filesDir: File, keep: Set<String>) {
+        File(filesDir, NETWORK_RULES_CACHE).listFiles()?.forEach { entry ->
+            // Best effort: the next publish tries again.
+            if (!entry.isDirectory || entry.name !in keep) entry.deleteRecursively()
+        }
+    }
 }

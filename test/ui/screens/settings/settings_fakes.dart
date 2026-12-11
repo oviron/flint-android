@@ -4,8 +4,36 @@ import 'package:flint/library/providers.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/script_rollbacks.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // Fakes the settings tests that apply changes share.
+
+class InUse extends Notifier<SetupState?> {
+  @override
+  SetupState? build() => null;
+
+  void set(SetupState? setup) => state = setup;
+}
+
+final inUseProvider = NotifierProvider<InUse, SetupState?>(InUse.new);
+
+class StoredGlobalRules extends GlobalRules {
+  final List<Rule> initial;
+
+  StoredGlobalRules(this.initial);
+
+  @override
+  Stream<List<Rule>> build() => Stream.value(initial);
+
+  @override
+  void delAll(Iterable<int> ruleIds) => value = [
+    for (final r in value)
+      if (!ruleIds.contains(r.id)) r,
+  ];
+
+  @override
+  void put(Rule rule) => value = value.copyAndPut(rule);
+}
 
 class FakeScripts extends Scripts {
   final List<Script> initial;

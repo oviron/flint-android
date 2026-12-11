@@ -4,6 +4,9 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 
 ## [Unreleased]
 
+- **VPN taken over:** when another VPN app starts or you tap Disconnect in Android's VPN dialog, Flint's tunnel now stops at once; before, it kept running until the app caught up.
+- **Downloaded cores run only as installed:** a core from Settings → Core version is loaded only from the folder Flint extracted it to and only while its files match what was checked at install; anything else falls back to the built-in core and says why. A core downloaded with an earlier version has no such record: it is removed from the list and offered for download again.
+- **Other apps can no longer turn the VPN on or off:** the hidden screen behind the tile, the widget, the notification and the launcher shortcut was open to any installed app, which could start or stop the tunnel without a word. Only Flint itself can open it now; the tile, the widget, the notification and the shortcut work as before.
 - **Apps outside the tunnel stay outside:** a tunnel could start with every app in it, so apps the profile routes around the VPN (`tun.include-package` or `exclude-package`) hit its catch-all rule instead: when the core did not answer while the list was read, and when a network rule started another profile with the app closed, which used the last profile's list. The list is now read from the profile file if the core does not answer, a list that cannot be read keeps the last one, a network rule starts a profile with that profile's list, and a rule that switches to a profile with other apps while the VPN runs builds the tunnel again with them. A start waits for the list instead of using the one it was last given.
 - **App lists from older versions:** a profile's app list that older versions kept apart from the profile moves into the profile file once (`tun.include-package` or `exclude-package`), on update or when an older backup is restored, so the Apps screen shows the apps the tunnel uses.
 - **Live update:** on Android 16 and newer, the connection can show as a live update: a timer in the status bar chip, on the lock screen and in Samsung's Now Bar. Turn it on in Settings → Advanced → Behaviour.
@@ -37,7 +40,7 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 - **Excluded apps stay out:** when a profile's excluded apps cover every app it lists for the tunnel, only Flint goes through it, as the editor shows; before, all the listed apps went through.
 - **Subscriptions that did not download:** adding a subscription whose link could not be fetched now says so instead of adding it quietly.
 - **Local port with the system proxy:** the port no longer goes without a login once the LAN can reach it; only a port on loopback alone is left open to the system proxy's apps.
-- **Files provider:** the «Flint» folder in the system file picker opens only files inside the app's own folder.
+- **Files provider:** the «Flint» folder in the system file picker shows only your profiles and scripts, read-only; the app's config, cores, database and telemetry files are no longer listed, and nothing there can be changed or deleted from outside the app.
 - **Privacy:** errors and logs no longer carry profile contents, passwords or subscription URLs, and unquoted YAML tags that would silently empty a value are refused.
 - **Formatting:** sizes and speeds follow the app language, including the notification.
 - **Battery:** no Wi-Fi lock, the tunnel's wake lock is released 20 s after the screen goes off instead of 2 minutes, the notification refreshes every 4 s, Home's rechecks run only in the foreground, and the recovery job ends at once while the VPN runs.

@@ -964,7 +964,7 @@ final class SharedStateProvider
   }
 }
 
-String _$sharedStateHash() => r'19121ffadc1349bdf725d3b74629b95e53ccbb9a';
+String _$sharedStateHash() => r'9648d4d2c76cc63df64454bd3a849b225c9f7417';
 
 @ProviderFor(profile)
 final profileProvider = ProfileFamily._();

@@ -6,9 +6,6 @@ import io.github.oviron.flint.Service
 import io.github.oviron.flint.Staged
 import io.github.oviron.flint.StagedStart
 import io.github.oviron.flint.State
-import io.github.oviron.flint.acceptedSnapshot
-import io.github.oviron.flint.appliedProfileId
-import io.github.oviron.flint.common.ConfigApplyLock
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.SharedFiles
 import io.github.oviron.flint.common.gson
@@ -19,13 +16,9 @@ import io.github.oviron.flint.common.networkrules.Rebuild
 import io.github.oviron.flint.common.networkrules.RebuildTarget
 import io.github.oviron.flint.common.networkrules.rebuildTunnel
 import io.github.oviron.flint.common.networkrules.HotSwitch
-import io.github.oviron.flint.common.networkrules.HotSwitchHost
-import io.github.oviron.flint.common.networkrules.PutBack
 import io.github.oviron.flint.parseAccessControl
-import io.github.oviron.flint.pendingConfig
 import io.github.oviron.flint.planStart
 import io.github.oviron.flint.sameTunnelApps
-import io.github.oviron.flint.saveAppliedProfileId
 import io.github.oviron.flint.supersedesRebuild
 import io.github.oviron.flint.sharedState
 import io.github.oviron.flint.tunnelAccessControl
@@ -118,18 +111,17 @@ internal object ProfileApplier {
     // Tries the profile as baked, then as built with the scripts it ran before
     // a refresh. Each goes in place of config.yaml only while the core decides;
     // one it refuses leaves the config that ran, in the core and in the file.
-    // The whole step holds ConfigApplyLock, as the app's apply and a start
-    // without the app do.
+    // The whole step is one turn of the coordinator, as the app's apply and a
+    // start without the app are.
     private suspend fun switchHot(seq: Long, profileId: Long) {
         val app = GlobalState.application
-        val switched = ConfigApplyLock.mutex.withLock {
-            // Superseded, or the rules turned off, while it waited for the lock.
-            if (seq != hotSeq.get()) return
-            val config = app.pendingConfig()
-            // Recovered and looked up under the lock: the bundle as the mirror
-            // names it now, which no prune removes while the lock is held, with
-            // the options of the snapshot config.yaml goes with.
-            val plan = planStart(config, app.filesDir, profileId, NetworkRulesController::bundleOf) { app.sharedState }
+        val switched = CoreApply.coordinator.turn turn@{
+            // Superseded, or the rules turned off, while it waited for its turn.
+            if (seq != hotSeq.get()) return@turn null
+            // Looked up in the turn: the bundle as the mirror names it now,
+            // which no prune removes meanwhile, with the options of the
+            // snapshot config.yaml goes with.
+            val plan = planStart(app.filesDir, profileId, NetworkRulesController::bundleOf) { app.sharedState }
             val bundle = plan.staged.bundle
             // Both builds of one bundle only: never a config of another revision.
             val candidates = listOfNotNull(bundle).flatMap { found ->
@@ -137,12 +129,11 @@ internal object ProfileApplier {
             }.filter { it.exists() }
             if (bundle == null || candidates.isEmpty()) {
                 GlobalState.log("network-rules: no bundle for profile $profileId, leaving profile")
-                return
+                return@turn null
             }
-            val previous = app.appliedProfileId()
-            val snapshot = gson.toJson(plan.snapshot())
-            val result = HotSwitch(CoreApply.applier, config, SwitchHost, ConfigApplyLock::nextId)
-                .switch(profileId, candidates, bundle.selectedMap, snapshot)
+            val previous = appliedProfileId()
+            val result = HotSwitch(CoreApply.applier, this, CoreApply::setupConfig, GlobalState::log)
+                .switch(profileId, candidates, bundle.selectedMap, gson.toJson(plan.snapshot()))
             val applied = when {
                 result.switchedTo != null -> profileId
                 result.unanswered -> null
@@ -150,13 +141,13 @@ internal object ProfileApplier {
             }
             closeConnectionsAfter(applied, previous, profileId)
             logSwitch(profileId, result.switchedTo == candidates.first(), result.switchedTo != null, result.unanswered)
-            result.switchedTo != null
+            // The state of the snapshot just accepted, read whole in the turn.
+            if (result.switchedTo != null) app.sharedState else null
         }
         // Retitle the notification only after the core accepted the config; on
-        // failure it keeps showing the actually-active profile. The state is the
-        // snapshot just accepted, read whole.
-        if (switched) {
-            State.sharedState = app.sharedState
+        // failure it keeps showing the actually-active profile.
+        if (switched != null) {
+            State.sharedState = switched
             State.syncState()
         }
     }
@@ -217,25 +208,6 @@ internal object ProfileApplier {
             mapOf("id" to "nr-close-$profileId", "method" to "closeAllConnections", "data" to ""),
         )
         Service.invokeAction(close, null)
-    }
-
-    // The app's side of a hot switch.
-    private object SwitchHost : HotSwitchHost {
-        override fun appliedProfileId() = GlobalState.application.appliedProfileId()
-
-        override fun saveAppliedProfileId(id: Long?) = GlobalState.application.saveAppliedProfileId(id)
-
-        // The picks accepted with the config in place, whoever accepted it and
-        // whichever revision: the snapshot is what runs, not a switch's memory.
-        override fun picksOf(profileId: Long?): Map<String, String> =
-            GlobalState.application.acceptedSnapshot()?.takeIf { it.profileId == profileId }?.selectedMap.orEmpty()
-
-        override fun setupConfig(id: String, picks: Map<String, String>) = CoreApply.setupConfig(id, picks)
-
-        override fun log(text: String) = GlobalState.log(text)
-
-        @Volatile
-        override var putBack: PutBack? = null
     }
 
     // How long a tunnel rebuilt for another profile's apps may take to stop:

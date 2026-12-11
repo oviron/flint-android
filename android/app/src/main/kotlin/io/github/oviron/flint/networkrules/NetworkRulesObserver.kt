@@ -88,7 +88,8 @@ class NetworkRulesObserver(
     fun start() {
         try {
             connectivity?.registerNetworkCallback(request, callback)
-        } catch (e: Throwable) {
+        } catch (e: RuntimeException) {
+            // SecurityException, or too many callbacks registered by the app.
             GlobalState.log("NetworkRulesObserver register failed: $e")
         }
     }
@@ -98,7 +99,8 @@ class NetworkRulesObserver(
         scope.cancel()
         try {
             connectivity?.unregisterNetworkCallback(callback)
-        } catch (_: Throwable) {
+        } catch (_: IllegalArgumentException) {
+            // Never registered: start() failed to.
         }
     }
 

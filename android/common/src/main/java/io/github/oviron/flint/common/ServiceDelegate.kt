@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -72,6 +73,13 @@ class ServiceDelegate<T>(
             job = null
             _serviceState.value = null
         }
+    }
+
+    // For a delegate that is done with for good: unbinds it and ends its scope,
+    // which would otherwise outlive it. unbind alone keeps it for a later bind.
+    fun close() {
+        unbind()
+        cancel()
     }
 }
 

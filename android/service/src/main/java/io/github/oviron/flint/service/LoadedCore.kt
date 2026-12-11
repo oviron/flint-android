@@ -25,8 +25,12 @@ object LoadedCore {
         return JSONObject()
             .put("selected", selected ?: JSONObject.NULL)
             .put("cores", JSONArray(cores))
-            .put("failed", ActiveLibs.failure(context, ActiveLibs.MIHOMO) ?: JSONObject.NULL)
+            .put("failed", failed(context) ?: JSONObject.NULL)
             .toString()
+    }
+
+    private fun failed(context: Context): JSONObject? = ActiveLibs.failure(context, ActiveLibs.MIHOMO)?.let {
+        JSONObject().put("dir", it.dir).put("reason", it.reason).put("at", it.at)
     }
 
     private fun mappedCoreDirs(): List<String> = runCatching {

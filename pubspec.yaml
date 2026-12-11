@@ -1,5 +1,5 @@
 name: flint
-description: Android mihomo client. Open source, no ads, no telemetry.
+description: Android mihomo client. Open source, no ads, nothing sent without consent.
 publish_to: 'none'
 version: 0.2.8+2026120901
 environment:
@@ -63,8 +63,9 @@ flutter:
     - assets/fonts/
     - assets/geo/
   fonts:
-    # Variable fonts (SIL OFL 1.1, licences beside them); weights are set
-    # through the wght axis in lib/ui/iskra/typography.dart.
+    # Variable fonts (SIL OFL 1.1) and JetBrains Mono (OFL 1.1); Twemoji
+    # Mozilla is CC-BY 4.0. Licences are beside the fonts and in NOTICE.md.
+    # Weights are set through the wght axis in lib/ui/iskra/typography.dart.
     - family: Unbounded
       fonts:
         - asset: assets/fonts/Unbounded-Variable.ttf

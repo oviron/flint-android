@@ -38,13 +38,24 @@ void putGlobalRule(ProviderContainer container, Rule rule) {
   final before = (container.read(globalRulesProvider).value ?? const <Rule>[])
       .where((r) => r.id == rule.id)
       .firstOrNull;
-  container.read(settingsUndoJournalProvider).record(() async {
-    if (before == null) {
-      notifier.delAll([rule.id]);
-    } else {
-      notifier.put(before);
-    }
-  }, rules: {rule.id});
+  // Saved as it was, the rule changes nothing to take back or apply.
+  if (before == rule) return;
+  // A new rule goes into every profile, the one in use included. Taken
+  // back only while the rule is still this save: a later save stays.
+  container
+      .read(settingsUndoJournalProvider)
+      .record(
+        () async {
+          if (before == null) {
+            notifier.delAll([rule.id]);
+          } else {
+            notifier.put(before);
+          }
+        },
+        rules: {rule.id},
+        adds: before == null,
+        written: () async => _stored(container, rule.id) == rule,
+      );
   notifier.put(rule);
 }
 
@@ -56,13 +67,25 @@ void deleteGlobalRules(ProviderContainer container, Set<int> ids) {
     for (final r in container.read(globalRulesProvider).value ?? const <Rule>[])
       if (ids.contains(r.id)) r,
   ];
-  container.read(settingsUndoJournalProvider).record(() async {
-    for (final rule in removed) {
-      notifier.put(rule);
-    }
-  }, rules: ids);
+  // Put back only while none of them was saved again since.
+  container
+      .read(settingsUndoJournalProvider)
+      .record(
+        () async {
+          for (final rule in removed) {
+            notifier.put(rule);
+          }
+        },
+        rules: ids,
+        written: () async => ids.every((id) => _stored(container, id) == null),
+      );
   notifier.delAll(ids);
 }
+
+Rule? _stored(ProviderContainer container, int id) =>
+    (container.read(globalRulesProvider).value ?? const <Rule>[])
+        .where((r) => r.id == id)
+        .firstOrNull;
 
 /// Rules added over every profile; they survive subscription updates.
 class GlobalRulesView extends ConsumerStatefulWidget {

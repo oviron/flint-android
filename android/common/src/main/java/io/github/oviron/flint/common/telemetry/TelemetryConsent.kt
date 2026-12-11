@@ -5,7 +5,9 @@ import com.google.gson.JsonNull
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
+import io.github.oviron.flint.common.GlobalState
 import java.io.File
+import java.io.IOException
 
 // What the person agreed to send: crash reports and usage statistics, each
 // true, false or null (not asked yet). Nothing leaves the device unless the
@@ -55,9 +57,18 @@ object TelemetryConsent {
             val since = json["crashesSince"]?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asLong
             Consent(json.flag("crashes"), json.flag("stats"), since)
         }
-    } catch (_: Exception) {
-        // A torn or foreign file sends nothing.
-        none
+    } catch (e: IOException) {
+        unreadable(e)
+    } catch (e: RuntimeException) {
+        // Gson's parse and its typed getters fail with runtime exceptions of
+        // their own: a torn or foreign file sends nothing.
+        unreadable(e)
+    }
+
+    // By type only: the file is the person's choice, not something to log.
+    private fun unreadable(e: Exception): Consent {
+        GlobalState.log("Telemetry consent does not read: ${e.javaClass.simpleName}")
+        return none
     }
 
     private fun JsonObject.flag(name: String): Boolean? {
