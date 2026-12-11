@@ -1,8 +1,14 @@
 // Holds the latest NetworkSnapshot. Fed by the resident service's status push
 // (NetworkRulesPlugin), surfaced for the editor and the SSID suggestions.
 
+import 'package:flint/common/error_text.dart';
+import 'package:flint/common/print.dart';
+import 'package:flint/enum/enum.dart';
+import 'package:flint/network_rules/mirror.dart';
 import 'package:flint/network_rules/now.dart';
 import 'package:flint/network_rules/plugin.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'config.dart';
@@ -45,17 +51,48 @@ class LastNetworkRuleStatus extends _$LastNetworkRuleStatus {
       const NetworkRulesPlugin().resumeAutomation();
 }
 
+/// What the service's engine decides before the service reports; null while
+/// it reports, while the rules are off, and where there is no service to ask.
+final networkRulesPreviewProvider =
+    FutureProvider.autoDispose<NetworkRulePreview?>((ref) async {
+      final settings = ref.watch(networkRulesSettingsProvider);
+      if (!settings.enabled ||
+          ref.watch(lastNetworkRuleStatusProvider) != null) {
+        return null;
+      }
+      final mirror = encodeNetworkRulesMirror(
+        enabled: true,
+        defaultAction: settings.defaultAction,
+        rules: ref.watch(networkRulesStreamProvider).value ?? const [],
+        activeProfileId: ref.watch(currentProfileIdProvider),
+      );
+      final snapshot = ref.watch(currentNetworkSnapshotProvider);
+      try {
+        return await const NetworkRulesPlugin().preview(
+          mirror: mirror,
+          snapshot: snapshot,
+        );
+      } on MissingPluginException {
+        return null;
+      } on PlatformException catch (e) {
+        commonPrint.log(
+          'network rules preview failed: ${errorText(e)}',
+          logLevel: LogLevel.warning,
+        );
+        return null;
+      }
+    });
+
 /// What network rules are doing now, for Home and the rules page.
 @riverpod
 NetworkRulesNow networkRulesNow(Ref ref) {
   final settings = ref.watch(networkRulesSettingsProvider);
   return describeNetworkRulesNow(
     enabled: settings.enabled,
-    defaultAction: settings.defaultAction,
     rules: ref.watch(networkRulesStreamProvider).value ?? const [],
     snapshot: ref.watch(currentNetworkSnapshotProvider),
     reported: ref.watch(lastNetworkRuleStatusProvider),
-    activeProfileId: ref.watch(currentProfileIdProvider),
+    preview: ref.watch(networkRulesPreviewProvider).value,
     locationGranted:
         ref.watch(locationPermissionProvider) ==
         LocationPermissionState.granted,

@@ -84,6 +84,51 @@ void main() {
     });
   });
 
+  group('NetworkRulesPlugin.preview', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const channel = MethodChannel('io.github.oviron.flint/network_rules');
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    });
+
+    test('hands the mirror and the network to the service engine', () async {
+      final calls = <MethodCall>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            calls.add(call);
+            return {'decision': 'STOP', 'ruleId': 7};
+          });
+      final preview = await const NetworkRulesPlugin().preview(
+        mirror: '{"enabled":true}',
+        snapshot: const NetworkSnapshot.wifi(ssid: 'Home'),
+      );
+      expect(calls.single.method, 'preview');
+      expect(calls.single.arguments, {
+        'mirror': '{"enabled":true}',
+        'type': 'WIFI',
+        'ssid': 'Home',
+      });
+      expect(preview?.decision, NetworkDecision.stop);
+      expect(preview?.ruleId, 7);
+    });
+
+    test('the default action comes with no rule', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            channel,
+            (call) async => {'decision': 'START', 'ruleId': null},
+          );
+      final preview = await const NetworkRulesPlugin().preview(
+        mirror: '{}',
+        snapshot: const NetworkSnapshot.cellular(),
+      );
+      expect(preview?.decision, NetworkDecision.start);
+      expect(preview?.ruleId, isNull);
+    });
+  });
+
   group('a profile switch the resident service hands over', () {
     TestWidgetsFlutterBinding.ensureInitialized();
     const channel = MethodChannel('io.github.oviron.flint/network_rules');

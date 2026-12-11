@@ -38,6 +38,7 @@ abstract final class NetworkRulesMethod {
   static const reevaluate = 'reevaluate';
   static const resumeAutomation = 'resumeAutomation';
   static const switchSettled = 'switchSettled';
+  static const preview = 'preview';
   // Inbound (Kotlin → Dart)
   static const statusChanged = 'statusChanged';
   static const switchProfile = 'switchProfile';

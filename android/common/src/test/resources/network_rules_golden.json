@@ -1,5 +1,5 @@
 {
-  "_comment": "Shared engine parity vectors. Asserted from BOTH the Dart engine (test/network_rules/engine_test.dart) and the Kotlin engine (NetworkRulesEngineTest.kt). Each case is a rules mirror plus a snapshot and the decision both engines must return. Keep the two loaders in sync.",
+  "_comment": "Engine vectors, asserted by NetworkRulesEngineTest.kt. Each case is a rules mirror plus a snapshot and the decision the engine must return. The app has no engine of its own: it asks this one (NetworkRulesPreview).",
   "cases": [
     {
       "name": "wifi named match wins over default",

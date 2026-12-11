@@ -30,6 +30,17 @@ class NetworkRuleStatus {
   bool get overridden => manualOverride != null;
 }
 
+/// What the rules decide on a network, as the resident service's engine
+/// works it out.
+class NetworkRulePreview {
+  final NetworkDecision decision;
+
+  /// The id of the rule that matched; null when the default action applies.
+  final int? ruleId;
+
+  const NetworkRulePreview({required this.decision, this.ruleId});
+}
+
 class NetworkRulesPlugin {
   const NetworkRulesPlugin();
 
@@ -51,6 +62,26 @@ class NetworkRulesPlugin {
       NetworkRulesMethod.getStatus,
     );
     return raw == null ? null : _parse(raw);
+  }
+
+  /// Asks the service's engine what the rules in [mirror] (as
+  /// encodeNetworkRulesMirror writes them) decide on [snapshot], to show
+  /// before the service reports. The app keeps no engine of its own.
+  Future<NetworkRulePreview?> preview({
+    required String mirror,
+    required NetworkSnapshot snapshot,
+  }) async {
+    final raw = await _channel
+        .invokeMapMethod<String, dynamic>(NetworkRulesMethod.preview, {
+          'mirror': mirror,
+          'type': snapshot.type.name.toUpperCase(),
+          'ssid': snapshot.ssid,
+        });
+    if (raw == null) return null;
+    return NetworkRulePreview(
+      decision: _decision(raw['decision'] as String?),
+      ruleId: raw['ruleId'] as int?,
+    );
   }
 
   /// Says where the profile switch handed over as [request] ended: with

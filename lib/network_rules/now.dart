@@ -2,7 +2,6 @@
 // network, the rule that matched, what it wants, and whether a manual change
 // holds it off until the network changes.
 
-import 'package:flint/enum/enum.dart';
 import 'package:flint/network_rules/engine.dart';
 import 'package:flint/network_rules/plugin.dart';
 
@@ -47,14 +46,14 @@ class NetworkRulesNow {
 
 /// Builds [NetworkRulesNow]. The resident service's [reported] status is the
 /// truth for the network, the decision, the matched rule and the override;
-/// until it reports, the same engine previews the decision from [snapshot].
+/// until it reports, its engine's [preview] for [snapshot] stands in, and
+/// before that nothing is decided.
 NetworkRulesNow describeNetworkRulesNow({
   required bool enabled,
-  required DefaultNetworkAction defaultAction,
   required List<NetworkRule> rules,
   required NetworkSnapshot snapshot,
   NetworkRuleStatus? reported,
-  int? activeProfileId,
+  NetworkRulePreview? preview,
   required bool locationGranted,
 }) {
   if (!enabled) {
@@ -74,12 +73,8 @@ NetworkRulesNow describeNetworkRulesNow({
     rule = ordered.where((r) => r.id == reported.ruleId).firstOrNull;
   } else {
     current = snapshot;
-    rule = matchNetworkRule(
-      rules: ordered,
-      snapshot: snapshot,
-      activeProfileId: activeProfileId,
-    );
-    decision = networkDecisionFor(rule?.action, defaultAction);
+    decision = preview?.decision ?? NetworkDecision.leaveAsIs;
+    rule = ordered.where((r) => r.id == preview?.ruleId).firstOrNull;
   }
   final index = rule == null ? -1 : ordered.indexOf(rule);
   return NetworkRulesNow(

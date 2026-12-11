@@ -65,19 +65,8 @@ class NetworkSnapshot {
   String toString() => 'NetworkSnapshot(type: $type, ssid: $ssid)';
 }
 
-// activeProfileId is kept out of NetworkSnapshot on purpose: it is app state,
-// not network state.
-class NetworkMatchContext {
-  final NetworkSnapshot snapshot;
-  final int? activeProfileId;
-
-  const NetworkMatchContext({required this.snapshot, this.activeProfileId});
-}
-
 sealed class NetworkCondition {
   const NetworkCondition();
-
-  bool matches(NetworkMatchContext ctx);
 
   Map<String, dynamic> toJson();
 
@@ -119,30 +108,14 @@ WifiMatch _wifiMatchFromName(String? name) => WifiMatch.values.firstWhere(
   orElse: () => WifiMatch.exact,
 );
 
-// With no live SSID (no permission or Android stub) this never matches, so
-// the engine moves on rather than treating it as a wildcard.
+// Matched case-insensitively (the Kotlin engine). With no live SSID (no
+// permission or Android stub) it never matches, so the engine moves on
+// rather than treating it as a wildcard.
 class WifiNamed extends NetworkCondition {
   final String ssid;
   final WifiMatch match;
 
   const WifiNamed(this.ssid, {this.match = WifiMatch.exact});
-
-  @override
-  bool matches(NetworkMatchContext ctx) {
-    final snapshot = ctx.snapshot;
-    if (snapshot.type != NetworkType.wifi) return false;
-    final candidate = snapshot.ssid?.toLowerCase();
-    if (candidate == null) return false;
-    final target = ssid.toLowerCase();
-    switch (match) {
-      case WifiMatch.exact:
-        return candidate == target;
-      case WifiMatch.prefix:
-        return candidate.startsWith(target);
-      case WifiMatch.contains:
-        return candidate.contains(target);
-    }
-  }
 
   @override
   Map<String, dynamic> toJson() => {
@@ -175,9 +148,6 @@ class Not extends NetworkCondition {
   const Not(this.inner);
 
   @override
-  bool matches(NetworkMatchContext ctx) => !inner.matches(ctx);
-
-  @override
   Map<String, dynamic> toJson() => {'kind': 'not', 'condition': inner.toJson()};
 
   @override
@@ -196,10 +166,6 @@ class Not extends NetworkCondition {
 
 class AnyWifi extends NetworkCondition {
   const AnyWifi();
-
-  @override
-  bool matches(NetworkMatchContext ctx) =>
-      ctx.snapshot.type == NetworkType.wifi;
 
   @override
   Map<String, dynamic> toJson() => const {'kind': 'any_wifi'};
@@ -221,10 +187,6 @@ class AnyCellular extends NetworkCondition {
   const AnyCellular();
 
   @override
-  bool matches(NetworkMatchContext ctx) =>
-      ctx.snapshot.type == NetworkType.cellular;
-
-  @override
   Map<String, dynamic> toJson() => const {'kind': 'any_cellular'};
 
   @override
@@ -243,10 +205,6 @@ class AnyCellular extends NetworkCondition {
 
 class AnyEthernet extends NetworkCondition {
   const AnyEthernet();
-
-  @override
-  bool matches(NetworkMatchContext ctx) =>
-      ctx.snapshot.type == NetworkType.ethernet;
 
   @override
   Map<String, dynamic> toJson() => const {'kind': 'any_ethernet'};
@@ -271,9 +229,6 @@ class ProfileIs extends NetworkCondition {
   final int profileId;
 
   const ProfileIs(this.profileId);
-
-  @override
-  bool matches(NetworkMatchContext ctx) => ctx.activeProfileId == profileId;
 
   @override
   Map<String, dynamic> toJson() => {
@@ -423,8 +378,8 @@ int networkRuleSpecificity(NetworkRule rule) {
 }
 
 // Evaluation order: most specific first, then user priority (lower first),
-// then id. Shared by the engine and the reason builder so the rule the user
-// is told matched is exactly the one that fired. Mirror in the Kotlin engine.
+// then id. The rules are listed and numbered in it, so it must match the
+// Kotlin engine's networkRuleComparator, which evaluates them.
 int compareNetworkRules(NetworkRule a, NetworkRule b) {
   final sa = networkRuleSpecificity(a);
   final sb = networkRuleSpecificity(b);

@@ -2,8 +2,9 @@ package io.github.oviron.flint.common.networkrules
 
 import io.github.oviron.flint.common.RunCause
 
-// Authoritative rule engine, mirror of the Dart engine.dart. Pure logic, no
-// Android calls; the manual override is layered on by the runtime.
+// The rule engine: the app has none of its own and asks this one for a
+// preview (NetworkRulesPreview). Pure logic, no Android calls; the manual
+// override is layered on by the runtime.
 object NetworkRulesEngine {
 
     // Empty conditions => no match. Most-specific rule wins (see

@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import io.github.oviron.flint.common.Components
 import io.github.oviron.flint.common.GlobalState
+import io.github.oviron.flint.common.networkrules.NetworkRulesPreview
 import io.github.oviron.flint.networkrules.NetworkRulesController
 import io.github.oviron.flint.networkrules.NetworkRulesManager
 import io.github.oviron.flint.networkrules.NetworkRulesStatus
@@ -22,6 +23,7 @@ private object NetworkRulesMethod {
     const val STATUS_CHANGED = "statusChanged"
     const val SWITCH_PROFILE = "switchProfile"
     const val SWITCH_SETTLED = "switchSettled"
+    const val PREVIEW = "preview"
 }
 
 class NetworkRulesPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
@@ -82,6 +84,16 @@ class NetworkRulesPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 }
                 result.success(request != null)
             }
+
+            // {mirror, type, ssid}: what the rules decide there, before the
+            // service has reported.
+            NetworkRulesMethod.PREVIEW -> result.success(
+                NetworkRulesPreview.answer(
+                    call.argument<String>("mirror").orEmpty(),
+                    call.argument<String>("type"),
+                    call.argument<String>("ssid"),
+                ),
+            )
 
             else -> result.notImplemented()
         }
