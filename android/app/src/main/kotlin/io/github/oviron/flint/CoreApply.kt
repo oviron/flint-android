@@ -33,7 +33,7 @@ internal object CoreApply {
         log = GlobalState::log,
     )
 
-    val coordinator = ConfigCoordinator(GlobalState.application.pendingConfig(), GlobalState, ::fence)
+    val coordinator = ConfigCoordinator(GlobalState.application.pendingConfig(), GlobalState, CorePort::record, ::fence)
 
     // Inits the core with config.yaml in [home], with the picks in [params],
     // as [generation].

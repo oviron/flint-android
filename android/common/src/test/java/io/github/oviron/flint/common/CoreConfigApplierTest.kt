@@ -89,7 +89,8 @@ class CoreConfigApplierTest {
         val applier = applier()
         val answer = applier.apply(ask(null), applier.claim())
 
-        assertEquals(CoreAnswer.None, answer)
+        // The port is ours once it turns out the core took the config.
+        assertEquals(CoreAnswer.None(setOf(7890)), answer)
         assertEquals(CoreConfigApplier.REPLY_TIMEOUT_MS, currentTime)
         assertTrue(recorded.isEmpty())
     }
@@ -99,7 +100,7 @@ class CoreConfigApplierTest {
         var reply: ((String) -> Unit)? = null
         val applier = applier()
         val answer = applier.apply(ask(null, late = { reply = it }), applier.claim())
-        assertEquals(CoreAnswer.None, answer)
+        assertEquals(CoreAnswer.None(setOf(7890)), answer)
 
         reply!!("")
         advanceUntilIdle()
@@ -122,7 +123,7 @@ class CoreConfigApplierTest {
 
         val answer = applier.apply(ask(null, Delivery.UNKNOWN), applier.claim())
 
-        assertEquals(CoreAnswer.None, answer)
+        assertEquals(CoreAnswer.None(setOf(7890)), answer)
         assertEquals(0L, currentTime)
     }
 
@@ -178,5 +179,14 @@ class CoreConfigApplierTest {
         // The core read nothing and changed nothing: its port is still ours.
         assertEquals(CoreAnswer.Behind(7), answer)
         assertTrue(recorded.isEmpty())
+    }
+
+    @Test
+    fun `no answer on a port another program holds would leave none ours, and without a claim says nothing`() = runTest {
+        free = false
+        val applier = applier()
+
+        assertEquals(CoreAnswer.None(emptySet()), applier.apply(ask(null, Delivery.UNKNOWN), applier.claim()))
+        assertEquals(CoreAnswer.None(null), applier.apply(ask(null, Delivery.UNKNOWN), null))
     }
 }

@@ -54,6 +54,7 @@ sealed interface ConfigOutcome {
 class ConfigCoordinator(
     private val config: PendingConfig,
     scope: CoroutineScope,
+    private val record: (ports: Set<Int>) -> Unit = {},
     private val fence: suspend (generation: Long) -> Long?,
 ) {
     private val turns = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]))
@@ -69,11 +70,15 @@ class ConfigCoordinator(
     }.await()
 
     // The generation still in doubt after asking the core; null once known.
+    // One that ran leaves the port claim an answer would have ([record]).
     private suspend fun settleDoubt(): Long? {
         val doubt = config.openUnknown() ?: config.unknownOp() ?: return null
         val applied = runCatching { fence(config.issueGeneration()) }.getOrNull() ?: return doubt
-        if (config.openId() == null && applied == doubt) config.stampAccepted(doubt)
-        config.resolve(ran = applied == doubt)
+        val ran = applied == doubt
+        val ports = config.unknownPorts()
+        if (config.openId() == null && ran) config.stampAccepted(doubt)
+        config.resolve(ran)
+        if (ran) ports?.let(record)
         return null
     }
 
@@ -126,11 +131,12 @@ class ConfigCoordinator(
                 config.rollback(generation)
                 throw e
             }
-            return when (val answer = runCatching { ask(generation) }.getOrDefault(CoreAnswer.None)) {
+            return when (val answer = runCatching { ask(generation) }.getOrDefault(CoreAnswer.None())) {
                 CoreAnswer.Took -> ConfigOutcome.Accepted(generation).also { config.commit(generation) }
                 is CoreAnswer.Refused -> ConfigOutcome.Refused(answer.reason).also { config.rollback(generation) }
                 CoreAnswer.NotSent -> ConfigOutcome.NotSent.also { config.rollback(generation) }
-                CoreAnswer.None -> ConfigOutcome.Unknown(generation).also { config.leaveUnknown(generation) }
+                is CoreAnswer.None ->
+                    ConfigOutcome.Unknown(generation).also { config.leaveUnknown(generation, answer.portsIfRan) }
                 is CoreAnswer.Behind -> {
                     config.rollback(generation)
                     pastCore(answer, again) { candidate(it, snapshot, write, ask, again = false) }
@@ -149,11 +155,11 @@ class ConfigCoordinator(
             generation: Long,
             ask: suspend (generation: Long) -> CoreAnswer,
             again: Boolean,
-        ): ConfigOutcome = when (val answer = runCatching { ask(generation) }.getOrDefault(CoreAnswer.None)) {
+        ): ConfigOutcome = when (val answer = runCatching { ask(generation) }.getOrDefault(CoreAnswer.None())) {
             CoreAnswer.Took -> ConfigOutcome.Accepted(generation).also { config.stampAccepted(generation) }
             is CoreAnswer.Refused -> ConfigOutcome.Refused(answer.reason)
             CoreAnswer.NotSent -> ConfigOutcome.NotSent
-            CoreAnswer.None -> ConfigOutcome.Unknown(generation).also { config.markUnknown(generation) }
+            is CoreAnswer.None -> ConfigOutcome.Unknown(generation).also { config.markUnknown(generation, answer.portsIfRan) }
             is CoreAnswer.Behind -> pastCore(answer, again) { inPlace(it, ask, again = false) }
         }
 

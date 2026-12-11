@@ -269,6 +269,30 @@ class PendingConfigTest {
     }
 
     @Test
+    fun `an apply in doubt keeps the ports it leaves ours if it ran, and an older mark names none`() {
+        val dir = home()
+        config(dir).markUnknown(12, setOf(7890))
+        assertEquals(12L, config(dir).unknownOp())
+        assertEquals(setOf(7890), config(dir).unknownPorts())
+        config(dir).resolve(ran = true)
+        assertNull(config(dir).unknownPorts())
+
+        config(dir).markUnknown(13, emptySet())
+        assertEquals(emptySet<Int>(), config(dir).unknownPorts())
+        config(dir).resolve(ran = false)
+
+        config(dir).markUnknown(14)
+        assertEquals(14L, config(dir).unknownOp())
+        assertNull(config(dir).unknownPorts())
+        config(dir).resolve(ran = false)
+
+        // An older build's mark: the generation alone.
+        File(dir, SharedFiles.ACCEPTED_UNKNOWN).writeText("15")
+        assertEquals(15L, config(dir).unknownOp())
+        assertNull(config(dir).unknownPorts())
+    }
+
+    @Test
     fun `a copy without its journal is left over and goes`() {
         val dir = home("current")
         File(dir, "config.yaml.before").writeText("stale")
