@@ -47,9 +47,61 @@ void main() {
     final restored = restoredConfig(
       written(config.toJson()),
       local: const AppSettingProps(crashReports: false, usageStats: null),
+      localDav: null,
     );
     expect(restored.appSettingProps.crashReports, isFalse);
     expect(restored.appSettingProps.usageStats, isNull);
     expect(restored.davProps?.user, 'me');
+  });
+
+  test('a backup without the WebDAV login keeps the one in use', () {
+    const here = DAVProps(
+      uri: 'https://dav.example',
+      user: 'me',
+      password: 'pw',
+    );
+    final archive = written(
+      backupConfigMap(config, version: 5, includeDavCreds: false),
+    );
+
+    final restored = restoredConfig(
+      archive,
+      local: const AppSettingProps(),
+      localDav: here,
+    );
+
+    expect(restored.davProps, here);
+  });
+
+  test('one with the login brings it, and none here takes the archive\'s '
+      'server', () {
+    const here = DAVProps(
+      uri: 'https://old.example',
+      user: 'old',
+      password: 'o',
+    );
+    final withLogin = written(
+      backupConfigMap(config, version: 5, includeDavCreds: true),
+    );
+    expect(
+      restoredConfig(
+        withLogin,
+        local: const AppSettingProps(),
+        localDav: here,
+      ).davProps,
+      config.davProps,
+    );
+
+    final without = written(
+      backupConfigMap(config, version: 5, includeDavCreds: false),
+    );
+    expect(
+      restoredConfig(
+        without,
+        local: const AppSettingProps(),
+        localDav: null,
+      ).davProps?.uri,
+      'https://dav.example',
+    );
   });
 }
