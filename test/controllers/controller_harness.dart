@@ -62,12 +62,15 @@ class FakeCore extends Fake implements CoreController {
   /// midway.
   Completer<void>? holdPreload;
 
+  /// What the next connection says: '' when it connects.
+  String preloadAnswer = '';
+
   @override
   Future<String> preload(SharedState state) async {
     calls.add('core.preload');
     await holdPreload?.future;
-    connected = true;
-    return '';
+    connected = preloadAnswer.isEmpty;
+    return preloadAnswer;
   }
 
   @override
