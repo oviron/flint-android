@@ -7,6 +7,7 @@ import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'providers_page.dart';
@@ -95,14 +96,15 @@ class _ServersViewState extends ConsumerState<ServersView> {
 
   void _reveal(String name, {required bool jump, String? node}) {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (node != null) return _revealNode();
+      // A node gone from the group meanwhile leaves the group to show.
+      if (node != null && await _revealNode()) return;
       final head = _heads[name]?.currentContext;
       if (head == null || !head.mounted) return;
       await Scrollable.ensureVisible(
         head,
         duration: _motion,
         curve: IskraMotion.ease,
-        alignmentPolicy: jump
+        alignmentPolicy: jump || node != null
             ? ScrollPositionAlignmentPolicy.explicit
             : ScrollPositionAlignmentPolicy.keepVisibleAtStart,
       );
@@ -110,21 +112,25 @@ class _ServersViewState extends ConsumerState<ServersView> {
   }
 
   // The node's row is a sliver of its own, laid out wherever it is, so it
-  // can be scrolled to at once. Where it is counts the rows above it at an
-  // estimated height until they are built, which the jump does: the frame
-  // after it places the row exactly.
-  Future<void> _revealNode() async {
-    final row = _focusKey.currentContext;
-    if (row == null || !row.mounted) return;
-    await Scrollable.ensureVisible(row, alignment: 0.3);
-    await WidgetsBinding.instance.endOfFrame;
-    if (!row.mounted) return;
-    await Scrollable.ensureVisible(
-      row,
-      alignment: 0.3,
-      duration: _motion,
-      curve: IskraMotion.ease,
-    );
+  // can be scrolled to at once. Where it is counts the rows above it at a
+  // height estimated from the rows built so far, and a jump builds others:
+  // jump again until the row stays where the last jump put it. False when
+  // the row is not there to reveal.
+  Future<bool> _revealNode() async {
+    for (var pass = 0; pass < 8; pass++) {
+      if (!mounted) return true;
+      final box = _focusKey.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.attached) return pass > 0;
+      final position = _scroll.position;
+      final target = RenderAbstractViewport.of(box)
+          .getOffsetToReveal(box, 0.3)
+          .offset
+          .clamp(position.minScrollExtent, position.maxScrollExtent);
+      if ((target - position.pixels).abs() < 0.5) return true;
+      _scroll.jumpTo(target);
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    return true;
   }
 
   Future<void> _test(List<Group> groups, String key) async {

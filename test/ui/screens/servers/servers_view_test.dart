@@ -6,6 +6,7 @@ import 'package:flint/ui/screens/servers/servers_view.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/screens/servers/servers_search.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -639,6 +640,89 @@ void main() {
       isTrue,
     );
     expectOnScreen(tester, 'n180');
+  });
+
+  testWidgets('a far node is reached when the rows above differ in height', (
+    tester,
+  ) async {
+    // Every third row has no type, so no second line: the rows built first
+    // give a height estimate that the rows above the node do not keep to.
+    final groups = farNode(onRoute: true);
+    groups[1] = groups[1].copyWith(
+      all: [
+        for (var i = 0; i < 200; i++)
+          Proxy(name: 'n$i', type: i % 3 == 0 ? '' : 'Vless'),
+      ],
+    );
+    await pumpServers(
+      tester,
+      const ServersView(),
+      actions: actions,
+      groups: groups,
+      textScale: 2,
+    );
+    await tester.tap(
+      find.descendant(of: find.byType(RouteStrip), matching: find.text('n180')),
+    );
+    await tester.pumpAndSettle();
+    expectOnScreen(tester, 'n180');
+    // Exactly where the jump puts a node, not near it.
+    final row = tester.renderObject<RenderBox>(_memberFinder('n180'));
+    final viewport = RenderAbstractViewport.of(row);
+    final position = Scrollable.of(
+      tester.element(_memberFinder('n180')),
+    ).position;
+    expect(
+      viewport.getOffsetToReveal(row, 0.3).offset,
+      moreOrLessEquals(position.pixels, epsilon: 0.5),
+    );
+  });
+
+  testWidgets('a jump whose node is gone shows its group instead', (
+    tester,
+  ) async {
+    final groups = [
+      ...farNode(onRoute: true),
+      for (var i = 0; i < 30; i++)
+        Group(
+          name: 'g$i',
+          type: GroupType.Selector,
+          hidden: false,
+          all: const [Proxy(name: 'DIRECT', type: 'Direct')],
+        ),
+    ];
+    // «big» goes last, far below the screen.
+    groups.add(groups.removeAt(1));
+    await pumpServers(
+      tester,
+      const ServersView(),
+      actions: actions,
+      groups: groups,
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ServersView)),
+    );
+    await tester.tap(
+      find.descendant(of: find.byType(RouteStrip), matching: find.text('n180')),
+    );
+    // The node leaves the group before the jump's frame.
+    container.read(groupsProvider.notifier).value = [
+      for (final group in groups)
+        group.name == 'big'
+            ? group.copyWith(
+                all: [
+                  for (final proxy in group.all)
+                    if (proxy.name != 'n180') proxy,
+                ],
+              )
+            : group,
+    ];
+    await tester.pumpAndSettle();
+    final head = tester.getRect(
+      find.byWidgetPredicate((w) => w is AccordionGroup && w.name == 'big'),
+    );
+    expect(head.top, greaterThanOrEqualTo(0));
+    expect(head.bottom, lessThanOrEqualTo(844));
   });
 
   testWidgets('any open group shows its selected node on request', (
