@@ -5,11 +5,7 @@ import org.json.JSONObject
 import java.util.UUID
 
 enum class LogLevel {
-    DEBUG, INFO, WARNING, ERROR, SILENT;
-
-    companion object {
-        fun fromOrdinal(o: Int): LogLevel = entries.getOrElse(o) { INFO }
-    }
+    DEBUG, INFO, WARNING, ERROR, SILENT
 }
 
 // Always writes to logcat; `:remote` additionally forwards to Go for the

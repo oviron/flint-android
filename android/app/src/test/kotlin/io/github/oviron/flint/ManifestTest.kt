@@ -147,4 +147,19 @@ class ManifestTest {
         assertEquals("\${applicationId}.permission.RECEIVE_BROADCASTS", permission.getAttributeNS(android, "name"))
         assertEquals("signature", permission.getAttributeNS(android, "protectionLevel"))
     }
+
+    private fun actions(receiver: String): Set<String> {
+        val element = elements("receiver").single { it.getAttributeNS(android, "name") == receiver }
+        val nodes = element.getElementsByTagName("action")
+        return (0 until nodes.length).map { (nodes.item(it) as Element).getAttributeNS(android, "name") }.toSet()
+    }
+
+    // The receivers that act after a boot or an update hear the actions their
+    // code checks for (BOOT_ACTIONS), and only those.
+    @Test
+    fun `boot receivers hear the boot actions`() {
+        assertEquals(BOOT_ACTIONS, actions(".AutoStartReceiver"))
+        assertEquals(BOOT_ACTIONS, actions(".networkrules.NetworkRulesBootReceiver"))
+        assertEquals(setOf("android.intent.action.MY_PACKAGE_REPLACED"), actions(".PackageReplacedReceiver"))
+    }
 }

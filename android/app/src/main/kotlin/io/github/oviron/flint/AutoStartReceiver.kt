@@ -6,7 +6,18 @@ import android.content.Intent
 import io.github.oviron.flint.common.RunCause
 
 
-// Fast-boot firmware (Xiaomi, HTC and others) can skip BOOT_COMPLETED and send QUICKBOOT_POWERON instead.
+// What counts as the system coming up for the app: a boot, and an update of
+// the app, which kills both processes. Fast-boot firmware (Xiaomi, HTC and
+// others) can skip BOOT_COMPLETED and send QUICKBOOT_POWERON instead. The
+// manifest filters of the receivers that use it match it (ManifestTest).
+//
+// Three receivers act on these, apart because each is on for its own reason
+// (its component is enabled or not by its setting):
+// - AutoStartReceiver, on with "connect at boot": starts the tunnel;
+// - PackageReplacedReceiver, always on, update only: brings back a tunnel that
+//   ran before the update (the recovery check), whatever the setting;
+// - NetworkRulesBootReceiver, on with network rules: starts their service.
+// A start from two of them at once is one start: State serialises them.
 val BOOT_ACTIONS = setOf(
     Intent.ACTION_BOOT_COMPLETED,
     Intent.ACTION_MY_PACKAGE_REPLACED,
