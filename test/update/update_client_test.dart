@@ -566,8 +566,10 @@ void main() {
       () async {
         var proxyCalls = 0;
         final transport = _FakeDirectTransport(
-          onDownload: (_, _) async =>
-              throw const UpdateException('No space left on device'),
+          onDownload: (_, _) async => throw const UpdateException(
+            UpdateFailure.storage,
+            'No space left on device',
+          ),
         );
         final client = UpdateClient(
           userAgent: 'Flint/0.2.0',

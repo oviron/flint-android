@@ -3500,6 +3500,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateDownloading": MessageLookupByLibrary.simpleMessage(
       "Загрузка обновления…",
     ),
+    "updateErrDamaged": MessageLookupByLibrary.simpleMessage(
+      "Загруженное обновление повреждено. Попробуйте ещё раз.",
+    ),
+    "updateErrStorage": MessageLookupByLibrary.simpleMessage(
+      "Не удалось сохранить обновление на устройстве",
+    ),
+    "updateErrTooLarge": MessageLookupByLibrary.simpleMessage(
+      "Обновление больше допустимого размера",
+    ),
+    "updateErrUntrusted": MessageLookupByLibrary.simpleMessage(
+      "Обновление пришло не со страницы релизов Flint",
+    ),
     "updateInstall": MessageLookupByLibrary.simpleMessage("Установить"),
     "updateInstallFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось установить обновление",

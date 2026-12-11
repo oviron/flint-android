@@ -2889,6 +2889,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateDownloading": MessageLookupByLibrary.simpleMessage(
       "アップデートをダウンロード中…",
     ),
+    "updateErrDamaged": MessageLookupByLibrary.simpleMessage(
+      "ダウンロードしたアップデートが破損しています。もう一度お試しください。",
+    ),
+    "updateErrStorage": MessageLookupByLibrary.simpleMessage(
+      "アップデートをこの端末に保存できませんでした",
+    ),
+    "updateErrTooLarge": MessageLookupByLibrary.simpleMessage(
+      "アップデートのサイズが上限を超えています",
+    ),
+    "updateErrUntrusted": MessageLookupByLibrary.simpleMessage(
+      "アップデートが Flint のリリースページから届きませんでした",
+    ),
     "updateInstall": MessageLookupByLibrary.simpleMessage("インストール"),
     "updateInstallFailed": MessageLookupByLibrary.simpleMessage(
       "アップデートのインストールに失敗しました",

@@ -1838,6 +1838,46 @@ class AppLocalizations {
     );
   }
 
+  /// `The update did not come from Flint's release page`
+  String get updateErrUntrusted {
+    return Intl.message(
+      'The update did not come from Flint\'s release page',
+      name: 'updateErrUntrusted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The update is larger than allowed`
+  String get updateErrTooLarge {
+    return Intl.message(
+      'The update is larger than allowed',
+      name: 'updateErrTooLarge',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The downloaded update is damaged. Try again.`
+  String get updateErrDamaged {
+    return Intl.message(
+      'The downloaded update is damaged. Try again.',
+      name: 'updateErrDamaged',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not save the update on this device`
+  String get updateErrStorage {
+    return Intl.message(
+      'Could not save the update on this device',
+      name: 'updateErrStorage',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `This version needs Android {need}; your device has Android {have}. Flint keeps working on this version.`
   String updateNeedsNewerAndroid(Object need, Object have) {
     return Intl.message(

@@ -2584,6 +2584,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateAvailable": m253,
     "updateCheckFailed": MessageLookupByLibrary.simpleMessage("检查更新失败"),
     "updateDownloading": MessageLookupByLibrary.simpleMessage("正在下载更新…"),
+    "updateErrDamaged": MessageLookupByLibrary.simpleMessage("下载的更新已损坏，请重试。"),
+    "updateErrStorage": MessageLookupByLibrary.simpleMessage("无法在此设备上保存更新"),
+    "updateErrTooLarge": MessageLookupByLibrary.simpleMessage("更新超出允许的大小"),
+    "updateErrUntrusted": MessageLookupByLibrary.simpleMessage(
+      "更新并非来自 Flint 的发布页面",
+    ),
     "updateInstall": MessageLookupByLibrary.simpleMessage("安装"),
     "updateInstallFailed": MessageLookupByLibrary.simpleMessage("安装更新失败"),
     "updateInstalling": MessageLookupByLibrary.simpleMessage("正在安装更新…"),
