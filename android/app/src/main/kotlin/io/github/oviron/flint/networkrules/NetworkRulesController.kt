@@ -82,8 +82,8 @@ object NetworkRulesController {
     // What the engine wants on the current network; null = leave as is.
     private var engineDesired: Boolean? = null
     // The latest decision against what runs, each time a run state the engine
-    // brought about settles.
-    private var reconciler = DecisionReconciler()
+    // brought about settles; replayed through actuate when they differ.
+    private var reconciler = DecisionReconciler<NetworkResolution>()
     // The profile the engine last handed to Dart; null after a headless apply
     // (Dart's activeProfileId is then stale and unattributable). Manual-switch
     // detection only arms while this is non-null.
@@ -219,7 +219,7 @@ object NetworkRulesController {
             }
             override = manualOverride
             // Overridden, the engine wants nothing of the tunnel here.
-            if (override != null) reconciler.decided(number, wants = null)
+            if (override != null) reconciler.decided(number, wants = null, decision = resolution)
         }
         publish(
             NetworkRulesStatus(
@@ -261,6 +261,7 @@ object NetworkRulesController {
             reconciler.decided(
                 number,
                 engineDesire(resolution.decision),
+                decision = resolution,
                 startsItself = !resolution.startHeld() && !startWithSwitch,
             )
         }
@@ -296,7 +297,9 @@ object NetworkRulesController {
     // engine wants it overrides the rules on this network, back to it it hands
     // the tunnel back (overrideAfterTransition).
     // One the engine brought about that settles is held against its latest
-    // decision (DecisionReconciler), and what that still needs is carried out.
+    // decision (DecisionReconciler); when they differ, the decision is replayed
+    // through actuate as it was first acted on (its profile staged or switched
+    // to, under its number), never a bare start on another profile.
     private suspend fun onRunStateChanged(transition: RunTransition) {
         val phase = when (transition.state) {
             RunState.PENDING -> RunPhase.PENDING
@@ -305,7 +308,7 @@ object NetworkRulesController {
         }
         val by = (transition.cause as? RunCause.Engine)?.decision
         var changed: NetworkRulesStatus? = null
-        val (act, latest) = mutex.withLock {
+        val replay = mutex.withLock {
             if (phase != RunPhase.PENDING) {
                 val running = phase == RunPhase.RUNNING
                 val next = overrideAfterTransition(manualOverride, running, engineDesired, transition.cause)
@@ -314,15 +317,11 @@ object NetworkRulesController {
                     changed = status?.copy(override = next)
                 }
             }
-            reconciler.settled(phase, by) to reconciler.latest
+            // Overridden since, the rules do not act on this network.
+            reconciler.settled(phase, by)?.takeIf { manualOverride == null }
         }
         changed?.let { publish(it) }
-        val cause = RunCause.Engine(latest ?: return)
-        when (act) {
-            NetworkDecision.START -> State.handleStartServiceAction(cause)
-            NetworkDecision.STOP -> State.handleStopServiceAction(cause)
-            else -> Unit
-        }
+        if (replay != null) actuate(replay.decision, readMirror().activeProfileId, replay.number)
     }
 
     // The bundle the mirror names for [profileId] now. Read in a turn of the
