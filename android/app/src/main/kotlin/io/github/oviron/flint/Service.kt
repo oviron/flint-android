@@ -186,8 +186,8 @@ object Service {
     // Library hot-swap: tell :remote to kill itself so the next bind reloads the
     // (possibly new) core .so. The binder call may die mid-transact as the process
     // exits, so any DeadObjectException is expected and swallowed.
-    suspend fun requestStop() {
-        runCatching { delegate.useService { it.requestStop() } }
+    suspend fun killForLibrarySwap() {
+        runCatching { delegate.useService { it.killForLibrarySwap() } }
     }
 
     // Why :remote's last start failed; null when it did not or did not answer.

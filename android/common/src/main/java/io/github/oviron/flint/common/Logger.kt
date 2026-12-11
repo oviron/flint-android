@@ -18,6 +18,11 @@ object Logger {
         remoteForward = forward
     }
 
+    // Logcat only from here on: what the forward reached is going away.
+    fun clearRemoteForward() {
+        remoteForward = null
+    }
+
     fun log(level: LogLevel, tag: String, msg: String) {
         when (level) {
             LogLevel.DEBUG -> Log.d(tag, msg)
