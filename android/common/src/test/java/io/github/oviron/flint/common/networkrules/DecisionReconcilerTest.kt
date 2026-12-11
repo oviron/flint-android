@@ -78,6 +78,29 @@ class DecisionReconcilerTest {
         assertEquals(Replay(3, "off"), reconciler.settled(RunPhase.RUNNING, engine(2)))
     }
 
+    // A start of decision 1 waits on Android's consent dialog, open as long as
+    // the person leaves it; the phone moves meanwhile. Once it returns, the
+    // start goes on only if the latest decision still wants it.
+    @Test
+    fun `a start waiting for consent goes on only while it is still wanted`() {
+        reconciler.decided(1, wants = true, decision = "A")
+        assertTrue(reconciler.startStands(1))
+        // A later rule that leaves the VPN as it is, or keeps it off: dropped.
+        reconciler.decided(2, wants = null, decision = "leave")
+        assertFalse(reconciler.startStands(1))
+        reconciler.decided(3, wants = false, decision = "off")
+        assertFalse(reconciler.startStands(1))
+        // A later rule that wants it on: it goes on.
+        reconciler.decided(4, wants = true, decision = "B")
+        assertTrue(reconciler.startStands(1))
+        // Its own decision's start, a restart of a leave-as-is one included.
+        reconciler.decided(5, wants = null, decision = "leave")
+        assertTrue(reconciler.startStands(5))
+        // Overridden by hand meanwhile: dropped.
+        reconciler.overridden(ManualOverride.VPN_OFF)
+        assertFalse(reconciler.startStands(5))
+    }
+
     // A replay chosen on a settle is checked again right before each step it
     // takes: a decision made meanwhile is the one that acts.
     @Test

@@ -213,6 +213,15 @@ class DecisionReconciler<D>(private val log: (String) -> Unit = {}) {
         this.override = override
     }
 
+    // Whether a start of decision [number] still goes on, asked when Android's
+    // consent dialog returns, which may be long after: no change by hand since,
+    // and its decision still the latest, or a later one that wants the VPN on.
+    @Synchronized
+    fun startStands(number: Long): Boolean {
+        val latest = latest?.number ?: return true
+        return override == null && (latest == number || (latest > number && wants == true))
+    }
+
     // Whether decision [number] is still the latest: a replay checks it again
     // right before each step it takes.
     @Synchronized
