@@ -782,6 +782,18 @@ void main() {
       expect(h.read(portTakenProvider), 7890);
     });
 
+    test('an apply that tried no port leaves the port-taken warning as it '
+        'was', () async {
+      final h = harness(vpn: const VpnProps(enable: false));
+      h.read(portTakenProvider.notifier).set(7890);
+      h.transactions.portTaken = null;
+
+      await h.controller.launch();
+
+      expect(calls, contains('apply 1'));
+      expect(h.read(portTakenProvider), 7890);
+    });
+
     test('a start opens the listeners, then the service', () async {
       final h = harness();
       await h.controller.launch();

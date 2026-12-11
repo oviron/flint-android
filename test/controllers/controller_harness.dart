@@ -248,15 +248,15 @@ class FakeTransactions implements ConfigTransactions {
   Completer<void>? holdApply;
 
   /// Whether the coordinator finds the port of the next apply another
-  /// program's.
-  var portTaken = false;
+  /// program's; null when it tried none.
+  bool? portTaken = false;
 
   /// The hot updates sent.
   final updates = <UpdateParams>[];
   var _generation = 0;
 
   @override
-  Future<({ConfigOutcome outcome, int? previousProfileId, bool taken})> apply({
+  Future<({ConfigOutcome outcome, int? previousProfileId, bool? taken})> apply({
     required String yaml,
     required AcceptedSnapshot snapshot,
     required SetupParams setup,

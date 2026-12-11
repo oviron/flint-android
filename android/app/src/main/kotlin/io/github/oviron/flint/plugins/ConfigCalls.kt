@@ -44,7 +44,7 @@ private fun MethodCall.long(name: String): Long? = argument<Number>(name)?.toLon
 private fun MethodCall.portsIfRan(): Set<Int>? = argument<List<Number>>("portsIfRan")?.map { it.toInt() }?.toSet()
 
 // The outcome as Dart reads it (lib/plugins/config_transactions.dart).
-private fun ConfigOutcome.toMap(previousProfileId: Long? = null, taken: Boolean = false): Map<String, Any?> = when (this) {
+private fun ConfigOutcome.toMap(previousProfileId: Long? = null, taken: Boolean? = null): Map<String, Any?> = when (this) {
     is ConfigOutcome.Accepted -> mapOf("outcome" to "accepted", "generation" to generation)
     is ConfigOutcome.Refused -> mapOf("outcome" to "refused", "reason" to refusalMessage(reason))
     ConfigOutcome.NotSent -> mapOf("outcome" to "notSent")
@@ -131,7 +131,8 @@ private suspend fun applyConfig(coordinator: ConfigCoordinator, call: MethodCall
     val setup = call.argument<String>("setup").orEmpty()
     return coordinator.turn {
         val previous = appliedProfileId()
-        var taken = false
+        // Null when no port was tried: an apply in doubt asks nothing.
+        var taken: Boolean? = null
         val outcome = tryCandidate(snapshot, { it.writeText(yaml) }) { generation ->
             val claim = CoreApply.applier.claim(tries = 1)
             taken = !claim.free

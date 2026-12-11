@@ -367,7 +367,10 @@ class ProfileApplier {
         setup: params,
       );
       if (port > 0 && !_ref.read(vpnSettingProvider).enable) {
-        _ref.read(portTakenProvider.notifier).set(result.taken ? port : null);
+        // Not tried (an apply in doubt asks nothing): the warning stays.
+        if (result.taken case final taken?) {
+          _ref.read(portTakenProvider.notifier).set(taken ? port : null);
+        }
       }
       final outcome = result.outcome;
       applied = outcome is ConfigAccepted;
