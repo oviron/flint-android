@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlin.coroutines.EmptyCoroutineContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -69,9 +70,12 @@ class ConfigCoordinatorTest {
     private var fenceAnswers = true
     private val fenced = mutableListOf<Long>()
 
+    // The port claims the coordinator recorded.
+    private val recorded = mutableListOf<Set<Int>>()
+
     private fun snapshot(profileId: Long) = """{"profileId":$profileId}"""
 
-    private fun TestScope.coordinator(scope: CoroutineScope = backgroundScope) = ConfigCoordinator(config, scope) { generation ->
+    private fun TestScope.coordinator(scope: CoroutineScope = backgroundScope) = ConfigCoordinator(config, scope, record = { recorded += it }) { generation ->
         fenced += generation
         if (fenceAnswers) core.fence(generation) else null
     }
@@ -105,7 +109,7 @@ class ConfigCoordinatorTest {
         val a = coordinator.turn {
             changeOnTop(base, snapshot(3), { it.writeText("old+lan") }) { generation ->
                 late = { core.apply(generation, "old+lan") }
-                CoreAnswer.None
+                CoreAnswer.None()
             }
         }
         assertTrue(a is ConfigOutcome.Unknown)
@@ -127,7 +131,7 @@ class ConfigCoordinatorTest {
         val outcome = coordinator.turn {
             tryCandidate(snapshot(7), { it.writeText("new") }) { generation ->
                 core.apply(generation, "new")
-                CoreAnswer.None
+                CoreAnswer.None()
             }
         }
         val op = (outcome as ConfigOutcome.Unknown).op
@@ -145,7 +149,7 @@ class ConfigCoordinatorTest {
     @Test
     fun `an unanswered apply the core never took goes back once the fence says so`() = runTest {
         val coordinator = coordinator()
-        coordinator.turn { tryCandidate(snapshot(7), { it.writeText("new") }) { CoreAnswer.None } }
+        coordinator.turn { tryCandidate(snapshot(7), { it.writeText("new") }) { CoreAnswer.None() } }
 
         coordinator.turn { }
 
@@ -156,7 +160,7 @@ class ConfigCoordinatorTest {
     @Test
     fun `with the fence unanswered too, nothing more is asked and the doubt stays`() = runTest {
         val coordinator = coordinator()
-        val unknown = coordinator.turn { tryCandidate(snapshot(7), { it.writeText("new") }) { CoreAnswer.None } }
+        val unknown = coordinator.turn { tryCandidate(snapshot(7), { it.writeText("new") }) { CoreAnswer.None() } }
         fenceAnswers = false
 
         var asked = false
@@ -375,5 +379,75 @@ class ConfigCoordinatorTest {
         assertEquals("old", config.file.readText())
         assertEquals(3L, config.appliedProfileId())
         assertNull(config.unknownOp())
+    }
+
+    @Test
+    fun `a start in doubt the core did run leaves its port ours once the fence says so`() = runTest {
+        val coordinator = coordinator()
+        coordinator.turn {
+            applyInPlace { generation ->
+                core.apply(generation, "old")
+                CoreAnswer.None(setOf(7890))
+            }
+        }
+        assertTrue(recorded.isEmpty())
+
+        coordinator.turn { }
+
+        assertEquals(listOf(setOf(7890)), recorded)
+    }
+
+    @Test
+    fun `an apply in doubt the core never ran leaves the claim as it is`() = runTest {
+        val coordinator = coordinator()
+        coordinator.turn { tryCandidate(snapshot(7), { it.writeText("new") }) { CoreAnswer.None(setOf(7891)) } }
+
+        coordinator.turn { }
+
+        assertTrue(recorded.isEmpty())
+    }
+
+    @Test
+    fun `a second start in «Port only» takes the port a late quickSetup opened for ours`() = runTest {
+        // The claim as the tile reads it, and the port: busy once our core holds it.
+        val owned = mutableSetOf<Int>()
+        var busy = false
+        val ports = object : CorePorts {
+            override fun owned() = owned.toSet()
+
+            override fun record(ports: Set<Int>) {
+                owned.clear()
+                owned += ports
+            }
+
+            override suspend fun free(port: Int, lan: Boolean, bindAddress: String, tries: Int) = !busy
+        }
+        val applier = CoreConfigApplier({ config.file.readText() }, ports, log = {}, io = EmptyCoroutineContext)
+        val coordinator = ConfigCoordinator(config, backgroundScope, record = ports::record) { core.fence(it) }
+        config.file.writeText("mixed-port: 7890\n")
+        var late: (() -> Unit)? = null
+
+        // The first start: quickSetup answers only after the start gave up on it.
+        val first = coordinator.turn {
+            applyInPlace { generation ->
+                val quick = CoreAsk("quick setup $generation", { onReply ->
+                    late = {
+                        core.apply(generation, "mixed-port: 7890")
+                        busy = true
+                        onReply("")
+                    }
+                    Delivery.SENT
+                }, ::quickSetupRefusal)
+                applier.apply(quick, applier.claim())
+            }
+        }
+        assertTrue(first is ConfigOutcome.Unknown)
+        late!!()
+
+        // The second start: its turn fences the first, which ran.
+        val claim = coordinator.turn { applier.claim() }
+
+        assertTrue(claim.free)
+        assertEquals(PortStart(7890, ours = true, at = claim.at, verify = true), portStartOf(claim.at, claim.free, vpn = false))
     }
 }

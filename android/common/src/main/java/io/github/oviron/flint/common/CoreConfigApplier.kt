@@ -17,8 +17,9 @@ sealed interface CoreAnswer {
     data object NotSent : CoreAnswer
 
     // No answer in time, or an ask that may have reached the core: what it runs
-    // is not known.
-    data object None : CoreAnswer
+    // is not known. [portsIfRan]: the claim the config leaves should it turn
+    // out the core took it, as for a yes; null when the caller keeps the claim.
+    data class None(val portsIfRan: Set<Int>? = null) : CoreAnswer
 
     // Refused unread: the core runs, or is fenced at, generation [bound], at or
     // above the ask's. Not a verdict on the config; nothing changed.
@@ -102,7 +103,7 @@ class CoreConfigApplier(
         }
         if (text == null) {
             log("${ask.name}: no answer")
-            return CoreAnswer.None
+            return CoreAnswer.None(claim?.let { portsAfter(it.at.port, taken = !it.free) })
         }
         val reason = ask.refusal(text)
         reason?.let(::staleBound)?.let { bound ->
