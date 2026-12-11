@@ -1,5 +1,6 @@
 package io.github.oviron.flint
 
+import io.github.oviron.flint.common.ConfigAsk
 import io.github.oviron.flint.common.ConfigCoordinator
 import io.github.oviron.flint.common.ConfigOutcome
 import io.github.oviron.flint.common.CoreAnswer
@@ -54,7 +55,7 @@ internal object HeadlessStart {
             return false
         }
         var start: PortStart? = null
-        val ask: suspend (Long) -> CoreAnswer = ask@{ generation ->
+        val ask: ConfigAsk = ask@{ generation ->
             // No port to start on (said already): the core is not asked.
             val claimed = claimPort(plan) ?: return@ask CoreAnswer.NotSent
             // Asked again past a generation the core holds: one start, one toast.
@@ -64,7 +65,7 @@ internal object HeadlessStart {
             State.syncState()
             if (first) RunToasts.starting(cause, restoring)
             val quick = CoreApply.quickSetup(app.filesDir, plan.state.setupParams, generation)
-            CoreApply.applier.apply(quick, PortClaim(claimed.at, claimed.ours))
+            CoreApply.applier.apply(quick, PortClaim(claimed.at, claimed.ours), this)
         }
         // The staged profile's config is accepted with its apps, picks and name
         // once the core takes it.

@@ -293,6 +293,20 @@ class PendingConfigTest {
     }
 
     @Test
+    fun `a process that died while the core decided leaves the doubt with the claim its apply leaves`() {
+        val dir = home()
+        config(dir).apply {
+            begin(9, snapshot(7)) { it.writeText("new") }
+            asking(9, setOf(7891))
+        }
+
+        config(dir).recover()
+
+        assertEquals(9L, config(dir).unknownOp())
+        assertEquals(setOf(7891), config(dir).unknownPorts())
+    }
+
+    @Test
     fun `a copy without its journal is left over and goes`() {
         val dir = home("current")
         File(dir, "config.yaml.before").writeText("stale")

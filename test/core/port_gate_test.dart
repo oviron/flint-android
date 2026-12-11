@@ -40,7 +40,7 @@ void main() {
     answer((_) => true);
     final (:result, :taken, :lost) = await throughPortGate(
       const PortUse(7891, lan: true, bindAddress: '192.0.2.10', verify: true),
-      call: () async => true,
+      call: (_) async => true,
       ok: (started) => started,
     );
     expect(result, isTrue);
@@ -59,12 +59,31 @@ void main() {
     }
   });
 
+  test('a call hears the claim it leaves should it go through', () async {
+    Future<Set<int>?> heard(PortUse use) async {
+      Set<int>? ifRan = {-1};
+      await throughPortGate(
+        use,
+        call: (ports) async => ifRan = ports,
+        ok: (_) => false,
+      );
+      return ifRan;
+    }
+
+    answer((_) => true);
+    expect(await heard(const PortUse(7891)), {7891});
+    // Handed to the core for the next start of its listeners: the claim stays.
+    expect(await heard(const PortUse(7891, moves: false)), isNull);
+    answer((_) => false);
+    expect(await heard(const PortUse(7891)), <int>{});
+  });
+
   test('a port Android finds taken refuses "Port only"', () async {
     answer((_) => false);
     var called = false;
     final (:result, :taken, lost: _) = await throughPortGate(
       const PortUse(7891, refuse: true),
-      call: () async => called = true,
+      call: (_) async => called = true,
       ok: (started) => started,
     );
     expect(result, isNull);
@@ -76,7 +95,7 @@ void main() {
     answer((_) => false);
     final (:result, :taken, lost: _) = await throughPortGate(
       const PortUse(7891),
-      call: () async => true,
+      call: (_) async => true,
       ok: (started) => started,
     );
     expect(result, isTrue);
@@ -87,7 +106,7 @@ void main() {
     answer((call) => call.method == AppMethod.portUsable);
     final (:result, taken: _, :lost) = await throughPortGate(
       const PortUse(7891, refuse: true, verify: true),
-      call: () async => true,
+      call: (_) async => true,
       ok: (started) => started,
     );
     expect(result, isNull);
@@ -98,7 +117,7 @@ void main() {
     answer((_) => false);
     await throughPortGate(
       const PortUse(7891),
-      call: () async => true,
+      call: (_) async => true,
       ok: (started) => started,
       tries: 1,
     );

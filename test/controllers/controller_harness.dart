@@ -237,6 +237,7 @@ class FakeTransactions implements ConfigTransactions {
     required String yaml,
     required AcceptedSnapshot snapshot,
     required SetupParams setup,
+    Set<int>? portsIfRan,
   }) async {
     final id = snapshot.profileId;
     calls.add('apply $id');
@@ -261,6 +262,7 @@ class FakeTransactions implements ConfigTransactions {
     required UpdateParams params,
     String? yaml,
     AcceptedSnapshot? snapshot,
+    Set<int>? portsIfRan,
   }) async {
     updates.add(params);
     return ConfigAccepted(++_generation);

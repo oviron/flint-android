@@ -216,7 +216,7 @@ class CoreController {
   }) async {
     final (:result, :taken, lost: _) = await throughPortGate(
       port,
-      call: _interface.startListener,
+      call: (_) => _interface.startListener(),
       ok: (started) => started,
     );
     // No answer in time is no start: the listeners may be down.

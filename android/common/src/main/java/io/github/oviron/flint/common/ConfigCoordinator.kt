@@ -33,6 +33,10 @@ sealed interface ConfigOutcome {
     data class Unresolved(val op: Long) : ConfigOutcome
 }
 
+// How a turn asks the core under a generation; it tells the turn the claim
+// the config leaves before the core gets it (Asking).
+typealias ConfigAsk = suspend Asking.(generation: Long) -> CoreAnswer
+
 // The one owner of what the core is asked to run and of what is kept for a
 // start without the app (config.yaml and its accepted snapshot, PendingConfig).
 // The app's applies, its hot updates, a start without the app and a network
@@ -110,7 +114,7 @@ class ConfigCoordinator(
         suspend fun tryCandidate(
             snapshot: String,
             write: (File) -> Unit,
-            ask: suspend (generation: Long) -> CoreAnswer,
+            ask: ConfigAsk,
         ): ConfigOutcome {
             doubt?.let { return ConfigOutcome.Unresolved(it) }
             return candidate(config.issueGeneration(), snapshot, write, ask, again = true)
@@ -122,7 +126,7 @@ class ConfigCoordinator(
             generation: Long,
             snapshot: String,
             write: (File) -> Unit,
-            ask: suspend (generation: Long) -> CoreAnswer,
+            ask: ConfigAsk,
             again: Boolean,
         ): ConfigOutcome {
             try {
@@ -131,12 +135,13 @@ class ConfigCoordinator(
                 config.rollback(generation)
                 throw e
             }
-            return when (val answer = runCatching { ask(generation) }.getOrDefault(CoreAnswer.None())) {
+            // The claim it leaves goes in the journal before the core gets it.
+            val asking = Asking { config.asking(generation, it) }
+            return when (val answer = runCatching { asking.ask(generation) }.getOrDefault(CoreAnswer.None)) {
                 CoreAnswer.Took -> ConfigOutcome.Accepted(generation).also { config.commit(generation) }
                 is CoreAnswer.Refused -> ConfigOutcome.Refused(answer.reason).also { config.rollback(generation) }
                 CoreAnswer.NotSent -> ConfigOutcome.NotSent.also { config.rollback(generation) }
-                is CoreAnswer.None ->
-                    ConfigOutcome.Unknown(generation).also { config.leaveUnknown(generation, answer.portsIfRan) }
+                CoreAnswer.None -> ConfigOutcome.Unknown(generation).also { config.leaveUnknown(generation) }
                 is CoreAnswer.Behind -> {
                     config.rollback(generation)
                     pastCore(answer, again) { candidate(it, snapshot, write, ask, again = false) }
@@ -146,21 +151,21 @@ class ConfigCoordinator(
 
         // Has the core take the config in place as it is ([ask]), under a new
         // generation the accepted snapshot is stamped with once it does.
-        suspend fun applyInPlace(ask: suspend (generation: Long) -> CoreAnswer): ConfigOutcome {
+        suspend fun applyInPlace(ask: ConfigAsk): ConfigOutcome {
             doubt?.let { return ConfigOutcome.Unresolved(it) }
             return inPlace(config.issueGeneration(), ask, again = true)
         }
 
-        private suspend fun inPlace(
-            generation: Long,
-            ask: suspend (generation: Long) -> CoreAnswer,
-            again: Boolean,
-        ): ConfigOutcome = when (val answer = runCatching { ask(generation) }.getOrDefault(CoreAnswer.None())) {
-            CoreAnswer.Took -> ConfigOutcome.Accepted(generation).also { config.stampAccepted(generation) }
-            is CoreAnswer.Refused -> ConfigOutcome.Refused(answer.reason)
-            CoreAnswer.NotSent -> ConfigOutcome.NotSent
-            is CoreAnswer.None -> ConfigOutcome.Unknown(generation).also { config.markUnknown(generation, answer.portsIfRan) }
-            is CoreAnswer.Behind -> pastCore(answer, again) { inPlace(it, ask, again = false) }
+        private suspend fun inPlace(generation: Long, ask: ConfigAsk, again: Boolean): ConfigOutcome {
+            var portsIfRan: Set<Int>? = null
+            val asking = Asking { portsIfRan = it }
+            return when (val answer = runCatching { asking.ask(generation) }.getOrDefault(CoreAnswer.None)) {
+                CoreAnswer.Took -> ConfigOutcome.Accepted(generation).also { config.stampAccepted(generation) }
+                is CoreAnswer.Refused -> ConfigOutcome.Refused(answer.reason)
+                CoreAnswer.NotSent -> ConfigOutcome.NotSent
+                CoreAnswer.None -> ConfigOutcome.Unknown(generation).also { config.markUnknown(generation, portsIfRan) }
+                is CoreAnswer.Behind -> pastCore(answer, again) { inPlace(it, ask, again = false) }
+            }
         }
 
         // The core refused the ask unread: it holds a generation at or above it
@@ -183,7 +188,7 @@ class ConfigCoordinator(
             base: Long,
             snapshot: String?,
             write: ((File) -> Unit)?,
-            ask: suspend (generation: Long) -> CoreAnswer,
+            ask: ConfigAsk,
         ): ConfigOutcome {
             doubt?.let { return ConfigOutcome.Unresolved(it) }
             if (base != generation) return ConfigOutcome.Stale(generation)

@@ -89,8 +89,7 @@ class CoreConfigApplierTest {
         val applier = applier()
         val answer = applier.apply(ask(null), applier.claim())
 
-        // The port is ours once it turns out the core took the config.
-        assertEquals(CoreAnswer.None(setOf(7890)), answer)
+        assertEquals(CoreAnswer.None, answer)
         assertEquals(CoreConfigApplier.REPLY_TIMEOUT_MS, currentTime)
         assertTrue(recorded.isEmpty())
     }
@@ -100,7 +99,7 @@ class CoreConfigApplierTest {
         var reply: ((String) -> Unit)? = null
         val applier = applier()
         val answer = applier.apply(ask(null, late = { reply = it }), applier.claim())
-        assertEquals(CoreAnswer.None(setOf(7890)), answer)
+        assertEquals(CoreAnswer.None, answer)
 
         reply!!("")
         advanceUntilIdle()
@@ -123,7 +122,7 @@ class CoreConfigApplierTest {
 
         val answer = applier.apply(ask(null, Delivery.UNKNOWN), applier.claim())
 
-        assertEquals(CoreAnswer.None(setOf(7890)), answer)
+        assertEquals(CoreAnswer.None, answer)
         assertEquals(0L, currentTime)
     }
 
@@ -182,11 +181,20 @@ class CoreConfigApplierTest {
     }
 
     @Test
-    fun `no answer on a port another program holds would leave none ours, and without a claim says nothing`() = runTest {
-        free = false
+    fun `the turn hears the claim the config leaves if it runs before the core gets it`() = runTest {
         val applier = applier()
+        val heard = mutableListOf<Set<Int>?>()
+        var sentAfter = -1
+        val turn = Asking { heard += it }
+        val noted = CoreAsk("test", { onReply -> sentAfter = heard.size; onReply(""); Delivery.SENT }, ::quickSetupRefusal)
 
-        assertEquals(CoreAnswer.None(emptySet()), applier.apply(ask(null, Delivery.UNKNOWN), applier.claim()))
-        assertEquals(CoreAnswer.None(null), applier.apply(ask(null, Delivery.UNKNOWN), null))
+        applier.apply(noted, applier.claim(), turn)
+        free = false
+        applier.apply(ask(null, Delivery.UNKNOWN), applier.claim(), turn)
+        // Without a claim the caller tells the turn itself.
+        applier.apply(ask(""), null, turn)
+
+        assertEquals(1, sentAfter)
+        assertEquals(listOf(setOf(7890), emptySet<Int>()), heard)
     }
 }
