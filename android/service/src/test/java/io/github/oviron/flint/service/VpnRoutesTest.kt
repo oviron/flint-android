@@ -3,6 +3,7 @@ package io.github.oviron.flint.service
 import io.github.oviron.flint.service.models.CIDR
 import io.github.oviron.flint.service.models.toCIDR
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -73,5 +74,45 @@ class VpnRoutesTest {
                 add = { throw IllegalArgumentException("refused") },
             ) { logged += it }
         }
+    }
+
+    @Test
+    fun `IPv6 stays unconfigured when ipv6 is disabled so Android blocks AF_INET6`() {
+        val events = mutableListOf<String>()
+        val added = configureIpv6Tun(
+            ipv6Enabled = false,
+            routes = listOf("fd00::/64".toCIDR()),
+            addAddress = { events += "addr" },
+            addRoutes = { events += "routes:${it.size}" },
+        )
+        assertFalse(added)
+        assertEquals(emptyList<String>(), events)
+    }
+
+    @Test
+    fun `IPv6 routes are used when ipv6 is enabled`() {
+        val events = mutableListOf<String>()
+        val added = configureIpv6Tun(
+            ipv6Enabled = true,
+            routes = listOf("fd00::/64".toCIDR(), "10.0.0.0/8".toCIDR()),
+            addAddress = { events += "addr" },
+            addRoutes = { events += "routes:${it.size}" },
+        )
+        assertTrue(added)
+        assertEquals(listOf("addr", "routes:1"), events)
+    }
+
+    @Test
+    fun `IPv6 capture skips routes when addAddress fails`() {
+        val events = mutableListOf<String>()
+        val added = configureIpv6Tun(
+            ipv6Enabled = true,
+            routes = emptyList(),
+            addAddress = { throw UnsupportedOperationException("no ipv6") },
+            addRoutes = { events += "routes:${it.size}" },
+            onUnsupported = { events += "unsupported" },
+        )
+        assertFalse(added)
+        assertEquals(listOf("unsupported"), events)
     }
 }

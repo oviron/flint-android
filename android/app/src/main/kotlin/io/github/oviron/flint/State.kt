@@ -83,6 +83,10 @@ object State {
     // The run a sync with :remote last found gone; under runLock.
     private var endedRunTime: Long = 0
 
+    // True while PENDING represents an in-place VPN rebuild whose previous tunnel
+    // is still running in :remote until startRemote() replaces or stops it.
+    private var pendingReplacing = false
+
     // Hears a revoke of the person's run (NetworkRulesController), however the
     // report and a sync with :remote fell; called under runLock, so it takes no
     // lock of State's.
@@ -304,18 +308,18 @@ object State {
     fun handOverRebuild(cause: RunCause): Long = handedOver.handOverRebuild(cause)
 
     // Dart's start, numbered [request]: one handed over carries that request's
-    // cause, any other is the person's. The state it settles in names it.
-    fun handleStartService(request: Long? = null) {
+    // cause, any other is the person's. [rebuild]: replace a running VPN in place.
+    fun handleStartService(request: Long? = null, rebuild: Boolean = false) {
         val ticket = lifecycle.startTicket()
         val cause = handedOver.claim(request, start = true)
         val appPlugin = flutterEngine?.plugin<AppPlugin>()
         if (appPlugin != null) {
             appPlugin.requestStartPermissions {
-                startService(ticket, cause, request = request)
+                startService(ticket, cause, request = request, rebuild = rebuild)
             }
             return
         }
-        startService(ticket, cause, request = request)
+        startService(ticket, cause, request = request, rebuild = rebuild)
     }
 
     // Dart's stop, numbered as its start is. [rebuild]: Dart's start follows.
@@ -391,9 +395,10 @@ object State {
         pending: Boolean = false,
         request: Long? = null,
         planned: Planned? = null,
+        rebuild: Boolean = false,
     ) {
         lifecycle.launch {
-            if (!enterPending(ticket, cause, pending, request)) return@launch
+            if (!enterPending(ticket, cause, pending, request, rebuild)) return@launch
             var settled = false
             try {
                 val options = (if (pending) planned?.options else sharedState.vpnOptions) ?: return@launch
@@ -414,22 +419,51 @@ object State {
                 }
                 planned?.takeIf { pending }?.let { establishPlanned(it, commit) } ?: commit(options)
             } finally {
-                // Once settled, a PENDING seen here belongs to a later stop.
                 if (!settled && runState == RunState.PENDING) {
-                    emit(RunState.STOP, lifecycle.endedBy(ticket, cause), request, byStart = true)
+                    settleUncommittedStart(ticket, cause, request)
                 }
                 if (!settled && rebuildRecovery.startDisarms(started = false)) RecoveryJob.cancel()
             }
         }
     }
 
-    private suspend fun enterPending(ticket: Long, cause: RunCause, pending: Boolean, request: Long?): Boolean = runLock.withLock {
+    private suspend fun settleUncommittedStart(ticket: Long, cause: RunCause, request: Long?) {
+        runLock.withLock {
+            if (runState != RunState.PENDING) return
+            val cancelled = lifecycle.isCancelled(ticket)
+            val replacing = pendingReplacing
+            pendingReplacing = false
+            if (replacing && !cancelled) {
+                emit(RunState.START, lifecycle.endedBy(ticket, cause), request, byStart = true)
+                return
+            }
+            if (replacing && cancelled) {
+                Service.stopService()
+                runTime = 0
+            }
+            emit(RunState.STOP, lifecycle.endedBy(ticket, cause), request, byStart = true)
+        }
+    }
+
+    private suspend fun enterPending(
+        ticket: Long,
+        cause: RunCause,
+        pending: Boolean,
+        request: Long?,
+        rebuild: Boolean,
+    ): Boolean = runLock.withLock {
         if (!pending) dropStaleStartLocked()
-        val from = if (pending) RunState.PENDING else RunState.STOP
-        val ready = !lifecycle.isCancelled(ticket) && runState == from
+        val replacing = !pending && rebuild && runState == RunState.START
+        val ready = !lifecycle.isCancelled(ticket) && when {
+            pending -> runState == RunState.PENDING
+            replacing -> true
+            else -> runState == RunState.STOP
+        }
         if (ready) {
+            pendingReplacing = replacing
             emit(RunState.PENDING, cause, request, byStart = true)
         } else if (pending && runState == RunState.PENDING) {
+            pendingReplacing = false
             // Stopped meanwhile: the core's listeners stop and the state goes back.
             closeCoreListeners("start-cancelled")
             emit(RunState.STOP, lifecycle.endedBy(ticket, cause), request, byStart = true)
@@ -439,10 +473,12 @@ object State {
 
     // A stop requested while the consent dialog was open has cancelled the ticket.
     private suspend fun commitStartLocked(ticket: Long, cause: RunCause, options: VpnOptions?, request: Long?): Boolean {
+        val replacing = pendingReplacing
+        pendingReplacing = false
         var started = false
         try {
             if (!lifecycle.isCancelled(ticket) && options != null) {
-                runTime = startRemote(options)
+                runTime = startRemote(options, previous = runTime, replacing = replacing)
                 started = runTime != 0L
                 if (started) {
                     RecoveryJob.schedule()
@@ -450,11 +486,16 @@ object State {
                 } else {
                     Service.startError()?.let(RunToasts::startFailed)
                 }
+            } else if (replacing && lifecycle.isCancelled(ticket)) {
+                Service.stopService()
+                runTime = 0
             }
         } finally {
             if (rebuildRecovery.startDisarms(started)) RecoveryJob.cancel()
             if (started) {
                 emit(RunState.START, cause, request, byStart = true)
+            } else if (replacing && !lifecycle.isCancelled(ticket) && options == null) {
+                emit(RunState.START, lifecycle.endedBy(ticket, cause), request, byStart = true)
             } else {
                 emit(RunState.STOP, lifecycle.endedBy(ticket, cause), request, byStart = true)
             }
@@ -467,15 +508,6 @@ object State {
     @Volatile
     var startFailureListener: ((String) -> Unit)? = null
 
-    // No reply is not a failed start: the start may still land, so it is cancelled
-    // behind itself to leave both processes stopped.
-    private suspend fun startRemote(options: VpnOptions): Long {
-        Service.startService(options, runTime)?.let { return it }
-        Service.queryRunTime()?.takeIf { it != 0L }?.let { return it }
-        Service.stopService()
-        return 0L
-    }
-
     // [rebuild]: Dart's start follows, and recovery stays armed until it settles.
     private fun stopService(cause: RunCause, request: Long? = null, rebuild: Boolean = false) {
         lifecycle.cancelStarts(cause)
@@ -484,9 +516,11 @@ object State {
         lifecycle.launch {
             runLock.withLock {
                 if (rebuildRecovery.stopDisarms(rebuild)) RecoveryJob.cancel()
-                if (runState != RunState.START) {
+                val stopPendingReplace = runState == RunState.PENDING && pendingReplacing
+                if (runState != RunState.START && !stopPendingReplace) {
                     return@launch
                 }
+                pendingReplacing = false
                 try {
                     emit(RunState.PENDING, cause, request)
                     // Only a stop known to have happened is STOP: one :remote did not
@@ -510,6 +544,18 @@ object State {
             }
         }
     }
+}
+
+// No reply is not a failed start: the start may still land, so it is cancelled
+// behind itself to leave both processes stopped. On an in-place rebuild, a
+// timed-out query is accepted only when :remote reports a newer runTime.
+private suspend fun startRemote(options: VpnOptions, previous: Long, replacing: Boolean): Long {
+    Service.startService(options, previous)?.let { return it }
+    val current = Service.queryRunTime()
+    val confirmed = current != null && current != 0L
+    if (confirmed && (!replacing || current > previous)) return current
+    Service.stopService()
+    return 0L
 }
 
 // Whether this check (State.engineStartCheck) refuses a start of [cause]: a

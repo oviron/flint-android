@@ -188,9 +188,13 @@ class FakeService extends Fake implements Service {
   /// What the next start throws, as a binder that went away would.
   Object? startThrows;
 
+  /// Whether each start was an atomic VPN rebuild.
+  final startRebuilds = <bool>[];
+
   @override
-  Future<bool> start(int request) async {
+  Future<bool> start(int request, {bool rebuild = false}) async {
     calls.add('service.start');
+    startRebuilds.add(rebuild);
     if (startThrows case final error?) {
       startThrows = null;
       throw error;

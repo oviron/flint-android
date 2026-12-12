@@ -54,3 +54,24 @@ internal fun addFamilyRoutes(
     }
     check(added > 0) { "None of the VPN routes is valid" }
 }
+
+// Configures IPv6 on VpnService.Builder only when [ipv6Enabled] is true and
+// the system accepts the tunnel IPv6 address; otherwise IPv6 stays unconfigured
+// so Android blocks AF_INET6 for TUN apps at the OS level.
+internal fun configureIpv6Tun(
+    ipv6Enabled: Boolean,
+    routes: List<CIDR>,
+    addAddress: () -> Unit,
+    addRoutes: (List<CIDR>) -> Unit,
+    onUnsupported: (Exception) -> Unit = {},
+): Boolean {
+    if (!ipv6Enabled) return false
+    try {
+        addAddress()
+    } catch (e: Exception) {
+        onUnsupported(e)
+        return false
+    }
+    addRoutes(routes.filter { it.address is Inet6Address })
+    return true
+}
