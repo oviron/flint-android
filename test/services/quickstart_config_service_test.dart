@@ -198,5 +198,147 @@ void main() {
       expect(normalizeSubKey('🎉'), isNull);
       expect(normalizeSubKey(''), isNull);
     });
+
+    test('disposition filename loses its config extension', () {
+      expect(
+        deriveSubscriptionName(dispositionFilename: 'Home.yaml', url: ''),
+        'Home',
+      );
+    });
+  });
+
+  group('subscriptionTitle', () {
+    test('plain Profile-Title, trimmed', () {
+      expect(
+        subscriptionTitle(
+          profileTitle: '  Мой VPN ',
+          disposition: 'attachment; filename="Home.yaml"',
+        ),
+        'Мой VPN',
+      );
+    });
+
+    test('base64: Profile-Title in any case, UTF-8, unpadded or URL-safe', () {
+      expect(
+        subscriptionTitle(profileTitle: 'base64:${_b64('Мой VPN')}'),
+        'Мой VPN',
+      );
+      expect(subscriptionTitle(profileTitle: 'BASE64: R29WUE4'), 'GoVPN');
+      expect(subscriptionTitle(profileTitle: 'base64:0J_QvtC8'), 'Пом');
+    });
+
+    test('malformed base64 falls back to the filename', () {
+      const disposition = 'attachment; filename="Home.yaml"';
+      expect(
+        subscriptionTitle(profileTitle: 'base64:@@@', disposition: disposition),
+        'Home',
+      );
+      // Valid base64 that is not UTF-8.
+      expect(
+        subscriptionTitle(
+          profileTitle: 'base64:/w==',
+          disposition: disposition,
+        ),
+        'Home',
+      );
+      // Nor a plain title whose bytes were not UTF-8 (Windows-1251 "Дом").
+      expect(
+        subscriptionTitle(profileTitle: 'D\uFFFDm', disposition: disposition),
+        'Home',
+      );
+      // A title with a control character is no name either.
+      expect(
+        subscriptionTitle(
+          profileTitle: 'base64:${_b64('a\u0007b')}',
+          disposition: disposition,
+        ),
+        'Home',
+      );
+    });
+
+    test('the filename without folder and config extension', () {
+      for (final (header, title) in [
+        ('attachment; filename="Home.yaml"', 'Home'),
+        ('attachment; filename="Mobile.YML"', 'Mobile'),
+        ('attachment; filename="sub.txt"', 'sub'),
+        ('attachment; filename="a.json"', 'a'),
+        ('attachment; filename="b.conf"', 'b'),
+        ('attachment; filename="dir/Blacklist.yaml"', 'Blacklist'),
+        ('attachment; filename="v1.2"', 'v1.2'),
+        ('attachment; filename=".yaml"', null),
+      ]) {
+        expect(subscriptionTitle(disposition: header), title, reason: header);
+      }
+    });
+
+    test('filename*= UTF-8 form', () {
+      expect(
+        subscriptionTitle(
+          disposition: "attachment; filename*=UTF-8''%D0%94%D0%BE%D0%BC.yaml",
+        ),
+        'Дом',
+      );
+      // A malformed escape leaves the plain filename.
+      expect(
+        subscriptionTitle(
+          disposition:
+              "attachment; filename*=UTF-8''%E0%A4%A; filename=\"Home.yaml\"",
+        ),
+        'Home',
+      );
+    });
+
+    test('no title, no filename: null', () {
+      expect(subscriptionTitle(), isNull);
+      expect(
+        subscriptionTitle(profileTitle: ' ', disposition: 'attachment'),
+        isNull,
+      );
+    });
+
+    test('at most 100 characters', () {
+      expect(subscriptionTitle(profileTitle: 'я' * 150), 'я' * 100);
+    });
+  });
+
+  group('subscriptionLabel', () {
+    const disposition = 'attachment; filename="Home.yaml"';
+
+    test('a first download takes the clean name', () {
+      expect(subscriptionLabel('', disposition: disposition), 'Home');
+      expect(
+        subscriptionLabel('', profileTitle: 'base64:${_b64('Дом')}'),
+        'Дом',
+      );
+    });
+
+    test('the old auto name, the raw filename, is replaced', () {
+      expect(subscriptionLabel('Home.yaml', disposition: disposition), 'Home');
+      expect(
+        subscriptionLabel(
+          'Home.yaml',
+          profileTitle: 'Домашний',
+          disposition: disposition,
+        ),
+        'Домашний',
+      );
+    });
+
+    test("a person's label stays", () {
+      expect(subscriptionLabel('Дом', disposition: disposition), 'Дом');
+      expect(
+        subscriptionLabel(
+          'Home.yml',
+          profileTitle: 'Other',
+          disposition: disposition,
+        ),
+        'Home.yml',
+      );
+    });
+
+    test('nothing from the provider leaves the label', () {
+      expect(subscriptionLabel('Home.yaml'), 'Home.yaml');
+      expect(subscriptionLabel(''), '');
+    });
   });
 }

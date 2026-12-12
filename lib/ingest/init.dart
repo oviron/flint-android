@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import 'package:flint/common/request.dart';
 import 'package:flint/ingest/happ/happ_module.dart';
 import 'package:flint/ingest/registry.dart';
 
 // The raw honest GET a fetch strategy builds on. Flattens dio's multi-value
-// headers to lowercased single values for the pipeline's meta lookup.
+// headers to lowercased single values for the pipeline's meta lookup, read
+// as UTF-8 where they are (a plain `Profile-Title: Дом`).
 Future<FetchResult> requestRawFetch(
   String url, {
   Map<String, String>? headers,
@@ -15,9 +18,19 @@ Future<FetchResult> requestRawFetch(
   );
   final flat = <String, String>{};
   resp.headers.forEach((k, v) {
-    if (v.isNotEmpty) flat[k.toLowerCase()] = v.first;
+    if (v.isNotEmpty) flat[k.toLowerCase()] = utf8HeaderValue(v.first);
   });
   return (body: resp.data ?? '', headers: flat);
+}
+
+// HTTP hands a header's bytes over one character each (Latin-1); they are
+// read as UTF-8, a byte that is not marked U+FFFD, so no name is taken from
+// it (as on the desktop).
+String utf8HeaderValue(String v) {
+  if (v.codeUnits.every((c) => c < 0x80) || v.codeUnits.any((c) => c > 0xFF)) {
+    return v;
+  }
+  return utf8.decode(latin1.encode(v), allowMalformed: true);
 }
 
 /// The registry the app ingests with. A top-level final rather than a

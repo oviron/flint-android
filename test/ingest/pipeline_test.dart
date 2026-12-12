@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flint/ingest/happ/happ_resolver.dart';
+import 'package:flint/ingest/init.dart';
 import 'package:flint/ingest/pipeline.dart';
 import 'package:flint/ingest/registry.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,5 +85,20 @@ void main() {
       registry: IngestRegistry(fetchStrategy: _NeverFetch()),
     );
     expect(res.normalized.proxies.length, 1);
+  });
+
+  group('utf8HeaderValue', () {
+    // A header's bytes as HTTP hands them over, one character each.
+    String wire(String s) => latin1.decode(utf8.encode(s));
+
+    test('UTF-8 bytes are read as UTF-8', () {
+      expect(utf8HeaderValue(wire('Дом')), 'Дом');
+      expect(utf8HeaderValue(wire('Café ✓')), 'Café ✓');
+    });
+
+    test('ASCII stays; bytes that are not UTF-8 are marked', () {
+      expect(utf8HeaderValue('base64:0J_QvtC8'), 'base64:0J_QvtC8');
+      expect(utf8HeaderValue('Caf\u00e9'), 'Caf\uFFFD');
+    });
   });
 }
