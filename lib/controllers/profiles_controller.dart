@@ -217,10 +217,11 @@ class ProfilesController {
     final profile = await _ui.loadingRun(
       loading: _loading(LoadingTag.profiles),
       () async {
-        return await Profile.normal(
-          url: url,
-          label: _getLabelFromURL(url),
-        ).update(lane: _profileQueue, validate: _core.validateConfig);
+        return await Profile.normal(url: url).update(
+          lane: _profileQueue,
+          validate: _core.validateConfig,
+          labelFallback: _getLabelFromURL(url),
+        );
       },
       title: appLocalizations.addProfile,
     );
@@ -267,10 +268,11 @@ class ProfilesController {
     final text = raw.trim();
     try {
       if (isSubscriptionUrl(text)) {
-        return await Profile.normal(
-          url: text,
-          label: _getLabelFromURL(text),
-        ).update(lane: _profileQueue, validate: _core.validateConfig);
+        return await Profile.normal(url: text).update(
+          lane: _profileQueue,
+          validate: _core.validateConfig,
+          labelFallback: _getLabelFromURL(text),
+        );
       }
       final (:bytes, :refused) = await _quickStartBytes(text);
       if (bytes == null) {

@@ -14,14 +14,17 @@ final profileQueueProvider = Provider<SerialQueue>((_) => SerialQueue());
 
 // The profile after a download that started from [asked] and made [updated]
 // of it: what the download brought, and for the rest what the profile is
-// [now], as it may have been renamed or set up differently meanwhile.
+// [now], as it may have been renamed or set up differently meanwhile. The
+// download's name ([subscriptionLabel]) holds unless the person renamed it.
 Profile updatedProfile({
   required Profile asked,
   required Profile updated,
   required Profile now,
 }) => now.copyWith(
   url: updated.url,
-  label: now.label.takeFirstValid([updated.label]),
+  label: now.label == asked.label
+      ? updated.label.takeFirstValid([now.label])
+      : now.label,
   lastUpdateDate: updated.lastUpdateDate,
   subscriptionInfo: updated.subscriptionInfo,
   autoUpdateDuration: updated.autoUpdateDuration == asked.autoUpdateDuration
@@ -44,6 +47,9 @@ Future<String?> updateStoredProfile({
   if (before == null) return gone;
   final asked = before.copyWith(url: url ?? before.url);
   late Profile updated;
+  // The label the download replaced and the one stored for it (the store
+  // may number a taken name), to put back on a refusal.
+  ({String from, String to})? renamed;
   void change(Profile Function(Profile now) to) {
     if (stored() case final now?) put(to(now));
   }
@@ -53,12 +59,21 @@ Future<String?> updateStoredProfile({
       updated = await download(asked);
       return stored() == null ? gone : null;
     },
-    onWritten: () => change(
-      (now) => updatedProfile(asked: asked, updated: updated, now: now),
-    ),
+    onWritten: () {
+      final from = stored()?.label;
+      change((now) => updatedProfile(asked: asked, updated: updated, now: now));
+      final to = stored()?.label;
+      if (from != null && to != null && to != from) {
+        renamed = (from: from, to: to);
+      }
+    },
     onPutBack: () => change(
       (now) => now.copyWith(
         url: before.url,
+        label: switch (renamed) {
+          (:final from, :final to) when now.label == to => from,
+          _ => now.label,
+        },
         lastUpdateDate: before.lastUpdateDate,
         subscriptionInfo: before.subscriptionInfo,
         autoUpdateDuration: before.autoUpdateDuration,

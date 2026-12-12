@@ -24,6 +24,22 @@ void main() {
       expect(utils.getFileNameForDisposition('attachment'), isNull);
       expect(utils.getFileNameForDisposition(null), isNull);
     });
+
+    test('reads filename*= with a language', () {
+      expect(
+        utils.getFileNameForDisposition(
+          "attachment; filename*=UTF-8'ru'%D0%94%D0%BE%D0%BC.yaml",
+        ),
+        'Дом.yaml',
+      );
+    });
+
+    test('a header that does not parse gives no name, not an error', () {
+      expect(
+        utils.getFileNameForDisposition('attachment; filename="Broken.yaml'),
+        isNull,
+      );
+    });
   });
 
   group('getOverwriteLabel', () {
@@ -31,6 +47,12 @@ void main() {
       expect(utils.getOverwriteLabel('name'), 'name(1)');
       expect(utils.getOverwriteLabel('name(1)'), 'name(2)');
       expect(utils.getOverwriteLabel('name(9)'), 'name(10)');
+      expect(utils.getOverwriteLabel('Berlin (2026)'), 'Berlin (2027)');
+      expect(utils.getOverwriteLabel('name(99)'), 'name(100)');
+      expect(
+        utils.getOverwriteLabel('n (12345678901234567890)'),
+        'n (12345678901234567891)',
+      );
     });
   });
 }
