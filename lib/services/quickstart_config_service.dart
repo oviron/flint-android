@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flint/common/task.dart';
+import 'package:flint/common/utils.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/ingest/synthesize.dart';
 import 'package:flint/profile_routing/routing_model.dart';
@@ -17,8 +18,8 @@ String deriveSubscriptionName({
   required String url,
 }) {
   final candidates = [
-    _decodeProfileTitle(profileTitle),
-    dispositionFilename,
+    decodeProfileTitle(profileTitle),
+    dispositionTitle(dispositionFilename),
     Uri.tryParse(url)?.host,
   ];
   for (final raw in candidates) {
@@ -28,14 +29,69 @@ String deriveSubscriptionName({
   return 'sub';
 }
 
-String? _decodeProfileTitle(String? v) {
-  if (v == null || v.trim().isEmpty) return null;
-  if (!v.startsWith('base64:')) return v;
+// The name a provider gives its subscription, read as the desktop app reads
+// it: Profile-Title, else the Content-Disposition filename; null when neither
+// gives one.
+String? subscriptionTitle({String? profileTitle, String? disposition}) =>
+    decodeProfileTitle(profileTitle) ??
+    dispositionTitle(utils.getFileNameForDisposition(disposition));
+
+// The label a subscription profile has after a download. A label of the
+// person's stays; an empty one, or the raw filename older builds took as the
+// name ("Home.yaml"), gives way to the provider's [subscriptionTitle].
+String subscriptionLabel(
+  String label, {
+  String? profileTitle,
+  String? disposition,
+}) {
+  final title = subscriptionTitle(
+    profileTitle: profileTitle,
+    disposition: disposition,
+  );
+  if (title == null) return label;
+  final current = label.trim();
+  if (current.isEmpty) return title;
+  final oldAutoName = utils.getFileNameForDisposition(disposition)?.trim();
+  return current == oldAutoName ? title : label;
+}
+
+// Profile-Title: plain, or `base64:` (any case) and UTF-8; null when it is
+// missing, malformed or gives no usable name.
+String? decodeProfileTitle(String? v) {
+  final raw = v?.trim() ?? '';
+  if (raw.isEmpty) return null;
+  const marker = 'base64:';
+  if (!raw.toLowerCase().startsWith(marker)) return _cleanTitle(raw);
   try {
-    return utf8.decode(base64.decode(base64.normalize(v.substring(7).trim())));
-  } catch (_) {
+    final encoded = raw
+        .substring(marker.length)
+        .trim()
+        .replaceFirst(RegExp(r'=+$'), '');
+    return _cleanTitle(utf8.decode(base64.decode(base64.normalize(encoded))));
+  } on FormatException {
     return null; // malformed base64: marker -> fall through to filename/host
   }
+}
+
+// A Content-Disposition filename as a name: no folder, no config extension.
+String? dispositionTitle(String? filename) => _cleanTitle(
+  (filename ?? '')
+      .split(RegExp(r'[/\\]'))
+      .last
+      .trim()
+      .replaceFirst(
+        RegExp(r'\.(ya?ml|txt|json|conf)$', caseSensitive: false),
+        '',
+      ),
+);
+
+// Trimmed, at most 100 characters; null when empty or holding a control
+// character.
+String? _cleanTitle(String s) {
+  final t = s.trim();
+  if (t.isEmpty || t.contains(RegExp(r'\p{Cc}', unicode: true))) return null;
+  final runes = t.runes;
+  return runes.length > 100 ? String.fromCharCodes(runes.take(100)).trim() : t;
 }
 
 // Case-preserving key: letters/digits kept, every other run -> '-', edge '-'

@@ -132,7 +132,13 @@ class Utils {
     if (fileNamePointKey.isNotEmpty) {
       final res = parameters[fileNamePointKey]?.split("''") ?? [];
       if (res.length >= 2) {
-        return Uri.decodeComponent(res[1]);
+        try {
+          return Uri.decodeComponent(res[1]);
+        } on ArgumentError {
+          // A malformed escape: the plain filename, if any, still names it.
+        } on FormatException {
+          // Escapes that are not UTF-8: the same.
+        }
       }
     }
     final fileNameKey = parameters.keys.firstWhere(

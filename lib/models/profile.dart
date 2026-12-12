@@ -247,10 +247,13 @@ extension ProfileExtension on Profile {
   }
 
   /// [lane]: the lane of profile writes ([profileQueueProvider]);
-  /// [validate]: the core's check of a config file, '' when it takes it.
+  /// [validate]: the core's check of a config file, '' when it takes it;
+  /// [labelFallback]: the name when neither the label nor the provider
+  /// gives one, as on the first download.
   Future<Profile> update({
     required SerialQueue lane,
     required Future<String> Function(String path) validate,
+    String? labelFallback,
   }) async {
     // One ingestion path: resolve any wrapper, dual-fetch (honest + Happ, the
     // richer wins), and normalize. Convert to a self-contained config, or pass a
@@ -267,10 +270,11 @@ extension ProfileExtension on Profile {
     );
     _notifyDanglingTargets(bytes);
     final updated = await copyWith(
-      label: label.takeFirstValid([
-        utils.getFileNameForDisposition(meta.disposition),
-        id.toString(),
-      ]),
+      label: subscriptionLabel(
+        label,
+        profileTitle: meta.title,
+        disposition: meta.disposition,
+      ).takeFirstValid([labelFallback, id.toString()]),
       subscriptionInfo: SubscriptionInfo.formHString(meta.userinfo),
       autoUpdateDuration: meta.updateHours != null && meta.updateHours! > 0
           ? Duration(hours: meta.updateHours!)

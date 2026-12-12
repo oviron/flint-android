@@ -47,27 +47,33 @@ void main() {
 
   // An update as everyone runs it: the editor, with a new link too, and the
   // one in the background.
-  Future<String?> update({String? url, Future<void>? gate, String? refusal}) =>
-      queue.run(
-        () => updateStoredProfile(
-          url: url,
-          stored: () => stored,
-          put: (p) => stored = p,
-          download: (p) async {
-            await gate;
-            file = 'nodes of ${p.url}';
-            return p.copyWith(lastUpdateDate: DateTime(2026));
-          },
-          save: ({required write, required onWritten, required onPutBack}) =>
-              save(
-                write: write,
-                onWritten: onWritten,
-                onPutBack: onPutBack,
-                refusal: refusal,
-              ),
-          gone: 'gone',
-        ),
-      );
+  Future<String?> update({
+    String? url,
+    Future<void>? gate,
+    String? refusal,
+    String? label,
+  }) => queue.run(
+    () => updateStoredProfile(
+      url: url,
+      stored: () => stored,
+      put: (p) => stored = p,
+      download: (p) async {
+        await gate;
+        file = 'nodes of ${p.url}';
+        return p.copyWith(
+          label: label ?? p.label,
+          lastUpdateDate: DateTime(2026),
+        );
+      },
+      save: ({required write, required onWritten, required onPutBack}) => save(
+        write: write,
+        onWritten: onWritten,
+        onPutBack: onPutBack,
+        refusal: refusal,
+      ),
+      gone: 'gone',
+    ),
+  );
 
   test(
     'a late answer of the old subscription leaves a new link alone',
@@ -102,6 +108,26 @@ void main() {
     expect(stored!.label, 'Renamed');
     expect(stored!.autoUpdateDuration, const Duration(minutes: 30));
     expect(stored!.lastUpdateDate, DateTime(2026));
+  });
+
+  test('the name a download gives is kept', () async {
+    expect(await update(label: 'Home (provider)'), isNull);
+    expect(stored!.label, 'Home (provider)');
+  });
+
+  test('a rename during a download beats the name it gives', () async {
+    final slow = Completer<void>();
+    final background = update(gate: slow.future, label: 'Home (provider)');
+    await pumpEventQueue();
+    stored = stored!.copyWith(label: 'Renamed');
+    slow.complete();
+    await background;
+    expect(stored!.label, 'Renamed');
+  });
+
+  test('a refused update puts the name back too', () async {
+    expect(await update(refusal: 'no', label: 'Home (provider)'), 'no');
+    expect(stored!.label, 'Home');
   });
 
   test('a refused update leaves the link, the file and the rest', () async {

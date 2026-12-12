@@ -14,14 +14,17 @@ final profileQueueProvider = Provider<SerialQueue>((_) => SerialQueue());
 
 // The profile after a download that started from [asked] and made [updated]
 // of it: what the download brought, and for the rest what the profile is
-// [now], as it may have been renamed or set up differently meanwhile.
+// [now], as it may have been renamed or set up differently meanwhile. The
+// download's name ([subscriptionLabel]) holds unless the person renamed it.
 Profile updatedProfile({
   required Profile asked,
   required Profile updated,
   required Profile now,
 }) => now.copyWith(
   url: updated.url,
-  label: now.label.takeFirstValid([updated.label]),
+  label: now.label == asked.label
+      ? updated.label.takeFirstValid([now.label])
+      : now.label,
   lastUpdateDate: updated.lastUpdateDate,
   subscriptionInfo: updated.subscriptionInfo,
   autoUpdateDuration: updated.autoUpdateDuration == asked.autoUpdateDuration
@@ -59,6 +62,7 @@ Future<String?> updateStoredProfile({
     onPutBack: () => change(
       (now) => now.copyWith(
         url: before.url,
+        label: now.label == updated.label ? before.label : now.label,
         lastUpdateDate: before.lastUpdateDate,
         subscriptionInfo: before.subscriptionInfo,
         autoUpdateDuration: before.autoUpdateDuration,
