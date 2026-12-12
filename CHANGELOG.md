@@ -10,7 +10,8 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 
 ### Fixed
 
-- **Subscription names:** a subscription is named by the provider's `Profile-Title` (plain or `base64:`), and otherwise by the file name it is served under without the `.yaml`, `.yml`, `.txt`, `.json` or `.conf` extension. Subscriptions that took the bare file name, such as "Home.yaml", get the clean name on their next update; a name you gave yourself stays.
+- **Subscription names:** a subscription is named by the provider's `Profile-Title` (plain UTF-8 or `base64:`), and otherwise by the file name it is served under without the `.yaml`, `.yml`, `.txt`, `.json` or `.conf` extension. Subscriptions that took the bare file name, such as "Home.yaml", get the clean name on their next update; a name you gave yourself stays.
+- **Duplicate profile names:** adding a profile whose name matches an existing one that ends in a bracketed number of three or more digits, such as "Berlin (2026)", no longer crashes the app.
 
 ## v0.3.0 - 2026-12-11
 

@@ -47,6 +47,9 @@ Future<String?> updateStoredProfile({
   if (before == null) return gone;
   final asked = before.copyWith(url: url ?? before.url);
   late Profile updated;
+  // The label the download replaced and the one stored for it (the store
+  // may number a taken name), to put back on a refusal.
+  ({String from, String to})? renamed;
   void change(Profile Function(Profile now) to) {
     if (stored() case final now?) put(to(now));
   }
@@ -56,13 +59,21 @@ Future<String?> updateStoredProfile({
       updated = await download(asked);
       return stored() == null ? gone : null;
     },
-    onWritten: () => change(
-      (now) => updatedProfile(asked: asked, updated: updated, now: now),
-    ),
+    onWritten: () {
+      final from = stored()?.label;
+      change((now) => updatedProfile(asked: asked, updated: updated, now: now));
+      final to = stored()?.label;
+      if (from != null && to != null && to != from) {
+        renamed = (from: from, to: to);
+      }
+    },
     onPutBack: () => change(
       (now) => now.copyWith(
         url: before.url,
-        label: now.label == updated.label ? before.label : now.label,
+        label: switch (renamed) {
+          (:final from, :final to) when now.label == to => from,
+          _ => now.label,
+        },
         lastUpdateDate: before.lastUpdateDate,
         subscriptionInfo: before.subscriptionInfo,
         autoUpdateDuration: before.autoUpdateDuration,

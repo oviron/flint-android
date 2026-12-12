@@ -130,6 +130,43 @@ void main() {
     expect(stored!.label, 'Home');
   });
 
+  test('a refusal puts back the name the store numbered', () async {
+    // The store numbers a taken name, as ProfilesExt.copyAndAddProfile does.
+    void put(Profile p) =>
+        stored = p.label == 'Taken' ? p.copyWith(label: 'Taken(1)') : p;
+    final result = await queue.run(
+      () => updateStoredProfile(
+        stored: () => stored,
+        put: put,
+        download: (p) async => p.copyWith(label: 'Taken'),
+        save: ({required write, required onWritten, required onPutBack}) =>
+            save(
+              write: write,
+              onWritten: onWritten,
+              onPutBack: onPutBack,
+              refusal: 'no',
+            ),
+        gone: 'gone',
+      ),
+    );
+    expect(result, 'no');
+    expect(stored!.label, 'Home');
+  });
+
+  test('a refusal keeps a rename to the name the download gave', () async {
+    final slow = Completer<void>();
+    final background = update(
+      gate: slow.future,
+      label: 'Home (provider)',
+      refusal: 'no',
+    );
+    await pumpEventQueue();
+    stored = stored!.copyWith(label: 'Home (provider)');
+    slow.complete();
+    expect(await background, 'no');
+    expect(stored!.label, 'Home (provider)');
+  });
+
   test('a refused update leaves the link, the file and the rest', () async {
     final before = stored;
     expect(await update(url: 'new', refusal: 'no'), 'no');
