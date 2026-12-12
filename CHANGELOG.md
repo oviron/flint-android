@@ -2,6 +2,16 @@
 
 Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`) are not listed here: each carries its source commit in its own release notes.
 
+## [Unreleased]
+
+### Changed
+
+- **Built-in core:** updated to the compat build of mihomo v1.19.35 (`libmihomo-android v0.3.22-compat.1`).
+
+### Fixed
+
+- **Subscription names:** a subscription is named by the provider's `Profile-Title` (plain or `base64:`), and otherwise by the file name it is served under without the `.yaml`, `.yml`, `.txt`, `.json` or `.conf` extension. Subscriptions that took the bare file name, such as "Home.yaml", get the clean name on their next update; a name you gave yourself stays.
+
 ## v0.3.0 - 2026-12-11
 
 Android 10 or newer is now required: Android 7–9 devices stay on v0.2.8, which gets no further updates.
