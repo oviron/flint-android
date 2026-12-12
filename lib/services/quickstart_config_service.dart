@@ -86,10 +86,12 @@ String? dispositionTitle(String? filename) => _cleanTitle(
 );
 
 // Trimmed, at most 100 characters; null when empty or holding a control
-// character.
+// character or bytes that were not UTF-8 (U+FFFD).
 String? _cleanTitle(String s) {
   final t = s.trim();
-  if (t.isEmpty || t.contains(RegExp(r'\p{Cc}', unicode: true))) return null;
+  if (t.isEmpty || t.contains(RegExp(r'[\p{Cc}�]', unicode: true))) {
+    return null;
+  }
   final runes = t.runes;
   return runes.length > 100 ? String.fromCharCodes(runes.take(100)).trim() : t;
 }

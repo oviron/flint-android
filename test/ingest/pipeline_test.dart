@@ -96,9 +96,9 @@ void main() {
       expect(utf8HeaderValue(wire('Café ✓')), 'Café ✓');
     });
 
-    test('ASCII and Latin-1 that is not UTF-8 stay as they are', () {
+    test('ASCII stays; bytes that are not UTF-8 are marked', () {
       expect(utf8HeaderValue('base64:0J_QvtC8'), 'base64:0J_QvtC8');
-      expect(utf8HeaderValue('Caf\u00e9'), 'Caf\u00e9');
+      expect(utf8HeaderValue('Caf\u00e9'), 'Caf\uFFFD');
     });
   });
 }

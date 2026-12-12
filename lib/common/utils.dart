@@ -114,7 +114,7 @@ class Utils {
     final matches = reg.allMatches(label);
     if (matches.isNotEmpty) {
       final match = matches.last;
-      final number = int.parse(match[1] ?? '0') + 1;
+      final number = BigInt.parse(match[1]!) + BigInt.one;
       return label.replaceRange(match.start, match.end, '($number)');
     } else {
       return '$label(1)';

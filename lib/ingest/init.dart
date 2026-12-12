@@ -23,17 +23,14 @@ Future<FetchResult> requestRawFetch(
   return (body: resp.data ?? '', headers: flat);
 }
 
-// HTTP hands a header's bytes over one character each (Latin-1); the bytes of
-// a value that are valid UTF-8 are read as UTF-8, any other value is left.
+// HTTP hands a header's bytes over one character each (Latin-1); they are
+// read as UTF-8, a byte that is not marked U+FFFD, so no name is taken from
+// it (as on the desktop).
 String utf8HeaderValue(String v) {
   if (v.codeUnits.every((c) => c < 0x80) || v.codeUnits.any((c) => c > 0xFF)) {
     return v;
   }
-  try {
-    return utf8.decode(latin1.encode(v));
-  } on FormatException {
-    return v;
-  }
+  return utf8.decode(latin1.encode(v), allowMalformed: true);
 }
 
 /// The registry the app ingests with. A top-level final rather than a

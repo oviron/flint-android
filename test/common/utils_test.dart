@@ -49,6 +49,10 @@ void main() {
       expect(utils.getOverwriteLabel('name(9)'), 'name(10)');
       expect(utils.getOverwriteLabel('Berlin (2026)'), 'Berlin (2027)');
       expect(utils.getOverwriteLabel('name(99)'), 'name(100)');
+      expect(
+        utils.getOverwriteLabel('n (12345678901234567890)'),
+        'n (12345678901234567891)',
+      );
     });
   });
 }

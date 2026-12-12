@@ -241,6 +241,11 @@ void main() {
         ),
         'Home',
       );
+      // Nor a plain title whose bytes were not UTF-8 (Windows-1251 "Дом").
+      expect(
+        subscriptionTitle(profileTitle: 'D\uFFFDm', disposition: disposition),
+        'Home',
+      );
       // A title with a control character is no name either.
       expect(
         subscriptionTitle(
