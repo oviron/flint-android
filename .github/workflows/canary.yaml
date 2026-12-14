@@ -120,7 +120,7 @@ jobs:
             --version "$VERSION" --build "$N" --release-cert
 
       - name: Upload
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: canary-apks
           path: dist/*.apk
@@ -130,7 +130,7 @@ jobs:
       # R8 mapping and the APKs' SHA-256, to read stack traces of
       # this canary; each attempt keeps its own.
       - name: Upload symbols
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: symbols-canary-${{ steps.version.outputs.number }}-attempt-${{ github.run_attempt }}
           path: build/symbols
