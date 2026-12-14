@@ -42,17 +42,17 @@ Looking for macOS, Windows, or Linux? See the companion desktop client: **[oviro
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/android-dashboard-dark.png">
         <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/android-dashboard-light.png">
-        <img src="docs/screenshots/android-dashboard-dark.png" alt="Dashboard" width="240">
+        <img src="docs/screenshots/android-dashboard-dark.png" alt="Home" width="240">
       </picture>
-      <br><sub><b>Dashboard</b> — live throughput & mode switch</sub>
+      <br><sub><b>Home</b> — connection status, exit &amp; profile</sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/screenshots/android-proxies-dark.png" alt="Proxies" width="240">
-      <br><sub><b>Proxies</b> — groups, protocols & latency test</sub>
+      <img src="docs/screenshots/android-proxies-dark.png" alt="Servers" width="240">
+      <br><sub><b>Servers</b> — groups, protocols &amp; latency test</sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/screenshots/android-theme-dark.png" alt="Theme & Captain Flint icon" width="240">
-      <br><sub><b>Theme</b> — Material You & Captain Flint icon</sub>
+      <img src="docs/screenshots/android-theme-dark.png" alt="Appearance" width="240">
+      <br><sub><b>Appearance</b> — Material You &amp; Captain Flint icon</sub>
     </td>
   </tr>
 </table>
@@ -60,10 +60,10 @@ Looking for macOS, Windows, or Linux? See the companion desktop client: **[oviro
 
 ## Features
 
-- **Paste-and-go onboarding:** paste a share link (`VLESS`, `Hysteria2`, `TUIC`, `Trojan`, `Shadowsocks`, `VMess`), base64 subscription, URL, or scan a QR code. Flint generates a leak-hardened full-tunnel profile and verifies connectivity with an HTTP-204 probe before showing *Connected*.
-- **Visual routing constructor:** edit Lists, Scenarios, per-app rules, and exit behavior in plain language over a lossless YAML round-trip, while keeping raw proxy-group, rule, provider, and DNS editors available under *Advanced*.
-- **Per-profile app routing:** *All*, *Selected*, or *Except* modes, applied by Android itself (keeping banking and local apps outside the tunnel), and the tunnel is re-established automatically when the rules change.
-- **Network Rules:** a background observer that automatically toggles VPN or switches profiles based on your current network (*Named Wi-Fi*, *Any Wi-Fi*, *Any Cellular*).
+- **Paste-and-go onboarding:** paste a share link (`VLESS` including `XHTTP`, `Hysteria2`, `TUIC`, `Trojan`, `Shadowsocks`, `VMess`), base64 subscription, URL, or scan a QR code via CameraX + zxing-cpp. Flint generates a leak-hardened full-tunnel profile and verifies connectivity with an HTTP-204 probe before showing *Connected*.
+- **Unified interface & in-place editor:** Home, Servers, Editor, Settings, and Diagnostics on one design system. Edit Lists, Scenarios, per-app rules, nodes, groups, overrides, and raw YAML in place over a lossless round-trip, with core validation before saving.
+- **Per-profile app routing & atomic VPN rebuilds:** *All*, *Selected*, or *Except* modes applied by Android itself, with atomic VPN-to-VPN tunnel rebuilds (no traffic leak window when rules or options change).
+- **Network Rules & Live Updates:** a background observer that automatically toggles VPN or switches profiles based on your current network (*Named Wi-Fi*, *Any Wi-Fi*, *Any Cellular*), plus Android 16+ Live Updates in the status bar chip and on the lock screen.
 - **On-device core swaps & bundled GeoSite:** runs the `oviron/mihomo` `compat` build of mihomo out of the box (Xray-style fingerprints such as `chrome155`) and supports swapping to the upstream or `full` build directly in Settings. Ships with a bundled GeoSite baseline + background auto-update so the first connection never stalls when GitHub is blocked.
 - **Subscriptions & quotas:** Xray/V2Ray subscription ingest with per-group organization and traffic/expiry quota display.
 - **Built-in diagnostics:** live history of resolved DNS queries, on-demand IP quality & exit check over HTTPS-only sources (works even on strict `MATCH,REJECT` profiles), a configurable tunnel MTU, and support for the Android 17 local-network permission.

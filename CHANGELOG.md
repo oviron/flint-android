@@ -2,18 +2,7 @@
 
 Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`) are not listed here: each carries its source commit in its own release notes.
 
-## [Unreleased]
-
-### Changed
-
-- **Built-in core:** updated to the compat build of mihomo v1.19.35 (`libmihomo-android v0.3.22-compat.1`).
-
-### Fixed
-
-- **Subscription names:** a subscription is named by the provider's `Profile-Title` (plain UTF-8 or `base64:`), and otherwise by the file name it is served under without the `.yaml`, `.yml`, `.txt`, `.json` or `.conf` extension. Subscriptions that took the bare file name, such as "Home.yaml", get the clean name on their next update; a name you gave yourself stays.
-- **Duplicate profile names:** adding a profile whose name matches an existing one that ends in a bracketed number of three or more digits, such as "Berlin (2026)", no longer crashes the app.
-
-## v0.3.0 - 2026-12-11
+## v1.0.0 - 2026-12-14
 
 Android 10 or newer is now required: Android 7–9 devices stay on v0.2.8, which gets no further updates.
 
@@ -31,7 +20,7 @@ Android 10 or newer is now required: Android 7–9 devices stay on v0.2.8, which
 
 ### Changed
 
-- **Built-in core:** Flint now ships the compat build of the mihomo core, which accepts Xray-style client fingerprints such as `chrome155`, so profiles made for desktop clients connect as written. The main-line and full builds stay available in Settings → Core version.
+- **Built-in core:** Flint now ships `libmihomo-android v0.3.22-compat.1` (`oviron/mihomo v1.19.35-compat.2`), which accepts Xray-style client fingerprints such as `chrome155`, so profiles made for desktop clients connect as written. The main-line and full builds stay available in Settings → Core version.
 - **Smaller app (−11.6 MB):** the APK carries only the country and site databases; the others are downloaded when a profile needs them, or imported from a file in Settings → Geo databases. Only the databases the running profile uses are updated, and a profile's own `geox-url` wins over the app's.
 - **Network rules:** a manual choice holds until the network changes, and automation can be resumed from Home and Settings. A rule that switches to a profile builds the tunnel with that profile's apps, also with the app closed.
 - **Connection check:** "through the VPN" is shown only when Flint's own request went through the tunnel, and Home and Diagnostics show the route the profile's rules gave it. A tunnel that passes nothing is set up again once, a profile whose default route is REJECT is checked on the selected server, a check whose VPN went on or off meanwhile is dropped, and in port-only mode Diagnostics says "through the proxy".
@@ -43,9 +32,13 @@ Android 10 or newer is now required: Android 7–9 devices stay on v0.2.8, which
 - **Accessibility:** the custom colour wheel can be read and adjusted with TalkBack and with a keyboard.
 - **Port login:** the old `fl-clash` login of the local port is kept only where v0.2.8 or older made its password; a fresh install has the `flint` login alone.
 - **Readable stack traces:** release builds no longer obfuscate Dart or Kotlin names.
-- **Toolchain:** built with Flutter 3.50, Android Gradle Plugin 9.3 and Gradle 9.5, with Dart and Android libraries updated.
+- **Toolchain:** built with Flutter 3.50, Android Gradle Plugin 9.3 and Gradle 9.9, with Dart and Android libraries updated.
 
 ### Fixed
+
+- **Zero-leak tunnel rebuilds:** rebuilding the VPN for app-list or tunnel option changes now hands over to the new interface atomically instead of tearing down the tunnel first, and guards against unroutable IPv6 setups.
+- **Subscription names:** a subscription is named by the provider's `Profile-Title` (plain UTF-8 or `base64:`), and otherwise by the file name it is served under without the `.yaml`, `.yml`, `.txt`, `.json` or `.conf` extension. Subscriptions that took the bare file name, such as "Home.yaml", get the clean name on their next update; a name you gave yourself stays.
+- **Duplicate profile names:** adding a profile whose name matches an existing one that ends in a bracketed number of three or more digits, such as "Berlin (2026)", no longer crashes the app.
 
 - **Pasted links tunnel every app:** a profile added from a pasted link or a list of them, or from a subscription that serves links rather than a Clash config, sent only Flint itself through the VPN, so every other app went around it while Home said the connection was through the VPN. Such profiles now send every app through the tunnel; ones added that way before are repaired once on update or when an older backup is restored, unless they were edited.
 - **The tunnel follows the profile's apps:** changing which apps use the VPN now rebuilds the tunnel at once. A tunnel no longer starts with every app in it when the app list could not be read in time, with a network rule's profile, or when a profile's excluded apps cover every app it lists. An app list that older versions kept apart from the profile moves into the profile file once.
