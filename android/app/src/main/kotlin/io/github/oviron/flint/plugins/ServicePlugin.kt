@@ -118,10 +118,15 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
         result.success(true)
     }
 
-    // The argument is the call's number: a request handed over (TilePlugin,
-    // NetworkRulesPlugin) or one of Dart's own.
+    // The argument is the call's number, or {request, rebuild} when rebuilding
+    // a running VPN in place without tearing down the old TUN first.
     private fun handleStart(call: MethodCall, result: MethodChannel.Result) {
-        State.handleStartService((call.arguments as? Number)?.toLong())
+        val (request, rebuild) = when (val args = call.arguments) {
+            is Number -> args.toLong() to false
+            is Map<*, *> -> (args["request"] as? Number)?.toLong() to (args["rebuild"] == true)
+            else -> null to false
+        }
+        State.handleStartService(request, rebuild = rebuild)
         result.success(true)
     }
 

@@ -201,11 +201,15 @@ class RunController {
   bool get _running =>
       _ref.read(isStartProvider) && _core.isCompleted && _listenersUp;
 
+  bool _isAtomicVpnRebuild() =>
+      system.isAndroid &&
+      _ref.read(tunnelRunProvider).vpnState?.vpnProps.enable == true &&
+      _ref.read(vpnSettingProvider).enable;
+
   // Brings what runs up for [wish], after a stop of its own that keeps the
-  // service's recovery armed for a [rebuild]. One that does not come up,
-  // or throws, ends as a final stop on its behalf. One a core that did not
-  // come back kept from running leaves the wish to the restart Home
-  // offers, unless it is a rebuild's.
+  // service's recovery armed for a [rebuild]. When both the running and target
+  // modes are Android VPN, skips stopping the old tunnel so VpnService.establish()
+  // replaces it atomically without a leak window.
   Future<void> _start(
     RunWish? wish, {
     bool applying = false,
@@ -222,16 +226,17 @@ class RunController {
       return now != null && now.on && now.seq >= wish.seq;
     }
 
+    final atomicRebuild = rebuild && _isAtomicVpnRebuild();
     var ran = false;
     try {
-      if (rebuild) {
+      if (rebuild && !atomicRebuild) {
         _ref.read(runStateProvider.notifier).stop();
         await _core.stopListener();
         _listenersUp = false;
         final id = _callNumber();
         if (id != null) await _service?.stop(id, rebuild: true);
       }
-      final up = await _bringUp(applying, wanted);
+      final up = await _bringUp(applying, wanted, atomicRebuild: atomicRebuild);
       // Carried out only once the listeners and the service's start ran.
       if (up == true && wish != null) _lane.carriedOut(wish.seq);
       ran = up ?? !rebuild;
@@ -246,13 +251,17 @@ class RunController {
   // "Port only" does not start on a port another program holds, a core
   // gone comes back first, and the profile goes first when the core runs
   // none of this session's; else it is applied again after.
-  Future<bool?> _bringUp(bool applying, bool Function() wanted) async {
+  Future<bool?> _bringUp(
+    bool applying,
+    bool Function() wanted, {
+    bool atomicRebuild = false,
+  }) async {
     // A start clears a stop asked for once the tunnel is up.
     await _core.pendingTrafficReset;
     if (!applying) {
       if (!await _portIsFree()) return false;
       if (_core.isCompleted && _ref.read(appliedCoreProvider).config != null) {
-        final up = await _listen(wanted);
+        final up = await _listen(wanted, atomicRebuild: atomicRebuild);
         if (up) _applier.applyProfileDebounce(force: true, silence: true);
         return up;
       }
@@ -264,7 +273,8 @@ class RunController {
     var up = false;
     await _applier.applyProfile(
       force: true,
-      onConfigApplied: () async => up = await _listen(wanted),
+      onConfigApplied: () async =>
+          up = await _listen(wanted, atomicRebuild: atomicRebuild),
     );
     return up;
   }
@@ -347,7 +357,10 @@ class RunController {
   // service. False, with nothing left open, when the port is refused or the
   // core does not answer on it: "Port only" does not start on one another
   // program holds.
-  Future<bool> _listen(bool Function() wanted) async {
+  Future<bool> _listen(
+    bool Function() wanted, {
+    bool atomicRebuild = false,
+  }) async {
     _markTunnelState();
     final config = _ref.read(patchClashConfigProvider);
     final vpn = _ref.read(vpnSettingProvider).enable;
@@ -399,7 +412,9 @@ class RunController {
     var going = true;
     Future<void> start() async {
       going = wanted();
-      if (going && starter != null && id != null) await starter.start(id);
+      if (going && starter != null && id != null) {
+        await starter.start(id, rebuild: atomicRebuild);
+      }
     }
 
     await (starter != null && id != null ? overFlint(start) : start());

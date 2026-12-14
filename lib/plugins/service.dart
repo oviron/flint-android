@@ -153,11 +153,11 @@ class Service {
   }
 
   /// Starts the service for the call numbered [request] ([ownRequest], or a
-  /// request the service handed over).
-  Future<bool> start(int request) async {
+  /// request the service handed over). [rebuild]: replace a running VPN in place.
+  Future<bool> start(int request, {bool rebuild = false}) async {
     return await methodChannel.invokeMethod<bool>(
           ServiceMethod.start,
-          request,
+          rebuild ? {'request': request, 'rebuild': true} : request,
         ) ??
         false;
   }

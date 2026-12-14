@@ -1,7 +1,10 @@
 package io.github.oviron.flint.service
 
 import android.content.Intent
+import io.github.oviron.flint.common.AccessControlMode
 import io.github.oviron.flint.common.ServiceDelegate
+import io.github.oviron.flint.service.models.AccessControlProps
+import io.github.oviron.flint.service.models.VpnOptions
 import kotlinx.coroutines.isActive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -126,5 +129,39 @@ class RemoteSessionTest {
     fun `the VPN is up only while the system has our VPN network`() {
         assertTrue(tunnelUp(1, FakeService(), vpn = true) { true })
         assertFalse(tunnelUp(1, FakeService(), vpn = true) { false })
+    }
+
+    private fun vpnOptions(enable: Boolean) = VpnOptions(
+        enable = enable,
+        port = 7890,
+        ipv6 = false,
+        dnsHijacking = true,
+        accessControlProps = AccessControlProps(
+            enable = false,
+            mode = AccessControlMode.ACCEPT_SELECTED,
+            acceptList = emptyList(),
+            rejectList = emptyList(),
+        ),
+        allowBypass = false,
+        systemProxy = false,
+        bypassDomain = emptyList(),
+        stack = "mixed",
+        routeAddress = emptyList(),
+    )
+
+    @Test
+    fun `reusableVpnDelegate reuses only a live VPN service on VPN-to-VPN rebuild`() {
+        val running = delegate()
+        val liveVpn = FakeService(destroyed = false)
+        session.options = vpnOptions(enable = true)
+        session.replace(running)
+
+        assertSame(running, session.reusableVpnDelegate(nextEnable = true, currentService = { liveVpn }) { true })
+        assertNull(session.reusableVpnDelegate(nextEnable = false, currentService = { liveVpn }) { true })
+        assertNull(session.reusableVpnDelegate(nextEnable = true, currentService = { FakeService(destroyed = true) }) { true })
+        assertNull(session.reusableVpnDelegate(nextEnable = true, currentService = { liveVpn }) { false })
+
+        session.options = vpnOptions(enable = false)
+        assertNull(session.reusableVpnDelegate(nextEnable = true, currentService = { liveVpn }) { true })
     }
 }

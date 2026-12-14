@@ -25,7 +25,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import java.net.Inet4Address
-import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.URL
@@ -104,14 +103,13 @@ class VpnService : SystemVpnService(), IBaseService,
         )
     }
 
-    val VpnOptions.address
-        get(): String = buildString {
-            append(IPV4_ADDRESS)
-            if (ipv6) {
-                append(",")
-                append(IPV6_ADDRESS)
-            }
+    private fun tunAddress(includeIpv6: Boolean): String = buildString {
+        append(IPV4_ADDRESS)
+        if (includeIpv6) {
+            append(",")
+            append(IPV6_ADDRESS)
         }
+    }
 
     val VpnOptions.dns
         get(): String {
@@ -151,6 +149,7 @@ class VpnService : SystemVpnService(), IBaseService,
         "NestedBlockDepth",
     )
     private fun handleStart(options: VpnOptions, run: Long) {
+        var ipv6TunAdded = false
         val tunnel = with(Builder()) {
             val cidr = IPV4_ADDRESS.toCIDR()
             addAddress(cidr.address, cidr.prefixLength)
@@ -159,22 +158,21 @@ class VpnService : SystemVpnService(), IBaseService,
             )
             val routes = userRoutes(options.routeAddress, options.ipv6)
             addRoutes(routes.filter { it.address is Inet4Address }, NET_ANY)
-            if (options.ipv6) {
-                try {
-                    val cidr = IPV6_ADDRESS.toCIDR()
+            ipv6TunAdded = configureIpv6Tun(
+                ipv6Enabled = options.ipv6,
+                routes = routes,
+                addAddress = {
+                    val cidr6 = IPV6_ADDRESS.toCIDR()
                     Logger.d(
-                        "addAddress6", "address: ${cidr.address} prefixLength:${cidr.prefixLength}"
+                        "addAddress6", "address: ${cidr6.address} prefixLength:${cidr6.prefixLength}"
                     )
-                    addAddress(cidr.address, cidr.prefixLength)
-                } catch (_: Exception) {
-                    Logger.d(
-                        "addAddress6", "IPv6 is not supported."
-                    )
-                }
-                addRoutes(routes.filter { it.address is Inet6Address }, NET_ANY6)
-            }
+                    addAddress(cidr6.address, cidr6.prefixLength)
+                },
+                addRoutes = { addRoutes(it, NET_ANY6) },
+                onUnsupported = { Logger.d("addAddress6", "IPv6 is not supported.") },
+            )
             addDnsServer(DNS)
-            if (options.ipv6) {
+            if (ipv6TunAdded) {
                 addDnsServer(DNS6)
             }
             setMtu(options.mtu)
@@ -228,13 +226,15 @@ class VpnService : SystemVpnService(), IBaseService,
         }
         // Under the gate: a revoke that came while establish() waited ends the
         // start here, and one that comes now waits until the core holds the tunnel.
+        // Clash.startTUN closes any previous sing_tun listener under tunLock before
+        // binding the new fd, so an in-place rebuild never leaks the old stack.
         val error = gate.whileOpen(run) {
             Clash.startTUN(
                 fd = tunnel.detachFd(),
                 cb = tunBridge,
                 device = "Flint",
                 stack = options.stack,
-                address = options.address,
+                address = tunAddress(includeIpv6 = ipv6TunAdded),
                 dns = options.dns,
                 mtu = options.mtu,
             ).orEmpty() // null from the core is a tunnel that started

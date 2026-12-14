@@ -35,6 +35,19 @@ internal class RemoteSession {
     val delegate: ServiceDelegate<IBaseService>?
         get() = run.get().delegate
 
+    // Returns the active VpnService delegate when both the running session and the
+    // incoming start are VPN mode, allowing atomic make-before-break establish().
+    fun reusableVpnDelegate(
+        nextEnable: Boolean,
+        currentService: (ServiceDelegate<IBaseService>) -> IBaseService? = { it.serviceState.value?.first },
+        isVpnService: (IBaseService) -> Boolean = { it is VpnService },
+    ): ServiceDelegate<IBaseService>? {
+        if (!nextEnable || options?.enable != true) return null
+        val existing = run.get().delegate ?: return null
+        val service = currentService(existing)
+        return existing.takeIf { service != null && !service.destroyed && isVpnService(service) }
+    }
+
     val runTime: Long
         get() = run.get().runTime
 

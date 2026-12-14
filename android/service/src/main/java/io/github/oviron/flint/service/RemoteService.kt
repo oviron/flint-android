@@ -151,12 +151,19 @@ class RemoteService : Service(),
                     result.onResult(0)
                     return@withLock
                 }
+                val reusable = session.reusableVpnDelegate(options.enable)
+                val previousRunTime = session.runTime
                 session.options = options
-                val delegate = serviceDelegate(options)
-                session.replace(delegate)
+                val delegate = reusable ?: serviceDelegate(options).also(session::replace)
                 session.starting = true
                 var error = startDelegate()
-                val started = if (runTime != 0L) runTime else System.currentTimeMillis()
+                // On an in-place rebuild, advance runTime so Dart and State recognize a new
+                // tunnel generation and refresh tunnel-apps.json instead of looping rebuilds.
+                val started = when {
+                    reusable != null -> maxOf(System.currentTimeMillis(), previousRunTime + 1)
+                    runTime != 0L -> runTime
+                    else -> System.currentTimeMillis()
+                }
                 // A service lost while it started ended the run already.
                 if (error == null && !session.started(delegate, started)) error = LOST_WHILE_STARTING
                 session.startError = error
