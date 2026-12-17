@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -8,12 +10,24 @@ import 'package:flint/ui/screens/editor/routing/apps_page.dart';
 import 'package:flint/ui/screens/editor/common/labels.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'harness.dart';
 import '../../../finders.dart';
 
 void main() {
+  // The test font draws every glyph a full em wide; measure at 360 dp in the
+  // app's own font.
+  setUpAll(() async {
+    final inter = FontLoader(IskraFonts.body)
+      ..addFont(
+        File(
+          'assets/fonts/Inter-Variable.ttf',
+        ).readAsBytes().then((b) => ByteData.sublistView(b)),
+      );
+    await inter.load();
+  });
   testWidgets('apps show the mode, changed apps and the rest', (tester) async {
     await pumpEditor(tester, const AppsRoutingPage(profileId: profileId));
 
@@ -38,11 +52,16 @@ void main() {
   for (final scale in const [1.0, 2.0]) {
     testWidgets('names are not cut at 360 dp, text x$scale', (tester) async {
       const long = 'com.example.android.very.long.package';
+      const unbreakable = 'SuperLongUnbreakableAppNameWithoutSpaces';
       await pumpEditor(
         tester,
         const AppsRoutingPage(profileId: profileId),
         model: sampleModel.copyWith(tunnelMode: TunnelMode.all),
-        apps: [app('org.example.a', 'A'), app(long, long)],
+        apps: [
+          app('org.example.a', 'A'),
+          app(long, long),
+          app('org.example.unbreakable', unbreakable),
+        ],
         size: const Size(360, 844),
         textScale: scale,
       );
@@ -59,13 +78,29 @@ void main() {
         ),
       );
       expect(title.didExceedMaxLines, isFalse);
-      // The pill is under the name, all of it on the screen.
       final pill = find.descendant(of: row, matching: find.byType(RoutePill));
+      final titleBottom = tester.getBottomLeft(find.text(breakAtDots(long))).dy;
+      if (scale == 1.0) {
+        // Dot-broken segments fit beside the pill on 1.0x.
+        expect(tester.getTopLeft(pill).dy, lessThan(titleBottom));
+      } else {
+        expect(tester.getTopLeft(pill).dy, greaterThanOrEqualTo(titleBottom));
+      }
+
+      // An unbreakable word wider than the remaining line puts the pill below.
+      final unbreakableRow = find.widgetWithText(IskraRow, unbreakable);
+      await tester.scrollUntilVisible(
+        unbreakableRow,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      final unbreakablePill = find.descendant(
+        of: unbreakableRow,
+        matching: find.byType(RoutePill),
+      );
       expect(
-        tester.getTopLeft(pill).dy,
-        greaterThanOrEqualTo(
-          tester.getBottomLeft(find.text(breakAtDots(long))).dy,
-        ),
+        tester.getTopLeft(unbreakablePill).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(find.text(unbreakable)).dy),
       );
     });
   }
@@ -339,4 +374,41 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'multi-word and hyphenated app names keep the pill beside at 360 dp',
+    (tester) async {
+      await pumpEditor(
+        tester,
+        const AppsRoutingPage(profileId: profileId),
+        model: sampleModel.copyWith(
+          tunnelMode: TunnelMode.whitelist,
+          apps: const [],
+        ),
+        apps: [
+          app('ru.sberbankmobile', 'СберБанк'),
+          app('ru.alfabank.mobile.android', 'Альфа-Банк'),
+          app('com.yandex.bank', 'Яндекс Пэй'),
+          app('com.icbc.mobile', '中国工商银行手机银行-企业版'),
+        ],
+        size: const Size(360, 844),
+      );
+      for (final name in [
+        'СберБанк',
+        'Альфа-Банк',
+        'Яндекс Пэй',
+        '中国工商银行手机银行-企业版',
+      ]) {
+        final row = find.widgetWithText(IskraRow, name);
+        final title = tester.getRect(
+          find.descendant(of: row, matching: find.text(name)),
+        );
+        final pill = tester.getRect(
+          find.descendant(of: row, matching: find.byType(RoutePill)),
+        );
+        expect(pill.left, greaterThan(title.left), reason: name);
+        expect(pill.top, lessThan(title.bottom), reason: name);
+      }
+    },
+  );
 }

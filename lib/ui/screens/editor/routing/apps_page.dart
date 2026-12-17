@@ -322,7 +322,6 @@ class _AppsRoutingPageState extends ConsumerState<AppsRoutingPage>
       child: IskraRow(
         // Some apps have no name but their package.
         title: p.label.contains(' ') ? p.label : breakAtDots(p.label),
-        trailingBelow: true,
         leading: AppIcon(package: p),
         enabled: !locked,
         onTap: locked ? null : () => _route(m, p),

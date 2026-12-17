@@ -108,10 +108,6 @@ class IskraRow extends StatelessWidget {
   /// Lets long titles wrap instead of ending in an ellipsis.
   final bool wrapTitle;
 
-  /// Puts [trailing] under a title too long to share the line with it, so
-  /// neither is cut.
-  final bool trailingBelow;
-
   const IskraRow({
     super.key,
     required this.title,
@@ -126,7 +122,6 @@ class IskraRow extends StatelessWidget {
     this.enabled = true,
     this.dragHandle = false,
     this.wrapTitle = true,
-    this.trailingBelow = false,
   });
 
   @override
@@ -189,25 +184,33 @@ class IskraRow extends StatelessWidget {
     }
 
     final Widget row;
-    if (trailing is _WidgetTrailing && !trailingBelow && wrapTitle) {
+    if (trailing is _WidgetTrailing && wrapTitle) {
       // A pill or a button beside a title or subtitle whose longest word no
       // longer fits next to it would break that word: it goes under instead.
       // A one-line title is cut with an ellipsis and keeps it beside.
+      final hasSoftBreaks =
+          title.contains('-') ||
+          title.contains('\u200B') ||
+          (subtitle != null &&
+              (subtitle!.contains('-') || subtitle!.contains('\u200B')));
       row = Row(
         spacing: 14,
         children: [
           ..._start(t),
           Expanded(
             child: IskraBesideOrBelow(
-              gap: 14,
+              gap: 12,
               below: 6,
               main: main,
               end: trailing.child,
+              minMainWidth: hasSoftBreaks
+                  ? _widestSegment(context, titleStyle, subStyle)
+                  : null,
             ),
           ),
         ],
       );
-    } else if (trailing is _ValueTrailing && !trailingBelow) {
+    } else if (trailing is _ValueTrailing) {
       // A value beside a title whose longest word no longer fits (large text
       // on a narrow screen) would break that word: it goes under instead.
       final scaler = MediaQuery.textScalerOf(context);
@@ -222,7 +225,7 @@ class IskraRow extends StatelessWidget {
         ),
       );
     } else {
-      row = layout(trailingBelow && trailing != null);
+      row = layout(false);
     }
 
     return Semantics(
@@ -251,6 +254,36 @@ class IskraRow extends StatelessWidget {
       ),
     if (leading != null) leading! else if (icon != null) _leadingIcon(t),
   ];
+
+  /// Widest unbreakable segment of [title] and [subtitle], splitting at
+  /// whitespace, zero-width spaces, and after hyphens (which SkParagraph's
+  /// `minIntrinsicWidth` ignores).
+  double _widestSegment(
+    BuildContext context,
+    TextStyle titleStyle,
+    TextStyle subStyle,
+  ) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    double widest = 0;
+    void measure(String text, TextStyle style) {
+      for (final seg in text.split(RegExp(r'[\s\u200B]+|(?<=-)'))) {
+        if (seg.isEmpty) continue;
+        final painter = TextPainter(
+          text: TextSpan(text: seg, style: style),
+          textDirection: direction,
+          textScaler: scaler,
+        )..layout();
+        final w = painter.minIntrinsicWidth;
+        if (w > widest) widest = w;
+        painter.dispose();
+      }
+    }
+
+    measure(title, titleStyle);
+    if (subtitle != null && subtitle!.isNotEmpty) measure(subtitle!, subStyle);
+    return widest;
+  }
 
   /// Whether [trailing] beside the title leaves less room than the title's
   /// longest word needs.
