@@ -159,6 +159,65 @@ void main() {
     });
   });
 
+  group('IskraSearchField', () {
+    testWidgets('hint and typed text sit vertically centered in the bar', (
+      tester,
+    ) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        iskraHost(
+          IskraSearchField(hint: 'Search apps', controller: controller),
+        ),
+      );
+      final box = tester.getRect(find.byType(IskraSearchField));
+      final hint = tester.getRect(find.text('Search apps'));
+      expect(hint.center.dy, moreOrLessEquals(box.center.dy, epsilon: 2));
+
+      await tester.enterText(find.byType(TextField), 'ban');
+      await tester.pump();
+      final input = tester.getRect(find.byType(EditableText));
+      expect(input.center.dy, moreOrLessEquals(box.center.dy, epsilon: 2));
+    });
+
+    testWidgets('meets tap target guidelines empty and with clear button', (
+      tester,
+    ) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        iskraHost(
+          IskraSearchField(hint: 'Search apps', controller: controller),
+        ),
+      );
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+
+      await tester.enterText(find.byType(TextField), 'ban');
+      await tester.pump();
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    });
+
+    testWidgets('expands cleanly at text scale 2.5', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(
+        iskraHost(
+          const SizedBox(
+            width: 320,
+            child: IskraSearchField(hint: 'Search apps'),
+          ),
+        ),
+      );
+      expect(
+        tester.getSize(find.byType(IskraSearchField)).height,
+        greaterThan(48),
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('IskraChip', () {
     testWidgets('the chip and its × take a touch 48 px tall', (tester) async {
       final events = <String>[];

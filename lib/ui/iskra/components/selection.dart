@@ -440,7 +440,7 @@ class RoutePill extends StatelessWidget {
     };
     final pill = Container(
       height: 32,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
+      padding: EdgeInsets.fromLTRB(10, 0, onTap != null ? 8 : 10, 0),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: IskraRadius.all(IskraRadius.pill),
@@ -450,7 +450,7 @@ class RoutePill extends StatelessWidget {
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        spacing: 6,
+        spacing: 4,
         children: [
           IskraIcon(icon, size: 16, color: fg),
           Flexible(

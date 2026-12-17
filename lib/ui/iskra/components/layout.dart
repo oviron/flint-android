@@ -384,6 +384,11 @@ class IskraBesideOrBelow extends MultiChildRenderObjectWidget {
   /// longest word, so [main] may wrap.
   final bool wholeMain;
   final bool endAtEdge;
+
+  /// Overrides `_main.getMinIntrinsicWidth` when `wholeMain` is false (e.g.
+  /// when `main` wraps at hyphens or zero-width spaces that SkParagraph's
+  /// `minIntrinsicWidth` ignores).
+  final double? minMainWidth;
   final bool _separated;
 
   IskraBesideOrBelow({
@@ -395,6 +400,7 @@ class IskraBesideOrBelow extends MultiChildRenderObjectWidget {
     this.below = 0,
     this.wholeMain = false,
     this.endAtEdge = true,
+    this.minMainWidth,
   }) : _separated = separator != null,
        super(children: [main, ?separator, end]);
 
@@ -404,6 +410,7 @@ class IskraBesideOrBelow extends MultiChildRenderObjectWidget {
     below: below,
     wholeMain: wholeMain,
     endAtEdge: endAtEdge,
+    minMainWidth: minMainWidth,
     separated: _separated,
   );
 
@@ -414,6 +421,7 @@ class IskraBesideOrBelow extends MultiChildRenderObjectWidget {
       ..below = below
       ..wholeMain = wholeMain
       ..endAtEdge = endAtEdge
+      ..minMainWidth = minMainWidth
       ..separated = _separated;
   }
 }
@@ -431,11 +439,13 @@ class _RenderBesideOrBelow extends RenderBox
     required double below,
     required bool wholeMain,
     required bool endAtEdge,
+    required double? minMainWidth,
     required bool separated,
   }) : _gap = gap,
        _below = below,
        _wholeMain = wholeMain,
        _endAtEdge = endAtEdge,
+       _minMainWidth = minMainWidth,
        _separated = separated;
 
   double _gap;
@@ -463,6 +473,13 @@ class _RenderBesideOrBelow extends RenderBox
   set endAtEdge(bool value) {
     if (value == _endAtEdge) return;
     _endAtEdge = value;
+    markNeedsLayout();
+  }
+
+  double? _minMainWidth;
+  set minMainWidth(double? value) {
+    if (value == _minMainWidth) return;
+    _minMainWidth = value;
     markNeedsLayout();
   }
 
@@ -498,7 +515,7 @@ class _RenderBesideOrBelow extends RenderBox
     final beside = width - end.width - dot.width - _gap;
     final needed = _wholeMain
         ? _main.getMaxIntrinsicWidth(double.infinity)
-        : _main.getMinIntrinsicWidth(double.infinity);
+        : _minMainWidth ?? _main.getMinIntrinsicWidth(double.infinity);
     if (!width.isFinite || beside >= needed) {
       final main = layoutChild(
         _main,

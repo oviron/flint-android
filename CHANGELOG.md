@@ -2,6 +2,13 @@
 
 Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`) are not listed here: each carries its source commit in its own release notes.
 
+## [Unreleased]
+
+### Fixed
+
+- **Search fields:** vertically center the placeholder and typed text inside the search bar across all screens.
+- **App routing list:** keep the route pill aligned beside multi-word and hyphenated app names instead of wrapping it onto a second line on narrow screens.
+
 ## v1.0.0 - 2026-12-14
 
 Android 10 or newer is now required: Android 7–9 devices stay on v0.2.8, which gets no further updates.

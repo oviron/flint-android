@@ -8,10 +8,15 @@ import '../typography.dart';
 
 // The box around the input is drawn by the component; the theme's filled,
 // outlined field must not show through.
-InputDecoration _bare(String? hint, TextStyle hintStyle) => InputDecoration(
+InputDecoration _bare(
+  String? hint,
+  TextStyle hintStyle, {
+  bool collapsed = true,
+}) => InputDecoration(
   hintText: hint,
   hintStyle: hintStyle,
-  isCollapsed: true,
+  isCollapsed: collapsed,
+  isDense: collapsed ? null : false,
   filled: false,
   contentPadding: EdgeInsets.zero,
   border: InputBorder.none,
@@ -338,6 +343,19 @@ class _IskraSearchFieldState extends State<IskraSearchField> {
     _focus.addListener(_rebuild);
   }
 
+  @override
+  void didUpdateWidget(IskraSearchField old) {
+    super.didUpdateWidget(old);
+    if (old.controller != widget.controller) {
+      (old.controller ?? _ownController)?.removeListener(_rebuild);
+      _controller.addListener(_rebuild);
+    }
+    if (old.focusNode != widget.focusNode) {
+      (old.focusNode ?? _ownFocus)?.removeListener(_rebuild);
+      _focus.addListener(_rebuild);
+    }
+  }
+
   void _rebuild() => setState(() {});
 
   @override
@@ -365,7 +383,7 @@ class _IskraSearchFieldState extends State<IskraSearchField> {
     // padding keeps the contents where a border around them would put them.
     return AnimatedContainer(
       duration: IskraMotion.fast,
-      height: IskraSize.touch,
+      constraints: const BoxConstraints(minHeight: IskraSize.touch),
       padding: EdgeInsets.only(left: 16 + 1, right: border),
       decoration: BoxDecoration(
         color: t.surface,
@@ -383,22 +401,19 @@ class _IskraSearchFieldState extends State<IskraSearchField> {
             // Its own node: alone on a page it would be read as all of it.
             child: Semantics(
               container: true,
-              child: SizedBox(
-                height: IskraSize.touch,
-                child: TextField(
-                  controller: _controller,
-                  focusNode: _focus,
-                  autofocus: widget.autofocus,
-                  onChanged: widget.onChanged,
-                  onSubmitted: widget.onSubmitted,
-                  textInputAction: TextInputAction.search,
-                  textAlignVertical: TextAlignVertical.center,
-                  style: style,
-                  cursorColor: t.accent,
-                  decoration: _bare(
-                    widget.hint,
-                    style.copyWith(color: t.text3),
-                  ),
+              child: TextField(
+                controller: _controller,
+                focusNode: _focus,
+                autofocus: widget.autofocus,
+                onChanged: widget.onChanged,
+                onSubmitted: widget.onSubmitted,
+                textInputAction: TextInputAction.search,
+                style: style,
+                cursorColor: t.accent,
+                decoration: _bare(
+                  widget.hint,
+                  style.copyWith(color: t.text3),
+                  collapsed: false,
                 ),
               ),
             ),
