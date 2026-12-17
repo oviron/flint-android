@@ -273,9 +273,9 @@ class IskraRow extends StatelessWidget {
           text: TextSpan(text: seg, style: style),
           textDirection: direction,
           textScaler: scaler,
-          maxLines: 1,
         )..layout();
-        if (painter.width > widest) widest = painter.width;
+        final w = painter.minIntrinsicWidth;
+        if (w > widest) widest = w;
         painter.dispose();
       }
     }

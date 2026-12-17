@@ -389,10 +389,16 @@ void main() {
           app('ru.sberbankmobile', 'СберБанк'),
           app('ru.alfabank.mobile.android', 'Альфа-Банк'),
           app('com.yandex.bank', 'Яндекс Пэй'),
+          app('com.icbc.mobile', '中国工商银行手机银行-企业版'),
         ],
         size: const Size(360, 844),
       );
-      for (final name in ['СберБанк', 'Альфа-Банк', 'Яндекс Пэй']) {
+      for (final name in [
+        'СберБанк',
+        'Альфа-Банк',
+        'Яндекс Пэй',
+        '中国工商银行手机银行-企业版',
+      ]) {
         final row = find.widgetWithText(IskraRow, name);
         final title = tester.getRect(
           find.descendant(of: row, matching: find.text(name)),

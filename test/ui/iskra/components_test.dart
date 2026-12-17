@@ -176,8 +176,15 @@ void main() {
 
       await tester.enterText(find.byType(TextField), 'ban');
       await tester.pump();
-      final input = tester.getRect(find.byType(EditableText));
-      expect(input.center.dy, moreOrLessEquals(box.center.dy, epsilon: 2));
+      final editable = tester
+          .state<EditableTextState>(find.byType(EditableText))
+          .renderEditable;
+      final caretLocal = editable.getLocalRectForCaret(
+        const TextPosition(offset: 3),
+      );
+      final caretTopLeft = editable.localToGlobal(caretLocal.topLeft);
+      final caretCenterY = caretTopLeft.dy + caretLocal.height / 2;
+      expect(caretCenterY, moreOrLessEquals(box.center.dy, epsilon: 2));
     });
 
     testWidgets('meets tap target guidelines empty and with clear button', (
