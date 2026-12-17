@@ -2,7 +2,7 @@
 
 Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`) are not listed here: each carries its source commit in its own release notes.
 
-## [Unreleased]
+## v1.0.1 - 2026-12-17
 
 ### Fixed
 
