@@ -6,6 +6,7 @@ import 'package:flint/common/common.dart';
 import 'package:flint/common/quickstart_repair.dart';
 import 'package:flint/ui/ui_host.dart';
 import 'package:flint/enum/enum.dart';
+import 'package:flint/ingest/normalize.dart';
 import 'package:flint/ingest/pipeline.dart';
 import 'package:flint/profile_routing/reapply.dart';
 import 'package:flint/profile_routing/target_validation.dart';
@@ -261,6 +262,9 @@ extension ProfileExtension on Profile {
     final ingested = await ingest(url);
     final meta = ingested.meta;
     final synthesized = await artifactToConfigBytes(ingested.normalized);
+    if (synthesized == null && isEmptyProxiesClashYaml(ingested.body)) {
+      throw appLocalizations.quickStartNoServers;
+    }
     final converted =
         synthesized ?? Uint8List.fromList(utf8.encode(ingested.body));
     notifyRefusedLinks(ingested.normalized.refused);
@@ -281,6 +285,9 @@ extension ProfileExtension on Profile {
           : autoUpdateDuration,
     ).saveFile(bytes, lane: lane, validate: validate);
     await (await originalFile).safeWriteAsBytes(converted);
+    if (isClashConfigWithoutRouting(bytes)) {
+      uiHost.showNotifier(appLocalizations.profileNoRoutingWarning);
+    }
     return updated;
   }
 

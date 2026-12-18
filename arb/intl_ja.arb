@@ -2449,5 +2449,6 @@
   "crashCardTitle": "Flint が予期せず停止しました",
   "crashCardText": "{count, plural, other{この端末に {count} 件のレポートが保存されています。原因の修正のために送信しますか？アドレスやキーは含まれません。}}",
   "crashCardSend": "送信",
-  "crashCardDismiss": "送信しない"
+  "crashCardDismiss": "送信しない",
+  "profileNoRoutingWarning": "ルーティンググループやルールなしでインポートされました。トラフィックが期待通りにルーティングされない場合があります"
 }

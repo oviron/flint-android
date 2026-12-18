@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flint/ingest/normalize.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -77,8 +78,74 @@ void main() {
       expect(n.proxies.single['sni'], 'c.sni');
     });
 
-    test('clash YAML / http URL / garbage -> empty (caller boundary)', () {
-      expect(normalize('proxies:\n  - name: x').proxies, isEmpty);
+    test('proxies-only Clash YAML -> normalized proxies, groups null', () {
+      const yamlDoc = '''
+proxies:
+  - name: Node A
+    type: vless
+    server: example.com
+    port: 443
+    uuid: 00000000-0000-4000-8000-000000000001
+  - name: Node B
+    type: ss
+    server: 192.0.2.10
+    port: 8388
+    cipher: aes-128-gcm
+    password: secret
+''';
+      final n = normalize(yamlDoc);
+      expect(n.groups, isNull);
+      expect(n.proxies.length, 2);
+      expect(n.proxies.first['name'], 'Node A');
+      expect(n.proxies.last['type'], 'ss');
+      expect(isClashDocument(yamlDoc), isFalse);
+      expect(isIngestable(yamlDoc), isTrue);
+    });
+
+    test('proxies-only YAML with empty proxy-groups: [] -> normalized', () {
+      const yamlDoc = '''
+proxies:
+  - name: Node A
+    type: trojan
+    server: example.com
+    port: 443
+    password: pw
+proxy-groups: []
+''';
+      final n = normalize(yamlDoc);
+      expect(n.groups, isNull);
+      expect(n.proxies.length, 1);
+      expect(isClashDocument(yamlDoc), isFalse);
+    });
+
+    test('quoted key, flow mapping, numeric name, and non-map item', () {
+      const quoted =
+          '"proxies": [{"name": 123, "type": "ss", "server": "example.com", "port": 8388}, "bad"]';
+      final n = normalize(quoted);
+      expect(n.groups, isNull);
+      expect(n.proxies.length, 1);
+      expect(n.proxies.single['name'], '123');
+      expect(n.skipped, 1);
+      expect(n.refused, ['entry #2: expected a proxy map']);
+      expect(isClashDocument(quoted), isFalse);
+      expect(isEmptyProxiesClashYaml('{proxies: []}'), isTrue);
+    });
+
+    test('full Clash YAML / http URL / garbage -> empty (caller boundary)', () {
+      const fullConfig = '''
+proxies:
+  - name: x
+    type: ss
+    server: example.com
+    port: 8388
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies: [x]
+rules:
+  - MATCH,PROXY
+''';
+      expect(normalize(fullConfig).proxies, isEmpty);
       expect(normalize('https://example.com/sub.yaml').proxies, isEmpty);
       expect(normalize('just some text').proxies, isEmpty);
       expect(normalize('').proxies, isEmpty);
@@ -94,9 +161,21 @@ void main() {
       expect(isSubscriptionUrl('not a url'), isFalse);
     });
 
-    test('isClashDocument: a proxies:/proxy-groups: YAML block', () {
-      expect(isClashDocument('proxies:\n  - name: x'), isTrue);
+    test('isClashDocument: full Clash configs only, not proxies-only YAML', () {
+      expect(isClashDocument('proxies:\n  - name: x'), isFalse);
+      expect(isClashDocument('proxies: []'), isFalse);
+      expect(isEmptyProxiesClashYaml('proxies: []'), isTrue);
+      expect(
+        isClashDocument('proxies:\n  - name: x\nrules:\n  - MATCH,DIRECT'),
+        isTrue,
+      );
       expect(isClashDocument('proxy-groups:\n  - name: g'), isTrue);
+      expect(
+        isClashDocument('proxies:\n  - name: x\ndns:\n  enable: true'),
+        isTrue,
+      );
+      expect(isClashDocument('proxy-providers:\n  p:\n    type: http'), isTrue);
+      expect(isClashDocument('proxies:\n  - [invalid'), isTrue);
       expect(isClashDocument('vless://u@h:443'), isFalse);
       expect(isClashDocument('{"proxies":[]}'), isFalse);
     });
@@ -104,8 +183,28 @@ void main() {
     test('isIngestable: url, clash, or any normalizable content', () {
       expect(isIngestable('https://h/sub'), isTrue);
       expect(isIngestable('proxies:\n  - name: x'), isTrue);
+      expect(isIngestable('proxies: []'), isFalse);
       expect(isIngestable('trojan://p@h:443#n'), isTrue);
       expect(isIngestable('hello world'), isFalse);
+    });
+
+    test('isClashConfigWithoutRouting detects missing groups and rules', () {
+      expect(
+        isClashConfigWithoutRouting(
+          Uint8List.fromList(utf8.encode('proxy-providers:\n  p: {}')),
+        ),
+        isTrue,
+      );
+      expect(
+        isClashConfigWithoutRouting(
+          Uint8List.fromList(
+            utf8.encode(
+              'proxies:\n  - name: a\nproxy-groups:\n  - name: PROXY\nrules:\n  - MATCH,PROXY\n',
+            ),
+          ),
+        ),
+        isFalse,
+      );
     });
   });
 

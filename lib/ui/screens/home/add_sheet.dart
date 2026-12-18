@@ -237,6 +237,10 @@ class _AddLinkPageState extends ConsumerState<AddLinkPage> {
     final text = _controller.text.trim();
     if (!isIngestable(text)) {
       final l10n = AppLocalizations.of(context);
+      if (isEmptyProxiesClashYaml(text)) {
+        setState(() => _error = l10n.quickStartNoServers);
+        return;
+      }
       // A refused link says why, not only that it does not read.
       final refused = refusalMessage(
         normalize(text).refused,

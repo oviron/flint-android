@@ -5,7 +5,10 @@ import 'package:flint/common/constant.dart';
 import 'package:flint/common/print.dart';
 import 'package:flint/common/path.dart';
 import 'package:flint/common/quickstart_repair.dart';
+import 'package:flint/common/yaml.dart';
 import 'package:flint/database/database.dart';
+import 'package:flint/ingest/normalize.dart' as ingest;
+import 'package:flint/ingest/synthesize.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/reapply.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
@@ -358,6 +361,24 @@ void main() {
         applyQuickStartRouting(quickStartEnvelope()),
       );
       expect((await row(1)).editedAt, isNull);
+    });
+
+    test('synthesized proxies-only Clash YAML matches quickStartShape', () {
+      const sub = '''
+proxies:
+  - name: Node 1
+    type: vless
+    server: example.com
+    port: 443
+    uuid: 00000000-0000-4000-8000-000000000001
+''';
+      final envelope = applyQuickStartRouting(
+        yaml.encode(synthesize(ingest.normalize(sub))),
+      );
+      expect(
+        repairedQuickStartTunnel(_profile(1), flintAloneFile(envelope)),
+        isNotNull,
+      );
     });
   });
 }

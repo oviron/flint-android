@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flint/common/share_link.dart';
+import 'package:flint/ingest/normalize.dart';
 import 'package:flint/ingest/synthesize.dart';
 import 'package:flint/ingest/xray.dart';
 import 'package:flint/common/yaml.dart';
@@ -100,5 +101,29 @@ void main() {
     );
     expect(hy['password'], 'pw');
     expect(reparsed['rules'].last, 'MATCH,PROXY');
+  });
+
+  test('proxies-only Clash YAML -> PROXY url-test + MATCH,PROXY', () {
+    const sub = '''
+proxies:
+  - name: Example Node
+    type: trojan
+    server: example.com
+    port: 443
+    password: secret
+''';
+    final n = normalize(sub);
+    expect(n.groups, isNull);
+    expect(n.proxies.length, 1);
+
+    final cfg = synthesize(n);
+    final reparsed = loadYaml(applyQuickStartRouting(yaml.encode(cfg)));
+    final groups = reparsed['proxy-groups'] as List;
+    expect(groups.single['name'], 'PROXY');
+    expect(groups.single['type'], 'url-test');
+    expect(List<String>.from(groups.single['proxies'] as List), [
+      'Example Node',
+    ]);
+    expect(List<String>.from(reparsed['rules'] as List), ['MATCH,PROXY']);
   });
 }
