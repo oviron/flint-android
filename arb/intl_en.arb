@@ -2514,5 +2514,6 @@
     }
   },
   "crashCardSend": "Send",
-  "crashCardDismiss": "Don't send"
+  "crashCardDismiss": "Don't send",
+  "profileNoRoutingWarning": "Imported without routing groups or rules; traffic may not route as expected"
 }

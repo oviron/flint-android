@@ -1583,6 +1583,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "powerConnect": MessageLookupByLibrary.simpleMessage("连接"),
     "powerDisconnect": MessageLookupByLibrary.simpleMessage("断开连接"),
     "profile": MessageLookupByLibrary.simpleMessage("配置"),
+    "profileNoRoutingWarning": MessageLookupByLibrary.simpleMessage(
+      "已导入配置文件，但其中没有路由分组或规则；流量可能无法按预期路由",
+    ),
     "pruneCache": MessageLookupByLibrary.simpleMessage("修剪缓存"),
     "qrNotImportable": MessageLookupByLibrary.simpleMessage(
       "已识别二维码，但它不是订阅、链接或配置",

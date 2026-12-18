@@ -2093,6 +2093,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "powerConnect": MessageLookupByLibrary.simpleMessage("Подключить"),
     "powerDisconnect": MessageLookupByLibrary.simpleMessage("Отключить"),
     "profile": MessageLookupByLibrary.simpleMessage("Профиль"),
+    "profileNoRoutingWarning": MessageLookupByLibrary.simpleMessage(
+      "Профиль импортирован без групп и правил маршрутизации; трафик может не направляться",
+    ),
     "pruneCache": MessageLookupByLibrary.simpleMessage("Очистить кэш"),
     "qrNotImportable": MessageLookupByLibrary.simpleMessage(
       "QR-код прочитан, но это не подписка, ссылка или конфиг",

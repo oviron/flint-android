@@ -1,9 +1,12 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flint/common/share_link.dart';
+import 'package:flint/common/yaml.dart';
 import 'package:flint/ingest/sip008.dart';
 import 'package:flint/ingest/singbox.dart';
 import 'package:flint/ingest/xray.dart';
+import 'package:yaml/yaml.dart';
 
 // The single conversion result every content format collapses to. `groups` is
 // non-null only for grouped xray-JSON (one url-test group per remark-profile);
@@ -56,12 +59,26 @@ Normalized normalize(String text, {int depth = 0}) {
     if (fromJson != null) return fromJson;
   }
 
-  // 3. base64 layer -> recurse on the decoded payload.
+  // 3. Node-only Clash YAML (`proxies:` without `proxy-groups`/`rules`/etc.).
+  final clash = _classifyClashYaml(t);
+  if (clash.kind == _ClashYamlKind.nodeOnly) {
+    return (
+      proxies: clash.proxies,
+      groups: null,
+      skipped: clash.skipped,
+      refused: clash.refused,
+    );
+  }
+
+  // 4. base64 layer -> recurse on the decoded payload.
   final decoded = decodeBase64Text(t);
   if (decoded != null) {
     final d = decoded.trim();
     if (d != t &&
-        (d.contains('://') || d.startsWith('{') || d.startsWith('['))) {
+        (d.contains('://') ||
+            d.startsWith('{') ||
+            d.startsWith('[') ||
+            d.contains('proxies'))) {
       return normalize(decoded, depth: depth + 1);
     }
   }
@@ -70,7 +87,7 @@ Normalized normalize(String text, {int depth = 0}) {
 }
 
 // Boundary predicates the pipeline uses around the pure normalizer: an http(s)
-// URL is fetched first, a clash document is passed through unchanged, and
+// URL is fetched first, a full clash document is passed through unchanged, and
 // anything normalize can turn into proxies is ingestable.
 bool isSubscriptionUrl(String text) {
   final t = text.trim();
@@ -80,10 +97,169 @@ bool isSubscriptionUrl(String text) {
   return (scheme == 'http' || scheme == 'https') && !t.contains('\n');
 }
 
-bool isClashDocument(String text) {
-  final t = text.trim();
-  return RegExp(r'(^|\n)\s*proxies\s*:').hasMatch(t) ||
-      t.contains('proxy-groups:');
+bool isClashDocument(String text) =>
+    _classifyClashYaml(text).kind == _ClashYamlKind.fullConfig;
+
+bool isEmptyProxiesClashYaml(String text) =>
+    _classifyClashYaml(text).kind == _ClashYamlKind.emptyProxies;
+
+/// True when [bytes] is a valid YAML map with neither non-empty `proxy-groups`
+/// nor non-empty `rules` (e.g. a `proxy-providers:`-only config).
+bool isClashConfigWithoutRouting(Uint8List bytes) {
+  try {
+    final doc = loadYaml(utf8.decode(bytes));
+    if (doc is! Map) return false;
+    final groups = doc['proxy-groups'];
+    final rules = doc['rules'];
+    final hasGroups = groups is List && groups.isNotEmpty;
+    final hasRules = rules is List && rules.isNotEmpty;
+    return !hasGroups && !hasRules;
+  } catch (_) {
+    return false;
+  }
+}
+
+enum _ClashYamlKind { none, nodeOnly, emptyProxies, fullConfig }
+
+({
+  _ClashYamlKind kind,
+  List<Map<String, dynamic>> proxies,
+  int skipped,
+  List<String> refused,
+})
+_classifyClashYaml(String text) {
+  try {
+    final t = text.trim();
+    if (t.isEmpty) {
+      return (
+        kind: _ClashYamlKind.none,
+        proxies: const <Map<String, dynamic>>[],
+        skipped: 0,
+        refused: const <String>[],
+      );
+    }
+    if (!t.contains('proxies')) {
+      final hasClashKey =
+          RegExp(
+            r'(^|\n)\s*(proxy-groups|rules|proxy-providers)\s*:',
+          ).hasMatch(t) ||
+          t.contains('proxy-groups:') ||
+          t.contains('proxy-providers:');
+      return (
+        kind: hasClashKey ? _ClashYamlKind.fullConfig : _ClashYamlKind.none,
+        proxies: const <Map<String, dynamic>>[],
+        skipped: 0,
+        refused: const <String>[],
+      );
+    }
+    if (RegExp(r'(^|\n)\s*(rules|proxy-providers)\s*:').hasMatch(t)) {
+      return (
+        kind: _ClashYamlKind.fullConfig,
+        proxies: const <Map<String, dynamic>>[],
+        skipped: 0,
+        refused: const <String>[],
+      );
+    }
+    final doc = loadYaml(t);
+    if (doc is! Map) {
+      return (
+        kind: _ClashYamlKind.fullConfig,
+        proxies: const <Map<String, dynamic>>[],
+        skipped: 0,
+        refused: const <String>[],
+      );
+    }
+    if (!doc.containsKey('proxies')) {
+      final hasClashKey =
+          doc.containsKey('proxy-groups') ||
+          doc.containsKey('rules') ||
+          doc.containsKey('proxy-providers');
+      return (
+        kind: hasClashKey ? _ClashYamlKind.fullConfig : _ClashYamlKind.none,
+        proxies: const <Map<String, dynamic>>[],
+        skipped: 0,
+        refused: const <String>[],
+      );
+    }
+    for (final entry in doc.entries) {
+      final k = entry.key.toString();
+      if (k == 'proxies') continue;
+      if (k == 'proxy-groups' &&
+          (entry.value == null ||
+              (entry.value is List && (entry.value as List).isEmpty))) {
+        continue;
+      }
+      return (
+        kind: _ClashYamlKind.fullConfig,
+        proxies: const <Map<String, dynamic>>[],
+        skipped: 0,
+        refused: const <String>[],
+      );
+    }
+    final rawProxies = doc['proxies'];
+    if (rawProxies == null || (rawProxies is List && rawProxies.isEmpty)) {
+      return (
+        kind: _ClashYamlKind.emptyProxies,
+        proxies: const <Map<String, dynamic>>[],
+        skipped: 0,
+        refused: const <String>[],
+      );
+    }
+    if (rawProxies is! List) {
+      return (
+        kind: _ClashYamlKind.fullConfig,
+        proxies: const <Map<String, dynamic>>[],
+        skipped: 0,
+        refused: const <String>[],
+      );
+    }
+    final proxies = <Map<String, dynamic>>[];
+    final refused = <String>[];
+    var skipped = 0;
+    for (var i = 0; i < rawProxies.length; i++) {
+      final item = rawProxies[i];
+      if (item is Map) {
+        final converted = yamlToDart(item);
+        if (converted is Map<String, dynamic>) {
+          final rawName = converted['name'];
+          if (rawName != null && rawName is! String) {
+            if (rawName is num || rawName is bool) {
+              converted['name'] = rawName.toString();
+            } else {
+              skipped++;
+              refused.add('entry #${i + 1}: invalid proxy name');
+              continue;
+            }
+          }
+          proxies.add(converted);
+          continue;
+        }
+      }
+      skipped++;
+      refused.add('entry #${i + 1}: expected a proxy map');
+    }
+    if (proxies.isEmpty) {
+      return (
+        kind: _ClashYamlKind.fullConfig,
+        proxies: const <Map<String, dynamic>>[],
+        skipped: 0,
+        refused: const <String>[],
+      );
+    }
+    return (
+      kind: _ClashYamlKind.nodeOnly,
+      proxies: proxies,
+      skipped: skipped,
+      refused: refused,
+    );
+  } catch (_) {
+    return (
+      kind: _ClashYamlKind.fullConfig,
+      proxies: const <Map<String, dynamic>>[],
+      skipped: 0,
+      refused: const <String>[],
+    );
+  }
 }
 
 bool isIngestable(String text) =>

@@ -2,6 +2,13 @@
 
 Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`) are not listed here: each carries its source commit in its own release notes.
 
+## v1.0.2 - 2026-12-18
+
+### Fixed
+
+- **Clash `proxies:`-only import:** classify node-only Clash YAML (`proxies:` without `proxy-groups`, `rules`, `proxy-providers`, or custom routing keys) across URLs, subscriptions, paste/QR, and file imports so servers get Quick Start routing and per-app rules are preserved on updates.
+- **Empty `proxies: []` & routing-less configs:** surface a clear "no servers" error when importing an empty `proxies: []` payload, and show a non-blocking warning if a passthrough Clash config has neither `proxy-groups` nor `rules`.
+
 ## v1.0.1 - 2026-12-17
 
 ### Fixed

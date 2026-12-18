@@ -14338,6 +14338,16 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Imported without routing groups or rules; traffic may not route as expected`
+  String get profileNoRoutingWarning {
+    return Intl.message(
+      'Imported without routing groups or rules; traffic may not route as expected',
+      name: 'profileNoRoutingWarning',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

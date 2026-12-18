@@ -2449,5 +2449,6 @@
   "crashCardTitle": "Flint 意外停止",
   "crashCardText": "{count, plural, other{本机保存了 {count} 份报告。发送以便修复原因？其中不含地址或密钥。}}",
   "crashCardSend": "发送",
-  "crashCardDismiss": "不发送"
+  "crashCardDismiss": "不发送",
+  "profileNoRoutingWarning": "已导入配置文件，但其中没有路由分组或规则；流量可能无法按预期路由"
 }

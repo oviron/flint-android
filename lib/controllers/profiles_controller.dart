@@ -249,9 +249,13 @@ class ProfilesController {
         if (bytes == null) {
           throw _noServersReason(refused);
         }
-        return await Profile.normal(
+        final saved = await Profile.normal(
           label: _quickStartLabel(text),
         ).saveFile(bytes, lane: _profileQueue, validate: _core.validateConfig);
+        if (isClashConfigWithoutRouting(bytes)) {
+          uiHost.showNotifier(appLocalizations.profileNoRoutingWarning);
+        }
+        return saved;
       },
       title: appLocalizations.addProfile,
     );
@@ -278,9 +282,13 @@ class ProfilesController {
       if (bytes == null) {
         throw ProfileImportError(_noServersReason(refused));
       }
-      return await Profile.normal(
+      final saved = await Profile.normal(
         label: _quickStartLabel(text),
       ).saveFile(bytes, lane: _profileQueue, validate: _core.validateConfig);
+      if (isClashConfigWithoutRouting(bytes)) {
+        uiHost.showNotifier(appLocalizations.profileNoRoutingWarning);
+      }
+      return saved;
     } on ProfileImportError {
       rethrow;
     } on NetworkFailure catch (e) {
@@ -290,13 +298,18 @@ class ProfilesController {
     }
   }
 
-  /// Saves a picked file as a profile; the core checks it. Throws
-  /// [ProfileImportError] with the core's reason.
+  /// Saves a picked file as a profile; node-only formats are synthesized, and
+  /// full Clash configs pass through to the core. Throws [ProfileImportError].
   Future<Profile> importProfileFile(Uint8List bytes, String name) async {
     try {
-      return await Profile.normal(
+      final prepared = await _prepareFileBytes(bytes);
+      final saved = await Profile.normal(
         label: name,
-      ).saveFile(bytes, lane: _profileQueue, validate: _core.validateConfig);
+      ).saveFile(prepared, lane: _profileQueue, validate: _core.validateConfig);
+      if (isClashConfigWithoutRouting(prepared)) {
+        uiHost.showNotifier(appLocalizations.profileNoRoutingWarning);
+      }
+      return saved;
     } catch (e) {
       throw ProfileImportError(errorText(e));
     }
@@ -359,6 +372,27 @@ class ProfilesController {
     return appLocalizations.quickStartImported;
   }
 
+  Future<Uint8List> _prepareFileBytes(Uint8List rawBytes) async {
+    final String text;
+    try {
+      text = utf8.decode(rawBytes);
+    } on FormatException {
+      return rawBytes;
+    }
+    if (isEmptyProxiesClashYaml(text)) {
+      throw appLocalizations.quickStartNoServers;
+    }
+    if (!isClashDocument(text)) {
+      final normalized = normalize(text);
+      final synthesized = await artifactToConfigBytes(normalized);
+      if (synthesized != null) {
+        notifyRefusedLinks(normalized.refused);
+        return synthesized;
+      }
+    }
+    return rawBytes;
+  }
+
   Future<void> addProfileFormFile() async {
     final file = await _ui.safeRun(picker.pickFile);
     if (file == null) {
@@ -370,11 +404,16 @@ class ProfilesController {
     final profile = await _ui.loadingRun(
       loading: _loading(LoadingTag.profiles),
       () async {
-        return await Profile.normal(label: file.name).saveFile(
-          file.bytes,
+        final prepared = await _prepareFileBytes(file.bytes);
+        final saved = await Profile.normal(label: file.name).saveFile(
+          prepared,
           lane: _profileQueue,
           validate: _core.validateConfig,
         );
+        if (isClashConfigWithoutRouting(prepared)) {
+          uiHost.showNotifier(appLocalizations.profileNoRoutingWarning);
+        }
+        return saved;
       },
       title: appLocalizations.addProfile,
     );

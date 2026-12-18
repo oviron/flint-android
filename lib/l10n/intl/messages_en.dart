@@ -2025,6 +2025,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "powerConnect": MessageLookupByLibrary.simpleMessage("Connect"),
     "powerDisconnect": MessageLookupByLibrary.simpleMessage("Disconnect"),
     "profile": MessageLookupByLibrary.simpleMessage("Profile"),
+    "profileNoRoutingWarning": MessageLookupByLibrary.simpleMessage(
+      "Imported without routing groups or rules; traffic may not route as expected",
+    ),
     "pruneCache": MessageLookupByLibrary.simpleMessage("Prune cache"),
     "qrNotImportable": MessageLookupByLibrary.simpleMessage(
       "QR code read, but it is not a subscription, link or config",

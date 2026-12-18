@@ -1754,6 +1754,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "powerConnect": MessageLookupByLibrary.simpleMessage("接続"),
     "powerDisconnect": MessageLookupByLibrary.simpleMessage("切断"),
     "profile": MessageLookupByLibrary.simpleMessage("プロファイル"),
+    "profileNoRoutingWarning": MessageLookupByLibrary.simpleMessage(
+      "ルーティンググループやルールなしでインポートされました。トラフィックが期待通りにルーティングされない場合があります",
+    ),
     "pruneCache": MessageLookupByLibrary.simpleMessage("キャッシュの削除"),
     "qrNotImportable": MessageLookupByLibrary.simpleMessage(
       "QRコードは読み取れましたが、サブスクリプション・リンク・設定のいずれでもありません",

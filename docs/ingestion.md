@@ -16,11 +16,10 @@ stored.
 
 1. a known `scheme://` share link, or a list of them;
 2. JSON: Xray JSON (array or object), SIP008, sing-box;
-3. base64, decoded and tried again.
+3. node-only Clash YAML (`proxies:` without `proxy-groups`, `rules`, `proxy-providers`, or custom routing keys);
+4. base64, decoded and tried again.
 
-A Clash YAML document is not one of them: `normalize` returns nothing for
-it, and the caller, which checks `isClashDocument`, passes it to the core as
-it is.
+A full Clash YAML document (carrying `proxy-groups`, `rules`, `proxy-providers`, or custom routing keys) is not normalized: `normalize` returns nothing for it, and the caller, which checks `isClashDocument`, passes it to the core as it is. An empty `proxies: []` node-only payload is rejected with a clear "no servers" error on import, paste, or subscription update.
 
 An entry the importer does not understand is refused with the reason and
 counted, never dropped silently.

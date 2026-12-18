@@ -45,6 +45,16 @@ class _NeverFetch implements FetchStrategy {
   }
 }
 
+class _FakeYamlSub implements FetchStrategy {
+  final String body;
+  _FakeYamlSub(this.body);
+
+  @override
+  Future<FetchResult> fetch(String url, {Map<String, String>? headers}) async {
+    return (body: body, headers: const <String, String>{});
+  }
+}
+
 void main() {
   test(
     'Happ module on: /happ?token resolves to /api/sub -> 5 groups / 11 nodes',
@@ -85,6 +95,24 @@ void main() {
       registry: IngestRegistry(fetchStrategy: _NeverFetch()),
     );
     expect(res.normalized.proxies.length, 1);
+  });
+
+  test('fetched proxies-only Clash YAML normalizes to proxies', () async {
+    const body = '''
+proxies:
+  - name: Node 1
+    type: vless
+    server: example.com
+    port: 443
+    uuid: 00000000-0000-4000-8000-000000000001
+''';
+    final res = await ingest(
+      'https://example.com/sub.yaml',
+      registry: IngestRegistry(fetchStrategy: _FakeYamlSub(body)),
+    );
+    expect(res.normalized.groups, isNull);
+    expect(res.normalized.proxies.length, 1);
+    expect(res.normalized.proxies.single['name'], 'Node 1');
   });
 
   group('utf8HeaderValue', () {
