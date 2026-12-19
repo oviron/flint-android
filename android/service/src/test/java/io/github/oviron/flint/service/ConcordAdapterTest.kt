@@ -405,10 +405,19 @@ class ConcordAdapterTest {
             """{"jsonrpc":"2.0","method":"$/event","params":{"sub":6,"seq":1,"data":[{"level":"info","time":1700000000000,"text":"hello log"},{"level":"warn","time":1700000000001,"text":"warn log"},{"level":"trace","time":1700000000002,"text":"trace log"}]}}""",
         )
         waitUntil {
-            events.any { it.contains(""""type":"connections"""") && it.contains(""""id":"123"""") && it.contains(""""download":22""") } &&
-                events.any { it.contains(""""type":"log"""") && it.contains(""""LogLevel":"info"""") && it.contains(""""Payload":"hello log"""") } &&
-                events.any { it.contains(""""type":"log"""") && it.contains(""""LogLevel":"warning"""") && it.contains(""""Payload":"warn log"""") } &&
-                events.any { it.contains(""""type":"log"""") && it.contains(""""LogLevel":"debug"""") && it.contains(""""Payload":"trace log"""") }
+            events.any { raw ->
+                val env = JsonParser.parseString(raw).asJsonObject
+                val ev = env.getAsJsonObject("data")
+                env.get("method").asString == "message" &&
+                    env.get("code").asInt == 0 &&
+                    ev.get("type").asString == "connections" &&
+                    ev.getAsJsonObject("data").toString().let {
+                        it.contains(""""id":"123"""") && it.contains(""""download":22""")
+                    }
+            } &&
+                events.any { it.contains(""""method":"message"""") && it.contains(""""type":"log"""") && it.contains(""""LogLevel":"info"""") && it.contains(""""Payload":"hello log"""") } &&
+                events.any { it.contains(""""method":"message"""") && it.contains(""""type":"log"""") && it.contains(""""LogLevel":"warning"""") && it.contains(""""Payload":"warn log"""") } &&
+                events.any { it.contains(""""method":"message"""") && it.contains(""""type":"log"""") && it.contains(""""LogLevel":"debug"""") && it.contains(""""Payload":"trace log"""") }
         }
 
         awaitReply { cb -> adapter.invokeAction("""{"id":"c2","method":"unsubscribeConnections","data":""}""", cb) }
@@ -518,8 +527,22 @@ class ConcordAdapterTest {
             """{"jsonrpc":"2.0","method":"$/event","params":{"sub":3,"seq":1,"data":[{"level":"info","text":"post-init log"}]}}""",
         )
         waitUntil {
-            events.any { it.contains(""""type":"log"""") && it.contains("post-init log") } &&
-                events.any { it.contains(""""type":"connections"""") && it.contains(""""id":"c42"""") }
+            events.any { raw ->
+                val env = JsonParser.parseString(raw).asJsonObject
+                val ev = env.getAsJsonObject("data")
+                env.get("method").asString == "message" &&
+                    env.get("code").asInt == 0 &&
+                    ev.get("type").asString == "log" &&
+                    ev.getAsJsonObject("data").get("Payload").asString == "post-init log"
+            } &&
+                events.any { raw ->
+                    val env = JsonParser.parseString(raw).asJsonObject
+                    val ev = env.getAsJsonObject("data")
+                    env.get("method").asString == "message" &&
+                        env.get("code").asInt == 0 &&
+                        ev.get("type").asString == "connections" &&
+                        ev.getAsJsonObject("data").toString().contains(""""id":"c42"""")
+                }
         }
         val connsReply = awaitReply { cb ->
             adapter.invokeAction("""{"id":"gc1","method":"getConnections","data":""}""", cb)

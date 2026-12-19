@@ -499,10 +499,11 @@ class ConcordCoreAdapter(
 
     private fun emitCoreEvent(type: String, data: JsonElement) {
         val listener = eventListener ?: return
-        val payload = JsonObject().apply {
+        val coreEvent = JsonObject().apply {
             addProperty("type", type)
             add("data", data)
-        }.toString()
+        }
+        val payload = ConcordActionMapper.actionOk("", "message", coreEvent)
         runCatching { listener(payload) }
             .onFailure { err -> Logger.e("ConcordAdapter", "eventListener failed: ${err.javaClass.simpleName}") }
     }
