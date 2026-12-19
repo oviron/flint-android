@@ -23,8 +23,15 @@ import java.security.MessageDigest
 // file put there or changed by anything else is refused, not run.
 object ActiveLibs {
     const val MIHOMO = "mihomo"
+    const val CONCORD = "concord"
 
     val MIHOMO_SO = listOf("libclash.so", "libmihomo-jni.so")
+    val CONCORD_SO = listOf("libconcord.so", "libconcord-jni.so")
+
+    fun requiredSoFor(label: String): List<String> = when (label) {
+        CONCORD -> CONCORD_SO
+        else -> MIHOMO_SO
+    }
 
     private fun of(context: Context) = ActiveLibsFile(context.filesDir)
 

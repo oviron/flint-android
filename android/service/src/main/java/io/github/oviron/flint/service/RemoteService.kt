@@ -27,8 +27,6 @@ import io.github.oviron.flint.common.stopWithCore
 import io.github.oviron.flint.common.telemetry.TelemetryFiles
 import io.github.oviron.flint.service.models.NotificationParams
 import io.github.oviron.flint.service.models.VpnOptions
-import io.github.oviron.libmihomo.Clash
-import io.github.oviron.libmihomo.InvokeInterface
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -60,7 +58,10 @@ class RemoteService : Service(),
 
     // onTrimMemory arrives on the main thread; a Go GC there would stall it.
     private val memoryTrim = MemoryTrimGate {
-        launch { if (Clash.isLoaded()) Clash.forceGC() }
+        launch {
+            val core = CoreRegistry.current
+            if (core.isLoaded()) core.forceGc()
+        }
     }
 
     override fun onCreate() {
@@ -68,12 +69,13 @@ class RemoteService : Service(),
         LibraryLoader.load(this)
         armCrashOutput()
         registerComponentCallbacks(memoryTrim)
-        // :remote owns libclash.so → direct JNI, no IPC.
-        // Guard against unloaded Clash so log calls don't amplify a failed init
+        // :remote owns the native core -> direct JNI, no IPC.
+        // Guard against unloaded core so log calls don't amplify a failed init
         // into a service-killing crash loop.
         Logger.installRemoteForward { level, tag, payload ->
-            if (!Clash.isLoaded()) return@installRemoteForward
-            Clash.invokeAction(buildHostLogAction(level, tag, payload)) { _ -> }
+            val core = CoreRegistry.current
+            if (!core.isLoaded()) return@installRemoteForward
+            core.invokeAction(buildHostLogAction(level, tag, payload)) { _ -> }
         }
     }
 
@@ -89,14 +91,14 @@ class RemoteService : Service(),
             put("method", "setLogFilePath")
             put("data", File(dir, SharedFiles.DEBUG_LOG).absolutePath)
         }.toString()
-        Clash.invokeAction(action) { _ -> }
+        CoreRegistry.current.invokeAction(action) { _ -> }
     }
 
     private fun handleStopService(result: IResultInterface) {
         lifecycle.cancelStarts()
         lifecycle.launch {
             lifecycle.lock.withLock {
-                val core = Clash.isLoaded()
+                val core = CoreRegistry.current.isLoaded()
                 stopWithCore(
                     call = { if (core) callCore(it) },
                     stopService = { session.delegate?.useService { service -> service.stop() } },
@@ -116,7 +118,7 @@ class RemoteService : Service(),
         }.toString()
         withTimeoutOrNull(CORE_CALL_MS) {
             suspendCancellableCoroutine { cont ->
-                Clash.invokeAction(action) { if (cont.isActive) cont.resume(Unit) }
+                CoreRegistry.current.invokeAction(action) { if (cont.isActive) cont.resume(Unit) }
             }
         }
     }
@@ -192,7 +194,7 @@ class RemoteService : Service(),
     private val binder = object : IRemoteInterface.Stub() {
         override fun invokeAction(data: String, session: Long, callback: ICallbackInterface) {
             appSessions.runIfCurrent(session) {
-                Clash.invokeAction(data) {
+                CoreRegistry.current.invokeAction(data) {
                     sendChunked("invokeAction", it, callback.asBinder(), callback::onFailed, callback::onResult)
                 }
             } ?: superseded("invokeAction", session, callback)
@@ -206,7 +208,7 @@ class RemoteService : Service(),
             onStarted: IVoidInterface
         ) {
             appSessions.runIfCurrent(session) {
-                Clash.quickSetup(initParamsString, setupParamsString) {
+                CoreRegistry.current.quickSetup(initParamsString, setupParamsString) {
                     sendChunked("quickSetup", it, callback.asBinder(), callback::onFailed, callback::onResult)
                 }
             }?.also { onStarted() } ?: superseded("quickSetup", session, callback)
@@ -235,14 +237,14 @@ class RemoteService : Service(),
         override fun setEventListener(eventListener: IEventInterface?) {
             GlobalState.log(if (eventListener == null) "Event listener removed" else "Event listener set")
             when (eventListener != null) {
-                true -> Clash.setEventListener { event ->
+                true -> CoreRegistry.current.setEventListener { event ->
                     val id = UUID.randomUUID().toString()
                     sendChunked("event", event, eventListener.asBinder(), failed = {}) { chunk, last, ack ->
                         eventListener.onEvent(id, chunk, last, ack)
                     }
                 }
 
-                false -> Clash.setEventListener(null as InvokeInterface?)
+                false -> CoreRegistry.current.setEventListener(null)
             }
         }
 

@@ -19,11 +19,11 @@ import io.github.oviron.flint.common.screenOnFlow
 import io.github.oviron.flint.common.startForeground
 import io.github.oviron.flint.common.notificationRefreshFlow
 import io.github.oviron.flint.common.toPendingIntent
+import io.github.oviron.flint.service.CoreRegistry
 import io.github.oviron.flint.service.R
 import io.github.oviron.flint.service.RemoteService
 import io.github.oviron.flint.service.models.NotificationParams
 import io.github.oviron.flint.service.models.getSpeedTrafficText
-import io.github.oviron.libmihomo.Clash
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -45,7 +45,7 @@ data class ExtendedNotificationParams(
 
 fun NotificationParams.toExtended(pirateIcon: Boolean): ExtendedNotificationParams =
     ExtendedNotificationParams(
-        title, stopText, Clash.getSpeedTrafficText(appLocale(locale)), pirateIcon,
+        title, stopText, CoreRegistry.current.getSpeedTrafficText(appLocale(locale)), pirateIcon,
         liveUpdate, RemoteService.session.runTime,
     )
 

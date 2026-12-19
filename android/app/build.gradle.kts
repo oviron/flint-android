@@ -82,6 +82,10 @@ android {
             "String", "BUNDLED_MIHOMO_VERSION",
             "\"${aarBundledVersion("../core/libs", "libmihomo-android-v")}\"",
         )
+        buildConfigField(
+            "String", "BUNDLED_CONCORD_VERSION",
+            "\"${aarBundledVersion("../core/libs", "libconcord-android-v")}\"",
+        )
         // Telemetry endpoints built in (defaults in gradle.properties, -P to
         // override, empty to build without), and the build day: built-in
         // endpoints are used for 180 days after it (telemetry/Telemetry.kt).
@@ -180,7 +184,7 @@ dependencies {
     implementation(libs.camera.camera2)
     implementation(libs.camera.lifecycle)
     implementation(libs.zxing.cpp)
-    implementation(fileTree("../core/libs") { include("libmihomo-android-v*.aar") })
+    implementation(fileTree("../core/libs") { include("libmihomo-android-v*.aar", "libconcord-android-v*.aar") })
     // On-device detached OpenPGP + hybrid Ed25519/ML-DSA-65 verification of downloaded wrapper .aar (LibraryPlugin).
     implementation(libs.bouncycastle.bcpg)
     implementation(libs.bouncycastle.bcprov)

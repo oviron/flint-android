@@ -21,6 +21,12 @@
 -keep interface io.github.oviron.libmihomo.InvokeInterface { *; }
 -keep class io.github.oviron.libmihomo.Clash { *; }
 
+# libconcord JNI surface — libconcord-jni.so's JNI_OnLoad calls FindClass
+# on these symbols + GetMethodID on their methods.
+-keep interface io.github.oviron.libconcord.PlatformHost { *; }
+-keep interface io.github.oviron.libconcord.SessionCallback { *; }
+-keep class io.github.oviron.libconcord.Concord { *; }
+
 # BouncyCastle (AarVerifier): only the lightweight API is used, which R8 can follow
 # without keeps (scripts/check_minified.sh runs it shrunk). Silence its references
 # to JDK classes absent on Android.

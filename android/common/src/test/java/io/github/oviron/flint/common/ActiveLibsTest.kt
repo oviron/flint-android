@@ -48,6 +48,21 @@ class ActiveLibsTest {
     }
 
     @Test
+    fun `concord label resolves libconcord shared libraries`() {
+        assertEquals(listOf("libconcord.so", "libconcord-jni.so"), ActiveLibs.requiredSoFor(ActiveLibs.CONCORD))
+        assertEquals(listOf("libclash.so", "libmihomo-jni.so"), ActiveLibs.requiredSoFor(ActiveLibs.MIHOMO))
+        val concordSo = ActiveLibs.CONCORD_SO
+        val dir = File(libs.root, "concord-v0.1.0-oviron.2").apply {
+            mkdirs()
+            concordSo.forEach { File(this, it).writeText("core $it") }
+            libs.recordVerified(this, concordSo)
+        }
+        libs.setActive(ActiveLibs.CONCORD, dir.path)
+        assertNull(libs.rejection(dir.path, concordSo))
+        assertEquals(dir.path, libs.dirFor(ActiveLibs.CONCORD, concordSo))
+    }
+
+    @Test
     fun `a core changed after its install is refused`() {
         val dir = installed()
         File(dir, so.first()).writeText("something else")

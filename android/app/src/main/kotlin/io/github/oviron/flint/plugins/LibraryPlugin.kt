@@ -11,7 +11,7 @@ import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.MethodChannel.Result
-import io.github.oviron.libmihomo.Clash
+import io.github.oviron.flint.service.CoreRegistry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -58,7 +58,8 @@ class LibraryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         when (call.method) {
             LibraryMethod.EXPECTED_BRIDGE_ABI -> result.success(
                 mapOf(
-                    ActiveLibs.MIHOMO to Clash.EXPECTED_BRIDGE_ABI,
+                    ActiveLibs.MIHOMO to CoreRegistry.forLabel(ActiveLibs.MIHOMO).expectedBridgeAbi,
+                    ActiveLibs.CONCORD to CoreRegistry.forLabel(ActiveLibs.CONCORD).expectedBridgeAbi,
                 )
             )
 
@@ -73,6 +74,8 @@ class LibraryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 mapOf(
                     ActiveLibs.MIHOMO to
                         ActiveLibs.dirFor(applicationContext, ActiveLibs.MIHOMO, ActiveLibs.MIHOMO_SO),
+                    ActiveLibs.CONCORD to
+                        ActiveLibs.dirFor(applicationContext, ActiveLibs.CONCORD, ActiveLibs.CONCORD_SO),
                 )
             )
 
@@ -119,7 +122,7 @@ class LibraryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         scope.launch {
             try {
                 val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: error("no supported ABI")
-                val requiredSo = ActiveLibs.MIHOMO_SO
+                val requiredSo = ActiveLibs.requiredSoFor(label)
                 val dir = AarInstaller.install(
                     applicationContext,
                     AarInstaller.InstallSpec(
@@ -167,5 +170,8 @@ class LibraryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun bundledVersions(): Map<String, String> = buildMap {
         put(ActiveLibs.MIHOMO, BuildConfig.BUNDLED_MIHOMO_VERSION)
+        if (BuildConfig.BUNDLED_CONCORD_VERSION.isNotEmpty()) {
+            put(ActiveLibs.CONCORD, BuildConfig.BUNDLED_CONCORD_VERSION)
+        }
     }
 }

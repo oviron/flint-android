@@ -1,4 +1,5 @@
 const kLibMihomo = 'mihomo';
+const kLibConcord = 'concord';
 
 /// Orders wrapper versions such as `0.3.17`, `0.3.18-compat.1` and
 /// `0.3.18-full.2`: by the main-line base, then a line build after the base
@@ -35,7 +36,8 @@ int _compareDotted(String a, String b) {
   return pa.length.compareTo(pb.length);
 }
 
-String repoFor(String label) => 'oviron/libmihomo-android';
+String repoFor(String label) =>
+    label == kLibConcord ? 'oviron/concord' : 'oviron/libmihomo-android';
 
 // A wrapper release as advertised by its metadata.json GitHub release asset.
 class LibraryRelease {

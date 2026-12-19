@@ -11,7 +11,7 @@ import android.net.NetworkCapabilities.TRANSPORT_USB
 import android.net.NetworkRequest
 import android.os.Build
 import androidx.core.content.getSystemService
-import io.github.oviron.libmihomo.Clash
+import io.github.oviron.flint.service.CoreRegistry
 import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
@@ -49,7 +49,7 @@ internal class DnsPublisher(private val update: (String) -> Unit) {
     }
 
     companion object {
-        val process = DnsPublisher { Clash.updateDNS(it) }
+        val process = DnsPublisher { CoreRegistry.current.updateDns(it) }
     }
 }
 

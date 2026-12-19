@@ -170,4 +170,15 @@ void main() {
       ]);
     });
   });
+
+  group('repoFor', () {
+    test(
+      'maps concord to oviron/concord and mihomo to oviron/libmihomo-android',
+      () {
+        expect(repoFor(kLibConcord), 'oviron/concord');
+        expect(repoFor(kLibMihomo), 'oviron/libmihomo-android');
+        expect(repoFor('unknown'), 'oviron/libmihomo-android');
+      },
+    );
+  });
 }

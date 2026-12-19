@@ -41,7 +41,7 @@ dependencies {
     implementation(libs.gson)
     implementation(libs.androidx.core)
     implementation(libs.kotlinx.coroutines.android)
-    compileOnly(fileTree("../core/libs") { include("libmihomo-android-v*.aar") })
+    compileOnly(fileTree("../core/libs") { include("libmihomo-android-v*.aar", "libconcord-android-v*.aar") })
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }

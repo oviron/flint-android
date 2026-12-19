@@ -1,0 +1,77 @@
+package io.github.oviron.flint.service
+
+/**
+ * Callback interface handed to [CoreAdapter.startTun] for platform socket
+ * protection and connection-owner lookup.
+ */
+interface CoreTunBridge {
+    fun protect(fd: Int)
+    fun resolverProcess(
+        protocol: Int,
+        source: String,
+        target: String,
+        uid: Int,
+    ): String
+}
+
+/**
+ * Uniform seam between Flint's Android `:service` layer and a native proxy core
+ * (`libmihomo`, `libconcord`, ...). Only one implementation is loaded per
+ * `:remote` process lifetime.
+ */
+@Suppress("LongParameterList", "TooManyFunctions")
+interface CoreAdapter {
+    val label: String
+    val coreSoName: String
+    val requiredSo: List<String>
+    val expectedBridgeAbi: Int
+
+    fun load(dir: String)
+    fun isLoaded(): Boolean
+    fun loadFailureReason(): String
+    fun invokeAction(data: String, callback: (String?) -> Unit)
+    fun quickSetup(
+        initParamsString: String,
+        setupParamsString: String,
+        callback: (String?) -> Unit,
+    )
+    fun startTun(
+        fd: Int,
+        bridge: CoreTunBridge,
+        device: String,
+        stack: String,
+        address: String,
+        dns: String,
+        mtu: Int,
+    ): String?
+    fun stopTun()
+    fun setEventListener(listener: ((String?) -> Unit)?)
+    fun updateDns(dns: String)
+    fun forceGc()
+    fun getTraffic(): String?
+}
+
+/**
+ * Holds the single [CoreAdapter] selected for this process. Defaults to
+ * [MihomoAdapter] so existing callers work without changing behavior.
+ */
+object CoreRegistry {
+    @Volatile
+    private var active: CoreAdapter = MihomoAdapter
+
+    val current: CoreAdapter
+        get() = active
+
+    fun use(adapter: CoreAdapter) {
+        active = adapter
+    }
+
+    fun forLabel(label: String): CoreAdapter = when (label) {
+        "concord" -> ConcordAdapter
+        else -> MihomoAdapter
+    }
+
+    fun resetForTest() {
+        active = MihomoAdapter
+    }
+}
