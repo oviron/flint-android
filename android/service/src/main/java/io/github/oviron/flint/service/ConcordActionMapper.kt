@@ -137,12 +137,10 @@ object ConcordActionMapper {
                 "initClash", "startListener", "stopListener", "shutdown",
                 "resetConnections", "closeConnection", "closeAllConnections",
                 -> actionEnvelope(request.id, request.actionMethod, -1, JsonPrimitive(false))
-                "testDelay" -> actionEnvelope(
-                    request.id,
-                    request.actionMethod,
-                    -1,
-                    JsonPrimitive("""{"name":"","url":"","value":-1}"""),
-                )
+                "testDelay" -> actionEnvelope(request.id, request.actionMethod, -1, JsonPrimitive(-1))
+                "queryExternalProviders" -> actionEnvelope(request.id, request.actionMethod, -1, JsonPrimitive("[]"))
+                "getExternalProvider" -> actionEnvelope(request.id, request.actionMethod, -1, JsonPrimitive(""))
+                "crash" -> actionEnvelope(request.id, request.actionMethod, -1, JsonPrimitive(false))
                 else -> actionError(request.id, request.actionMethod, message)
             }
         }
@@ -164,7 +162,11 @@ object ConcordActionMapper {
                 actionOk(request.id, request.actionMethod, JsonPrimitive(translated.proxiesJson))
             }
 
-            "testDelay" -> actionOk(request.id, request.actionMethod, JsonPrimitive(formatDelayJson(result)))
+            "testDelay" -> {
+                val value = result?.takeIf { it.isJsonObject }?.asJsonObject
+                    ?.get("value")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asInt ?: -1
+                actionOk(request.id, request.actionMethod, JsonPrimitive(value))
+            }
 
             "getMemory" -> {
                 val rss = result?.takeIf { it.isJsonObject }?.asJsonObject
@@ -376,15 +378,6 @@ object ConcordActionMapper {
                 addProperty("all", false)
             }
         }
-    }
-
-    private fun formatDelayJson(result: JsonElement?): String {
-        val obj = result?.takeIf { it.isJsonObject }?.asJsonObject
-        return JsonObject().apply {
-            addProperty("name", obj?.stringOrEmpty("name").orEmpty())
-            addProperty("url", obj?.stringOrEmpty("url").orEmpty())
-            addProperty("value", obj?.get("value")?.takeIf { it.isJsonPrimitive }?.asInt ?: -1)
-        }.toString()
     }
 
     private fun translateProvidersArray(result: JsonElement?): String {

@@ -384,6 +384,15 @@ class ConcordAdapterTest {
             transport.sent.any { it.contains(""""method":"connection.watch"""") } &&
                 transport.sent.any { it.contains(""""method":"log.watch"""") }
         }
+        val connReq = JsonParser.parseString(
+            transport.sent.first { it.contains(""""method":"connection.watch"""") },
+        ).asJsonObject.getAsJsonObject("params")
+        assertTrue("connection.watch must request counters", connReq.get("counters").asBoolean)
+        val logReq = JsonParser.parseString(
+            transport.sent.first { it.contains(""""method":"log.watch"""") },
+        ).asJsonObject.getAsJsonObject("params")
+        assertTrue("log.watch must set ignoreLogLevel:true", logReq.get("ignoreLogLevel").asBoolean)
+        assertEquals("debug", logReq.get("level").asString)
         Thread.sleep(20)
 
         transport.emit(
@@ -392,11 +401,13 @@ class ConcordAdapterTest {
         )
         transport.emit(
             1L,
-            """{"jsonrpc":"2.0","method":"$/event","params":{"sub":6,"seq":1,"data":[{"level":"info","time":1700000000000,"text":"hello log"}]}}""",
+            """{"jsonrpc":"2.0","method":"$/event","params":{"sub":6,"seq":1,"data":[{"level":"info","time":1700000000000,"text":"hello log"},{"level":"warn","time":1700000000001,"text":"warn log"},{"level":"trace","time":1700000000002,"text":"trace log"}]}}""",
         )
         waitUntil {
             events.any { it.contains(""""type":"connections"""") && it.contains(""""id":"123"""") && it.contains(""""download":22""") } &&
-                events.any { it.contains(""""type":"log"""") && it.contains(""""LogLevel":"info"""") && it.contains(""""Payload":"hello log"""") }
+                events.any { it.contains(""""type":"log"""") && it.contains(""""LogLevel":"info"""") && it.contains(""""Payload":"hello log"""") } &&
+                events.any { it.contains(""""type":"log"""") && it.contains(""""LogLevel":"warning"""") && it.contains(""""Payload":"warn log"""") } &&
+                events.any { it.contains(""""type":"log"""") && it.contains(""""LogLevel":"debug"""") && it.contains(""""Payload":"trace log"""") }
         }
 
         awaitReply { cb -> adapter.invokeAction("""{"id":"c2","method":"unsubscribeConnections","data":""}""", cb) }

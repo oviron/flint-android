@@ -159,10 +159,8 @@ class ConcordActionMapperTest {
                 """{"jsonrpc":"2.0","id":"8","result":{"name":"DE","url":"https://example.com","value":123}}""",
             ),
         ).asJsonObject
-        val delayData = JsonParser.parseString(delayEnv.get("data").asString).asJsonObject
-        assertEquals("DE", delayData.get("name").asString)
-        assertEquals("https://example.com", delayData.get("url").asString)
-        assertEquals(123, delayData.get("value").asInt)
+        assertTrue(delayEnv.get("data").asJsonPrimitive.isNumber)
+        assertEquals(123, delayEnv.get("data").asInt)
 
         val delayErrEnv = JsonParser.parseString(
             ConcordActionMapper.fromJsonRpcResponse(
@@ -171,10 +169,16 @@ class ConcordActionMapperTest {
             ),
         ).asJsonObject
         assertEquals(-1, delayErrEnv.get("code").asInt)
-        val delayErrData = JsonParser.parseString(delayErrEnv.get("data").asString).asJsonObject
-        assertEquals("", delayErrData.get("name").asString)
-        assertEquals("", delayErrData.get("url").asString)
-        assertEquals(-1, delayErrData.get("value").asInt)
+        assertTrue(delayErrEnv.get("data").asJsonPrimitive.isNumber)
+        assertEquals(-1, delayErrEnv.get("data").asInt)
+
+        val delayBadEnv = JsonParser.parseString(
+            ConcordActionMapper.fromJsonRpcResponse(
+                delay,
+                """{"jsonrpc":"2.0","id":"8","result":{"name":"DE","url":"https://example.com","value":"oops"}}""",
+            ),
+        ).asJsonObject
+        assertEquals(-1, delayBadEnv.get("data").asInt)
 
         val mem = ConcordActionMapper.toJsonRpc("""{"id":"9","method":"getMemory","data":""}""")!!
         val memEnv = JsonParser.parseString(
@@ -305,5 +309,64 @@ class ConcordActionMapperTest {
         ).asJsonObject
         assertEquals(0, updEnv.get("code").asInt)
         assertEquals("", updEnv.get("data").asString)
+    }
+
+    @Test
+    fun `matches Dart invoke return types for every mapped ActionMethod`() {
+        val boolMethods = listOf(
+            "initClash",
+            "startListener",
+            "stopListener",
+            "shutdown",
+            "resetConnections",
+            "closeConnection",
+            "closeAllConnections",
+        )
+        for (method in boolMethods) {
+            val req = ConcordActionMapper.toJsonRpc("""{"id":"b-$method","method":"$method","data":""}""")!!
+            val env = JsonParser.parseString(
+                ConcordActionMapper.fromJsonRpcResponse(req, """{"jsonrpc":"2.0","id":"b-$method","result":{}}"""),
+            ).asJsonObject
+            assertTrue("$method must return Boolean data", env.get("data").asJsonPrimitive.isBoolean)
+        }
+
+        val intReq = ConcordActionMapper.toJsonRpc("""{"id":"i-delay","method":"testDelay","data":"{\"proxy-name\":\"n\",\"test-url\":\"https://x\"}"}""")!!
+        val intEnv = JsonParser.parseString(
+            ConcordActionMapper.fromJsonRpcResponse(intReq, """{"jsonrpc":"2.0","id":"i-delay","result":{"value":42}}"""),
+        ).asJsonObject
+        assertTrue("testDelay must return Int data", intEnv.get("data").asJsonPrimitive.isNumber)
+
+        val stringMethods = listOf(
+            "setupConfig",
+            "updateConfig",
+            "changeProxy",
+            "validateConfig",
+            "validateFilter",
+            "getProxies",
+            "getMemory",
+            "resetTraffic",
+            "queryExternalProviders",
+            "getExternalProvider",
+            "updateExternalProvider",
+            "sideLoadExternalProvider",
+            "testGroups",
+        )
+        for (method in stringMethods) {
+            val req = ConcordActionMapper.toJsonRpc("""{"id":"s-$method","method":"$method","data":""}""")!!
+            val env = JsonParser.parseString(
+                ConcordActionMapper.fromJsonRpcResponse(req, """{"jsonrpc":"2.0","id":"s-$method","result":{}}"""),
+            ).asJsonObject
+            assertTrue("$method must return String data", env.get("data").asJsonPrimitive.isString)
+        }
+
+        val cfgReq = ConcordActionMapper.toJsonRpc("""{"id":"c-cfg","method":"getConfig","data":"/tmp/a.yaml"}""")!!
+        val cfgEnv = JsonParser.parseString(
+            ConcordActionMapper.fromJsonRpcResponse(
+                cfgReq,
+                """{"jsonrpc":"2.0","id":"c-cfg","result":{"config":{"rules":["MATCH,DIRECT"]}}}""",
+            ),
+        ).asJsonObject
+        assertTrue("getConfig must return JsonObject data", cfgEnv.get("data").isJsonObject)
+        assertTrue("getConfig must copy rules -> rule", cfgEnv.getAsJsonObject("data").has("rule"))
     }
 }

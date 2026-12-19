@@ -447,6 +447,7 @@ internal class ConcordSessionClient(
                 onRawResponse = { raw ->
                     if (state.closed.get() || state.trafficReqId != req.id) return@sendOnSession
                     val result = parseObject(raw)?.getAsJsonObject("result") ?: run {
+                        Logger.w("ConcordAdapter", "traffic.watch failed: ${ConcordActionMapper.extractRpcError(raw)}")
                         state.trafficReqId = null
                         return@sendOnSession
                     }
@@ -470,7 +471,7 @@ internal class ConcordSessionClient(
                 id = nextId("conn-watch"),
                 actionMethod = "connectionWatch",
                 rpcMethod = "connection.watch",
-                params = JsonObject(),
+                params = JsonObject().apply { addProperty("counters", true) },
             )
             state.connectionsReqId = req.id
             sendOnSession(
@@ -479,6 +480,10 @@ internal class ConcordSessionClient(
                 onRawResponse = { raw ->
                     if (state.closed.get() || state.connectionsReqId != req.id) return@sendOnSession
                     val result = parseObject(raw)?.getAsJsonObject("result") ?: run {
+                        Logger.w(
+                            "ConcordAdapter",
+                            "connection.watch failed: ${ConcordActionMapper.extractRpcError(raw)}",
+                        )
                         state.connectionsReqId = null
                         return@sendOnSession
                     }
@@ -512,7 +517,10 @@ internal class ConcordSessionClient(
                 id = nextId("log-watch"),
                 actionMethod = "logWatch",
                 rpcMethod = "log.watch",
-                params = JsonObject(),
+                params = JsonObject().apply {
+                    addProperty("level", "debug")
+                    addProperty("ignoreLogLevel", true)
+                },
             )
             state.logReqId = req.id
             sendOnSession(
@@ -521,6 +529,7 @@ internal class ConcordSessionClient(
                 onRawResponse = { raw ->
                     if (state.closed.get() || state.logReqId != req.id) return@sendOnSession
                     val result = parseObject(raw)?.getAsJsonObject("result") ?: run {
+                        Logger.w("ConcordAdapter", "log.watch failed: ${ConcordActionMapper.extractRpcError(raw)}")
                         state.logReqId = null
                         return@sendOnSession
                     }
@@ -579,11 +588,7 @@ internal class ConcordSessionClient(
                 replenishCredit(state, sub)
             }
             sub == state.logSubId -> {
-                data?.forEach { el ->
-                    el.takeIf { it.isJsonObject }?.asJsonObject?.let { entry ->
-                        onCoreEvent("log", toDartLog(entry))
-                    }
-                }
+                dispatchLogBatch(data)
                 replenishCredit(state, sub)
             }
             state.delayStreams.containsKey(sub) -> {
@@ -599,6 +604,14 @@ internal class ConcordSessionClient(
                     }
                 }
                 if (sawDone) finishDelayStream(state, sub, stream, timedOut = false) else replenishCredit(state, sub)
+            }
+        }
+    }
+
+    private fun dispatchLogBatch(data: JsonArray?) {
+        data?.forEach { el ->
+            el.takeIf { it.isJsonObject }?.asJsonObject?.let { entry ->
+                onCoreEvent("log", toDartLog(entry))
             }
         }
     }
@@ -715,9 +728,15 @@ internal class ConcordSessionClient(
         }
 
         private fun toDartLog(entry: JsonObject): JsonObject = JsonObject().apply {
-            val level = entry.get("level")?.takeIf { it.isJsonPrimitive }?.asString
+            val rawLevel = entry.get("level")?.takeIf { it.isJsonPrimitive }?.asString
                 ?: entry.get("LogLevel")?.takeIf { it.isJsonPrimitive }?.asString
                 ?: "info"
+            val level = when (rawLevel.lowercase()) {
+                "warn", "warning" -> "warning"
+                "trace", "debug" -> "debug"
+                "error", "fatal", "panic" -> "error"
+                else -> "info"
+            }
             val payload = entry.get("text")?.takeIf { it.isJsonPrimitive }?.asString
                 ?: entry.get("Payload")?.takeIf { it.isJsonPrimitive }?.asString
                 ?: entry.get("message")?.takeIf { it.isJsonPrimitive }?.asString
