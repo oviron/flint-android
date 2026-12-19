@@ -278,7 +278,7 @@ class ConcordAdapterTest {
                     transport.emit(session, """{"jsonrpc":"2.0","id":"$id","result":{"sub":42,"snapshot":[]}}""")
                     transport.emit(
                         session,
-                        """{"jsonrpc":"2.0","method":"$/event","params":{"sub":42,"seq":1,"data":[{"name":"DE","url":"https://cp.cloudflare.com","value":85}]}}""",
+                        """{"jsonrpc":"2.0","method":"$/event","params":{"sub":42,"seq":1,"data":[{"name":"DE","value":85}]}}""",
                     )
                     transport.emit(
                         session,
@@ -305,6 +305,7 @@ class ConcordAdapterTest {
         val arr = JsonParser.parseString(env.get("data").asString).asJsonArray
         assertEquals(2, arr.size())
         assertEquals("DE", arr[0].asJsonObject.get("name").asString)
+        assertEquals("", arr[0].asJsonObject.get("url").asString)
         assertEquals(62, arr[1].asJsonObject.get("value").asInt)
         transport.shutdown()
     }

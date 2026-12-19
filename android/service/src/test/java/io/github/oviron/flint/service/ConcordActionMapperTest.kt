@@ -159,7 +159,22 @@ class ConcordActionMapperTest {
                 """{"jsonrpc":"2.0","id":"8","result":{"name":"DE","url":"https://example.com","value":123}}""",
             ),
         ).asJsonObject
-        assertEquals(123, delayEnv.get("data").asInt)
+        val delayData = JsonParser.parseString(delayEnv.get("data").asString).asJsonObject
+        assertEquals("DE", delayData.get("name").asString)
+        assertEquals("https://example.com", delayData.get("url").asString)
+        assertEquals(123, delayData.get("value").asInt)
+
+        val delayErrEnv = JsonParser.parseString(
+            ConcordActionMapper.fromJsonRpcResponse(
+                delay,
+                """{"jsonrpc":"2.0","id":"8","error":{"code":-32000,"message":"timeout"}}""",
+            ),
+        ).asJsonObject
+        assertEquals(-1, delayErrEnv.get("code").asInt)
+        val delayErrData = JsonParser.parseString(delayErrEnv.get("data").asString).asJsonObject
+        assertEquals("", delayErrData.get("name").asString)
+        assertEquals("", delayErrData.get("url").asString)
+        assertEquals(-1, delayErrData.get("value").asInt)
 
         val mem = ConcordActionMapper.toJsonRpc("""{"id":"9","method":"getMemory","data":""}""")!!
         val memEnv = JsonParser.parseString(

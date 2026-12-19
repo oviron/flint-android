@@ -137,7 +137,12 @@ object ConcordActionMapper {
                 "initClash", "startListener", "stopListener", "shutdown",
                 "resetConnections", "closeConnection", "closeAllConnections",
                 -> actionEnvelope(request.id, request.actionMethod, -1, JsonPrimitive(false))
-                "testDelay" -> actionEnvelope(request.id, request.actionMethod, -1, JsonPrimitive(-1))
+                "testDelay" -> actionEnvelope(
+                    request.id,
+                    request.actionMethod,
+                    -1,
+                    JsonPrimitive("""{"name":"","url":"","value":-1}"""),
+                )
                 else -> actionError(request.id, request.actionMethod, message)
             }
         }
@@ -159,11 +164,7 @@ object ConcordActionMapper {
                 actionOk(request.id, request.actionMethod, JsonPrimitive(translated.proxiesJson))
             }
 
-            "testDelay" -> {
-                val value = result?.takeIf { it.isJsonObject }?.asJsonObject
-                    ?.get("value")?.takeIf { it.isJsonPrimitive }?.asInt ?: -1
-                actionOk(request.id, request.actionMethod, JsonPrimitive(value))
-            }
+            "testDelay" -> actionOk(request.id, request.actionMethod, JsonPrimitive(formatDelayJson(result)))
 
             "getMemory" -> {
                 val rss = result?.takeIf { it.isJsonObject }?.asJsonObject
@@ -181,31 +182,17 @@ object ConcordActionMapper {
                 actionOk(request.id, request.actionMethod, cfg)
             }
 
-            "resetTraffic" -> actionOk(request.id, request.actionMethod, JsonPrimitive(""))
+            "resetTraffic", "updateExternalProvider" ->
+                actionOk(request.id, request.actionMethod, JsonPrimitive(""))
 
-            "queryExternalProviders" -> {
-                val arr = when {
-                    result == null || result.isJsonNull -> JsonArray()
-                    result.isJsonArray -> result.asJsonArray
-                    result.isJsonObject -> result.asJsonObject.getAsJsonArray("providers") ?: JsonArray()
-                    else -> JsonArray()
-                }
-                val translated = JsonArray().apply {
-                    arr.forEach { el ->
-                        el.takeIf { it.isJsonObject }?.asJsonObject?.let { add(translateExternalProvider(it)) }
-                    }
-                }
-                actionOk(request.id, request.actionMethod, JsonPrimitive(translated.toString()))
-            }
+            "queryExternalProviders" ->
+                actionOk(request.id, request.actionMethod, JsonPrimitive(translateProvidersArray(result)))
 
             "getExternalProvider" -> {
                 val obj = result?.takeIf { it.isJsonObject }?.asJsonObject
                 val payload = if (obj != null) translateExternalProvider(obj).toString() else ""
                 actionOk(request.id, request.actionMethod, JsonPrimitive(payload))
             }
-
-            "updateExternalProvider" ->
-                actionOk(request.id, request.actionMethod, JsonPrimitive(""))
 
             "testGroups" -> actionOk(request.id, request.actionMethod, JsonPrimitive("[]"))
 
@@ -389,6 +376,29 @@ object ConcordActionMapper {
                 addProperty("all", false)
             }
         }
+    }
+
+    private fun formatDelayJson(result: JsonElement?): String {
+        val obj = result?.takeIf { it.isJsonObject }?.asJsonObject
+        return JsonObject().apply {
+            addProperty("name", obj?.stringOrEmpty("name").orEmpty())
+            addProperty("url", obj?.stringOrEmpty("url").orEmpty())
+            addProperty("value", obj?.get("value")?.takeIf { it.isJsonPrimitive }?.asInt ?: -1)
+        }.toString()
+    }
+
+    private fun translateProvidersArray(result: JsonElement?): String {
+        val arr = when {
+            result == null || result.isJsonNull -> JsonArray()
+            result.isJsonArray -> result.asJsonArray
+            result.isJsonObject -> result.asJsonObject.getAsJsonArray("providers") ?: JsonArray()
+            else -> JsonArray()
+        }
+        return JsonArray().apply {
+            arr.forEach { el ->
+                el.takeIf { it.isJsonObject }?.asJsonObject?.let { add(translateExternalProvider(it)) }
+            }
+        }.toString()
     }
 
     private fun mapProviderNameParams(rawData: JsonElement?): JsonObject {

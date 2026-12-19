@@ -183,7 +183,9 @@ internal class ConcordSessionClient(
                     if (isDoneMarker(el)) {
                         sawDone = true
                     } else {
-                        el.takeIf { it.isJsonObject }?.asJsonObject?.let(streamState.items::add)
+                        el.takeIf { it.isJsonObject }?.asJsonObject?.let { item ->
+                            streamState.items.add(normalizeDelayItem(item))
+                        }
                     }
                 }
                 if (sawDone) {
@@ -591,7 +593,9 @@ internal class ConcordSessionClient(
                     if (isDoneMarker(el)) {
                         sawDone = true
                     } else {
-                        el.takeIf { it.isJsonObject }?.asJsonObject?.let(stream.items::add)
+                        el.takeIf { it.isJsonObject }?.asJsonObject?.let { item ->
+                            stream.items.add(normalizeDelayItem(item))
+                        }
                     }
                 }
                 if (sawDone) finishDelayStream(state, sub, stream, timedOut = false) else replenishCredit(state, sub)
@@ -703,6 +707,12 @@ internal class ConcordSessionClient(
 
         private fun isDoneMarker(el: JsonElement): Boolean =
             el.isJsonObject && el.asJsonObject.get("type")?.takeIf { it.isJsonPrimitive }?.asString == "done"
+
+        private fun normalizeDelayItem(raw: JsonObject): JsonObject = JsonObject().apply {
+            addProperty("name", raw.str("name"))
+            addProperty("url", raw.str("url"))
+            addProperty("value", raw.get("value")?.takeIf { it.isJsonPrimitive }?.asInt ?: -1)
+        }
 
         private fun toDartLog(entry: JsonObject): JsonObject = JsonObject().apply {
             val level = entry.get("level")?.takeIf { it.isJsonPrimitive }?.asString
