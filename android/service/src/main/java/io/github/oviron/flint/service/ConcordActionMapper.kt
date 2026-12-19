@@ -111,9 +111,7 @@ object ConcordActionMapper {
         addProperty("interfaceChanged", interfaceChanged)
     }
 
-    fun buildTrafficWatchParams(): JsonObject = JsonObject().apply {
-        addProperty("single", true)
-    }
+    fun buildTrafficWatchParams(): JsonObject = JsonObject()
 
     /**
      * Wraps a JSON-RPC 2.0 response into Flint's `ActionResult` envelope
@@ -138,6 +136,7 @@ object ConcordActionMapper {
                 "resetConnections", "closeConnection", "closeAllConnections",
                 -> actionEnvelope(request.id, request.actionMethod, -1, JsonPrimitive(false))
                 "testDelay" -> actionEnvelope(request.id, request.actionMethod, -1, JsonPrimitive(-1))
+                "getMemory" -> actionEnvelope(request.id, request.actionMethod, -1, JsonPrimitive("0"))
                 "queryExternalProviders" -> actionEnvelope(request.id, request.actionMethod, -1, JsonPrimitive("[]"))
                 "getExternalProvider" -> actionEnvelope(request.id, request.actionMethod, -1, JsonPrimitive(""))
                 "crash" -> actionEnvelope(request.id, request.actionMethod, -1, JsonPrimitive(false))
@@ -153,8 +152,14 @@ object ConcordActionMapper {
             "setupConfig", "updateConfig", "changeProxy" ->
                 actionOk(request.id, request.actionMethod, JsonPrimitive(""))
 
-            "validateConfig", "validateFilter" ->
-                actionOk(request.id, request.actionMethod, JsonPrimitive(issuesMessage(result)))
+            "validateConfig", "validateFilter" -> {
+                val issues = result?.takeIf { it.isJsonObject }?.asJsonObject?.get("issues")
+                if (issues == null || !issues.isJsonArray) {
+                    actionError(request.id, request.actionMethod, "invalid validation response from concord")
+                } else {
+                    actionOk(request.id, request.actionMethod, JsonPrimitive(issuesMessage(result)))
+                }
+            }
 
             "getProxies" -> {
                 val translated = translateProxyGroups(result)
@@ -170,7 +175,8 @@ object ConcordActionMapper {
 
             "getMemory" -> {
                 val rss = result?.takeIf { it.isJsonObject }?.asJsonObject
-                    ?.get("rss")?.takeIf { it.isJsonPrimitive }?.asLong ?: 0L
+                    ?.get("rss")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
+                    ?.let { runCatching { it.asLong }.getOrNull() } ?: 0L
                 actionOk(request.id, request.actionMethod, JsonPrimitive(rss.toString()))
             }
 
@@ -216,11 +222,11 @@ object ConcordActionMapper {
     fun translateProxyGroups(result: JsonElement?): ProxiesTranslation {
         val obj = result?.takeIf { it.isJsonObject }?.asJsonObject
             ?: return ProxiesTranslation("""{"proxies":{}}""", emptyList())
-        val order = obj.getAsJsonArray("order")
+        val order = obj.get("order")?.takeIf { it.isJsonArray }?.asJsonArray
             ?.mapNotNull { it.takeIf { el -> el.isJsonPrimitive }?.asString }
             .orEmpty()
         val proxies = JsonObject()
-        obj.getAsJsonArray("nodes")?.forEach { el ->
+        obj.get("nodes")?.takeIf { it.isJsonArray }?.asJsonArray?.forEach { el ->
             val node = el.takeIf { it.isJsonObject }?.asJsonObject ?: return@forEach
             val name = node.stringOrEmpty("name")
             if (name.isEmpty()) return@forEach
@@ -233,7 +239,7 @@ object ConcordActionMapper {
                 },
             )
         }
-        obj.getAsJsonArray("groups")?.forEach { el ->
+        obj.get("groups")?.takeIf { it.isJsonArray }?.asJsonArray?.forEach { el ->
             val grp = el.takeIf { it.isJsonObject }?.asJsonObject ?: return@forEach
             val name = grp.stringOrEmpty("name")
             if (name.isEmpty()) return@forEach
@@ -243,7 +249,7 @@ object ConcordActionMapper {
                     addProperty("name", name)
                     addProperty("type", normalizeGroupType(grp.stringOrEmpty("type")))
                     grp.get("now")?.takeUnless { it.isJsonNull }?.let { add("now", it) }
-                    add("all", grp.getAsJsonArray("all") ?: JsonArray())
+                    add("all", grp.get("all")?.takeIf { it.isJsonArray }?.asJsonArray ?: JsonArray())
                     addProperty("hidden", grp.get("hidden")?.takeIf { it.isJsonPrimitive }?.asBoolean ?: false)
                     addProperty("icon", grp.stringOrEmpty("icon"))
                     addProperty("testUrl", grp.stringOrEmpty("testUrl"))
