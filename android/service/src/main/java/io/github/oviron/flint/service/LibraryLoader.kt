@@ -36,10 +36,12 @@ object LibraryLoader {
         // Target 37 refuses to System.load a writable .so; installs before that were writable.
         folder?.let { adapter.requiredSo.forEach { so -> File(it, so).setReadOnly() } }
         val dir = folder?.path ?: context.applicationInfo.nativeLibraryDir
+        Logger.i("LibraryLoader", "loading core=${adapter.label} from=$dir")
         adapter.load(dir)
         if (adapter.isLoaded()) {
             loadedFrom = active
             attempted = true
+            Logger.i("LibraryLoader", "loaded core=${adapter.label} from=$dir")
             return
         }
         // A validated active dir that failed to load (e.g. ABI mismatch) has already mapped
@@ -49,6 +51,19 @@ object LibraryLoader {
         if (active != null) {
             markFailed(context, label, active, adapter.loadFailureReason())
             Logger.e("LibraryLoader", "active $label dir failed to load; pointer cleared")
+        }
+        // Fall back to bundled libmihomo if the default Concord core fails to load.
+        if (adapter === ConcordAdapter) {
+            Logger.e("LibraryLoader", "concord load failed (${adapter.loadFailureReason()}); falling back to mihomo")
+            val fallbackDir = context.applicationInfo.nativeLibraryDir
+            CoreRegistry.use(MihomoAdapter)
+            MihomoAdapter.load(fallbackDir)
+            if (MihomoAdapter.isLoaded()) {
+                loadedFrom = null
+                attempted = true
+                Logger.i("LibraryLoader", "loaded fallback core=mihomo from=$fallbackDir")
+                return
+            }
         }
         throw IllegalStateException("${adapter.label}.load failed (dir=$dir)")
     }

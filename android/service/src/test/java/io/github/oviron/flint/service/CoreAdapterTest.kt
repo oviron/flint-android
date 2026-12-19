@@ -59,8 +59,8 @@ class CoreAdapterTest {
     }
 
     @Test
-    fun `registry defaults to MihomoAdapter and resolves concord by label`() {
-        assertSame(MihomoAdapter, CoreRegistry.current)
+    fun `registry defaults to ConcordAdapter and resolves both cores by label`() {
+        assertSame(ConcordAdapter, CoreRegistry.current)
         assertSame(MihomoAdapter, CoreRegistry.forLabel("mihomo"))
         assertSame(ConcordAdapter, CoreRegistry.forLabel("concord"))
 

@@ -50,7 +50,9 @@ object MihomoAdapter : CoreAdapter {
         mtu: Int,
     ): String? {
         val tunBridge = object : TunInterface {
-            override fun protect(fd: Int) = bridge.protect(fd)
+            override fun protect(fd: Int) {
+                bridge.protect(fd)
+            }
             override fun resolverProcess(
                 protocol: Int,
                 source: String,

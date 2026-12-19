@@ -85,9 +85,7 @@ class VpnService : SystemVpnService(), IBaseService,
     }
 
     private val tunBridge = object : CoreTunBridge {
-        override fun protect(fd: Int) {
-            this@VpnService.protect(fd)
-        }
+        override fun protect(fd: Int): Boolean = this@VpnService.protect(fd)
 
         override fun resolverProcess(
             protocol: Int,

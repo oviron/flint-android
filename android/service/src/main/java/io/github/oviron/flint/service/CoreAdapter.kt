@@ -5,7 +5,7 @@ package io.github.oviron.flint.service
  * protection and connection-owner lookup.
  */
 interface CoreTunBridge {
-    fun protect(fd: Int)
+    fun protect(fd: Int): Boolean
     fun resolverProcess(
         protocol: Int,
         source: String,
@@ -52,12 +52,13 @@ interface CoreAdapter {
 }
 
 /**
- * Holds the single [CoreAdapter] selected for this process. Defaults to
- * [MihomoAdapter] so existing callers work without changing behavior.
+ * Holds the single [CoreAdapter] selected for this process. This canary branch
+ * defaults to [ConcordAdapter] with automatic fallback to [MihomoAdapter] if
+ * `libconcord.so` fails to load.
  */
 object CoreRegistry {
     @Volatile
-    private var active: CoreAdapter = MihomoAdapter
+    private var active: CoreAdapter = ConcordAdapter
 
     val current: CoreAdapter
         get() = active
@@ -67,11 +68,11 @@ object CoreRegistry {
     }
 
     fun forLabel(label: String): CoreAdapter = when (label) {
-        "concord" -> ConcordAdapter
+        io.github.oviron.flint.common.ActiveLibs.CONCORD -> ConcordAdapter
         else -> MihomoAdapter
     }
 
     fun resetForTest() {
-        active = MihomoAdapter
+        active = ConcordAdapter
     }
 }
