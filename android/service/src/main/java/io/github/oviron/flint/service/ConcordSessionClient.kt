@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicReference
  * with cached `core.init`, and flow-controlled `$/event` streams using
  * Concord's wire format (`params.data`, `$/cancel` by request `id`).
  */
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions", "LargeClass")
 internal class ConcordSessionClient(
     private val transport: ConcordTransport,
     private val syncTimeoutSeconds: Long = 10L,
@@ -70,6 +70,12 @@ internal class ConcordSessionClient(
 
         @Volatile
         var logReqId: String? = null
+
+        @Volatile
+        var dnsSubId: Long? = null
+
+        @Volatile
+        var dnsReqId: String? = null
     }
 
     private val sessionLock = Any()
@@ -105,6 +111,8 @@ internal class ConcordSessionClient(
     private val wantTraffic = AtomicBoolean(false)
     private val wantConnections = AtomicBoolean(false)
     private val wantLogs = AtomicBoolean(false)
+    private val wantDns = AtomicBoolean(false)
+    private val dnsQueries = ArrayDeque<JsonObject>(DNS_LOG_CAPACITY)
     private val internalSeq = AtomicInteger(0)
 
     fun nextId(prefix: String): String = "$prefix-${internalSeq.incrementAndGet()}"
@@ -217,8 +225,17 @@ internal class ConcordSessionClient(
 
     fun onCoreInitialized() {
         wantTraffic.set(true)
+        wantDns.set(true)
         val state = acquireSession() ?: return
         restoreSubscriptions(state)
+    }
+
+    fun getDnsQueriesJson(): String = synchronized(dnsQueries) {
+        JsonArray().apply { dnsQueries.forEach(::add) }.toString()
+    }
+
+    fun clearDnsQueries() {
+        synchronized(dnsQueries) { dnsQueries.clear() }
     }
 
     fun subscribeConnections() {
@@ -230,10 +247,11 @@ internal class ConcordSessionClient(
     fun unsubscribeConnections() {
         wantConnections.set(false)
         val state = activeSession ?: return
-        val reqId = state.connectionsReqId
-        state.connectionsReqId = null
-        state.connectionsSubId = null
-        state.activeConnections.clear()
+        val reqId = synchronized(state) {
+            state.connectionsSubId = null
+            state.activeConnections.clear()
+            state.connectionsReqId.also { state.connectionsReqId = null }
+        }
         sendCancel(state, reqId)
     }
 
@@ -246,9 +264,10 @@ internal class ConcordSessionClient(
     fun unsubscribeLogs() {
         wantLogs.set(false)
         val state = activeSession ?: return
-        val reqId = state.logReqId
-        state.logReqId = null
-        state.logSubId = null
+        val reqId = synchronized(state) {
+            state.logSubId = null
+            state.logReqId.also { state.logReqId = null }
+        }
         sendCancel(state, reqId)
     }
 
@@ -256,7 +275,9 @@ internal class ConcordSessionClient(
         wantTraffic.set(false)
         wantConnections.set(false)
         wantLogs.set(false)
+        wantDns.set(false)
         lastInitParams = null
+        clearDnsQueries()
         val state = synchronized(sessionLock) {
             activeSession.also { activeSession = null }
         }
@@ -429,6 +450,7 @@ internal class ConcordSessionClient(
         if (wantTraffic.get()) subscribeTrafficOn(state)
         if (wantConnections.get()) subscribeConnectionsOn(state)
         if (wantLogs.get()) subscribeLogsOn(state)
+        if (wantDns.get()) subscribeDnsOn(state)
     }
 
     private fun subscribeTrafficOn(state: SessionState) {
@@ -478,36 +500,39 @@ internal class ConcordSessionClient(
                 state = state,
                 request = req,
                 onRawResponse = { raw ->
-                    if (state.closed.get() || state.connectionsReqId != req.id) return@sendOnSession
-                    val result = parseObject(raw)?.getAsJsonObject("result") ?: run {
-                        Logger.w(
-                            "ConcordAdapter",
-                            "connection.watch failed: ${ConcordActionMapper.extractRpcError(raw)}",
-                        )
-                        state.connectionsReqId = null
-                        return@sendOnSession
-                    }
-                    if (!wantConnections.get()) {
-                        sendCancel(state, req.id)
-                        state.connectionsReqId = null
-                        return@sendOnSession
-                    }
-                    result.get("sub")?.takeIf { it.isJsonPrimitive }?.asLong?.let { state.connectionsSubId = it }
-                    val snap = result.getAsJsonObject("snapshot")
-                    if (snap != null) {
-                        state.activeConnections.clear()
-                        snap.getAsJsonArray("connections")?.forEach { el ->
-                            el.takeIf { it.isJsonObject }?.asJsonObject?.let { conn ->
-                                val id = conn.get("id")?.takeIf { it.isJsonPrimitive }?.asString ?: return@forEach
-                                state.activeConnections[id] = toTrackerInfo(conn)
-                            }
+                    synchronized(state) {
+                        if (state.closed.get() || state.connectionsReqId != req.id) return@synchronized
+                        val result = parseObject(raw)?.getAsJsonObject("result") ?: run {
+                            Logger.w(
+                                "ConcordAdapter",
+                                "connection.watch failed: ${ConcordActionMapper.extractRpcError(raw)}",
+                            )
+                            state.connectionsReqId = null
+                            return@synchronized
                         }
-                        publishConnectionsSnapshot(state)
+                        if (!wantConnections.get()) {
+                            sendCancel(state, req.id)
+                            state.connectionsReqId = null
+                            return@synchronized
+                        }
+                        result.get("sub")?.takeIf { it.isJsonPrimitive }?.asLong?.let { state.connectionsSubId = it }
+                        result.getAsJsonObject("snapshot")?.let { snap -> applyConnectionsSnapshot(state, snap) }
                     }
                 },
                 closeOnFailure = true,
             )
         }
+    }
+
+    private fun applyConnectionsSnapshot(state: SessionState, snap: JsonObject) {
+        state.activeConnections.clear()
+        snap.getAsJsonArray("connections")?.forEach { el ->
+            el.takeIf { it.isJsonObject }?.asJsonObject?.let { conn ->
+                val id = conn.get("id")?.takeIf { it.isJsonPrimitive }?.asString ?: return@forEach
+                state.activeConnections[id] = toTrackerInfo(conn)
+            }
+        }
+        publishConnectionsSnapshot(state)
     }
 
     private fun subscribeLogsOn(state: SessionState) {
@@ -527,18 +552,66 @@ internal class ConcordSessionClient(
                 state = state,
                 request = req,
                 onRawResponse = { raw ->
-                    if (state.closed.get() || state.logReqId != req.id) return@sendOnSession
-                    val result = parseObject(raw)?.getAsJsonObject("result") ?: run {
-                        Logger.w("ConcordAdapter", "log.watch failed: ${ConcordActionMapper.extractRpcError(raw)}")
-                        state.logReqId = null
-                        return@sendOnSession
+                    synchronized(state) {
+                        if (state.closed.get() || state.logReqId != req.id) return@synchronized
+                        val result = parseObject(raw)?.getAsJsonObject("result") ?: run {
+                            Logger.w(
+                                "ConcordAdapter",
+                                "log.watch failed: ${ConcordActionMapper.extractRpcError(raw)}",
+                            )
+                            state.logReqId = null
+                            return@synchronized
+                        }
+                        if (!wantLogs.get()) {
+                            sendCancel(state, req.id)
+                            state.logReqId = null
+                            return@synchronized
+                        }
+                        result.get("sub")?.takeIf { it.isJsonPrimitive }?.asLong?.let { sub ->
+                            state.logSubId = sub
+                            Logger.i("ConcordAdapter", "log.watch subscribed sub=$sub")
+                        }
                     }
-                    if (!wantLogs.get()) {
-                        sendCancel(state, req.id)
-                        state.logReqId = null
-                        return@sendOnSession
+                },
+                closeOnFailure = true,
+            )
+        }
+    }
+
+    private fun subscribeDnsOn(state: SessionState) {
+        synchronized(state) {
+            if (state.dnsReqId != null || !wantDns.get() || state.closed.get()) return
+            val req = ConcordActionMapper.buildRpc(
+                id = nextId("dns-watch"),
+                actionMethod = "dnsWatch",
+                rpcMethod = "dns.watch",
+                params = JsonObject(),
+            )
+            state.dnsReqId = req.id
+            sendOnSession(
+                state = state,
+                request = req,
+                onRawResponse = { raw ->
+                    synchronized(state) {
+                        if (state.closed.get() || state.dnsReqId != req.id) return@synchronized
+                        val result = parseObject(raw)?.getAsJsonObject("result") ?: run {
+                            Logger.w(
+                                "ConcordAdapter",
+                                "dns.watch failed: ${ConcordActionMapper.extractRpcError(raw)}",
+                            )
+                            state.dnsReqId = null
+                            return@synchronized
+                        }
+                        if (!wantDns.get()) {
+                            sendCancel(state, req.id)
+                            state.dnsReqId = null
+                            return@synchronized
+                        }
+                        result.get("sub")?.takeIf { it.isJsonPrimitive }?.asLong?.let { sub ->
+                            state.dnsSubId = sub
+                            Logger.i("ConcordAdapter", "dns.watch subscribed sub=$sub")
+                        }
                     }
-                    result.get("sub")?.takeIf { it.isJsonPrimitive }?.asLong?.let { state.logSubId = it }
                 },
                 closeOnFailure = true,
             )
@@ -591,6 +664,13 @@ internal class ConcordSessionClient(
                 dispatchLogBatch(data)
                 replenishCredit(state, sub)
             }
+            sub == state.dnsSubId -> {
+                try {
+                    recordDnsBatch(state, data)
+                } finally {
+                    replenishCredit(state, sub)
+                }
+            }
             state.delayStreams.containsKey(sub) -> {
                 val stream = state.delayStreams[sub] ?: return
                 var sawDone = false
@@ -616,6 +696,27 @@ internal class ConcordSessionClient(
         }
     }
 
+    private fun recordDnsBatch(state: SessionState, data: JsonArray?) {
+        if (data == null || data.size() == 0) return
+        val mappedItems = buildList {
+            data.forEach { el ->
+                el.takeIf { it.isJsonObject }?.asJsonObject?.let { entry ->
+                    add(toDartDnsQuery(entry))
+                }
+            }
+        }
+        if (mappedItems.isEmpty()) return
+        synchronized(dnsQueries) {
+            if (state !== activeSession || state.closed.get() || !wantDns.get()) return
+            for (mapped in mappedItems) {
+                if (dnsQueries.size >= DNS_LOG_CAPACITY) {
+                    dnsQueries.removeFirst()
+                }
+                dnsQueries.addLast(mapped)
+            }
+        }
+    }
+
     private fun handleResync(state: SessionState, sub: Long) {
         when (sub) {
             state.trafficSubId -> {
@@ -633,6 +734,11 @@ internal class ConcordSessionClient(
                 state.logSubId = null
                 state.logReqId = null
                 subscribeLogsOn(state)
+            }
+            state.dnsSubId -> {
+                state.dnsSubId = null
+                state.dnsReqId = null
+                subscribeDnsOn(state)
             }
         }
     }
@@ -715,6 +821,7 @@ internal class ConcordSessionClient(
     companion object {
         private const val EMPTY_TRAFFIC = """{"up":0,"down":0}"""
         private const val EMPTY_CONNECTIONS = """{"connections":[]}"""
+        private const val DNS_LOG_CAPACITY = 500
         private const val HANDSHAKE_TIMEOUT_SECONDS = 2L
         private const val PENDING_GRACE_SECONDS = 5L
 
@@ -725,6 +832,32 @@ internal class ConcordSessionClient(
             addProperty("name", raw.str("name"))
             addProperty("url", raw.str("url"))
             addProperty("value", raw.get("value")?.takeIf { it.isJsonPrimitive }?.asInt ?: -1)
+        }
+
+        private fun toDartDnsQuery(entry: JsonObject): JsonObject {
+            val timeRaw = entry.get("time")?.takeIf { it.isJsonPrimitive }?.asJsonPrimitive
+            // Concord emits `time` as epoch milliseconds and `delay` as milliseconds.
+            val timeIso = when {
+                timeRaw != null && timeRaw.isNumber ->
+                    runCatching { Instant.ofEpochMilli(timeRaw.asLong).toString() }
+                        .getOrElse { Instant.now().toString() }
+                timeRaw != null && timeRaw.isString -> timeRaw.asString
+                else -> Instant.now().toString()
+            }
+            val answers = entry.get("answers")?.takeIf { it.isJsonArray }?.asJsonArray ?: JsonArray()
+            val delay = entry.get("delay")
+                ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
+                ?.let { runCatching { it.asInt }.getOrNull() }
+                ?: 0
+            return JsonObject().apply {
+                addProperty("domain", entry.str("domain"))
+                addProperty("type", entry.str("type"))
+                add("answers", answers)
+                addProperty("rcode", entry.str("rcode"))
+                addProperty("error", entry.str("error"))
+                addProperty("delay", delay)
+                addProperty("time", timeIso)
+            }
         }
 
         private fun toDartLog(entry: JsonObject): JsonObject = JsonObject().apply {

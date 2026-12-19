@@ -599,6 +599,116 @@ class ConcordAdapterTest {
         ).asJsonObject
         assertEquals(0, ruleListError.get("code").asInt)
         assertEquals("", ruleListError.get("data").asString)
+
+        // Empty modeHint queries config.general for the active mode.
+        val modeRef = AtomicReference("direct")
+        transport.onSend.set { session, msg ->
+            val obj = JsonParser.parseString(msg).asJsonObject
+            val id = obj.get("id")?.asString ?: return@set
+            when (obj.get("method").asString) {
+                "config.general" -> {
+                    val m = modeRef.get()
+                    if (m == "error") {
+                        transport.emit(session, """{"jsonrpc":"2.0","id":"$id","error":{"code":-32000,"message":"fail"}}""")
+                    } else {
+                        transport.emit(session, """{"jsonrpc":"2.0","id":"$id","result":{"mode":"$m"}}""")
+                    }
+                }
+                "rule.list" -> transport.emit(session, """{"jsonrpc":"2.0","id":"$id","result":{"rules":[{"type":"MATCH","payload":"","target":"Auto"}]}}""")
+                "probe.outboundIp" -> {
+                    lastProbeProxy.set(obj.getAsJsonObject("params").get("proxy").asString)
+                    transport.emit(session, """{"jsonrpc":"2.0","id":"$id","result":{"url":"https://ipinfo.io/json","body":"{\"ip\":\"5.6.7.8\"}","delay":12,"chains":["Auto"]}}""")
+                }
+            }
+        }
+        val emptyDirect = JsonParser.parseString(
+            awaitReply { cb -> adapter.invokeAction("""{"id":"p7","method":"probeCurrentProxyIp","data":""}""", cb) },
+        ).asJsonObject
+        assertEquals(0, emptyDirect.get("code").asInt)
+        assertEquals("DIRECT", lastProbeProxy.get())
+
+        modeRef.set("rule")
+        val emptyRule = JsonParser.parseString(
+            awaitReply { cb -> adapter.invokeAction("""{"id":"p8","method":"probeCurrentProxyIp","data":""}""", cb) },
+        ).asJsonObject
+        assertEquals(0, emptyRule.get("code").asInt)
+        assertEquals("Auto", lastProbeProxy.get())
+
+        modeRef.set("error")
+        val emptyErr = JsonParser.parseString(
+            awaitReply { cb -> adapter.invokeAction("""{"id":"p9","method":"probeCurrentProxyIp","data":""}""", cb) },
+        ).asJsonObject
+        assertEquals(0, emptyErr.get("code").asInt)
+        assertEquals("", emptyErr.get("data").asString)
+        transport.shutdown()
+    }
+
+    @Test
+    fun `dns_watch buffers up to 500 entries, formats ISO time and supports clearDnsQueries`() {
+        val transport = FakeTransport()
+        val adapter = ConcordCoreAdapter(transport, syncTimeoutSeconds = 2L)
+        transport.onSend.set { session, msg ->
+            val obj = JsonParser.parseString(msg).asJsonObject
+            val id = obj.get("id")?.asString ?: return@set
+            when (obj.get("method").asString) {
+                "core.hello", "core.init", "config.apply" ->
+                    transport.emit(session, """{"jsonrpc":"2.0","id":"$id","result":{}}""")
+                "traffic.watch" -> transport.emit(session, """{"jsonrpc":"2.0","id":"$id","result":{"sub":1}}""")
+                "dns.watch" -> transport.emit(session, """{"jsonrpc":"2.0","id":"$id","result":{"sub":9}}""")
+            }
+        }
+
+        val quickReply = awaitReply { cb ->
+            adapter.quickSetup("""{"home-dir":"/tmp","version":37}""", """{"generation":1,"payload":{}}""", cb)
+        }
+        assertEquals("", quickReply)
+        waitUntil { transport.sent.any { it.contains(""""method":"dns.watch"""") } }
+        Thread.sleep(20)
+
+        for (i in 1..505) {
+            transport.emit(
+                1L,
+                """{"jsonrpc":"2.0","method":"$/event","params":{"sub":9,"seq":$i,"data":[{"domain":"h$i.example","type":"A","answers":["1.1.1.1"],"rcode":"NOERROR","delay":$i,"time":1700000000000}]}}""",
+            )
+        }
+        waitUntil {
+            val raw = awaitReply { cb -> adapter.invokeAction("""{"id":"dq","method":"getDnsQueries","data":""}""", cb) }
+            val arr = JsonParser.parseString(JsonParser.parseString(raw).asJsonObject.get("data").asString).asJsonArray
+            arr.size() == 500 &&
+                arr[499].asJsonObject.get("domain").asString == "h505.example" &&
+                transport.sent.count { it.contains(""""method":"$/credit"""") } >= 505
+        }
+        val listRaw = awaitReply { cb -> adapter.invokeAction("""{"id":"dq2","method":"getDnsQueries","data":""}""", cb) }
+        val arr = JsonParser.parseString(JsonParser.parseString(listRaw).asJsonObject.get("data").asString).asJsonArray
+        assertEquals(500, arr.size())
+        assertEquals("h6.example", arr[0].asJsonObject.get("domain").asString)
+        assertEquals("h505.example", arr[499].asJsonObject.get("domain").asString)
+        assertEquals("2023-11-14T22:13:20Z", arr[0].asJsonObject.get("time").asString)
+
+        val clearRaw = awaitReply { cb -> adapter.invokeAction("""{"id":"dc","method":"clearDnsQueries","data":""}""", cb) }
+        assertTrue(JsonParser.parseString(clearRaw).asJsonObject.get("data").asBoolean)
+        val afterClear = awaitReply { cb -> adapter.invokeAction("""{"id":"dq3","method":"getDnsQueries","data":""}""", cb) }
+        assertEquals("[]", JsonParser.parseString(afterClear).asJsonObject.get("data").asString)
+        transport.shutdown()
+    }
+
+    @Test
+    fun `forwardHostLog returns true for valid and malformed payloads`() {
+        val transport = FakeTransport()
+        val adapter = ConcordCoreAdapter(transport, syncTimeoutSeconds = 2L)
+        val ok = JsonParser.parseString(
+            awaitReply { cb ->
+                adapter.invokeAction("""{"id":"fl1","method":"forwardHostLog","data":"{\"level\":1,\"tag\":\"Vpn\",\"payload\":\"hello\"}"}""", cb)
+            },
+        ).asJsonObject
+        assertEquals(0, ok.get("code").asInt)
+        assertTrue(ok.get("data").asBoolean)
+
+        val malformed = JsonParser.parseString(
+            awaitReply { cb -> adapter.invokeAction("""{"id":"fl2","method":"forwardHostLog","data":"not-json"}""", cb) },
+        ).asJsonObject
+        assertEquals(0, malformed.get("code").asInt)
+        assertTrue(malformed.get("data").asBoolean)
         transport.shutdown()
     }
 }

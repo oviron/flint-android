@@ -1,4 +1,5 @@
 import 'package:flint/library/model.dart';
+import 'package:flint/library/providers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 LibraryRelease _rel({
@@ -141,6 +142,31 @@ void main() {
       });
       expect(concord.label, kLibConcord);
       expect(rc(null, ['bundled']).label, kLibMihomo);
+    });
+
+    test('activeCoreLabel prefers running core, then bundled concord', () {
+      expect(
+        activeCoreLabel(
+          running: const RunningCore(
+            label: kLibMihomo,
+            selectedDir: null,
+            cores: ['bundled'],
+          ),
+          bundledVersions: {kLibMihomo: '1.0', kLibConcord: '0.1'},
+        ),
+        kLibMihomo,
+      );
+      expect(
+        activeCoreLabel(
+          running: null,
+          bundledVersions: {kLibMihomo: '1.0', kLibConcord: '0.1'},
+        ),
+        kLibConcord,
+      );
+      expect(
+        activeCoreLabel(running: null, bundledVersions: {kLibMihomo: '1.0'}),
+        kLibMihomo,
+      );
     });
 
     test('version comes from the install dir name', () {

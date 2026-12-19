@@ -22,6 +22,15 @@ final libraryBundledVersionsProvider = FutureProvider<Map<String, String>>(
   (ref) => LibraryPlugin.instance.bundledVersions(),
 );
 
+/// Which core label UI screens and Home notices should target: the running
+/// core when connected, otherwise Concord when bundled in this build.
+String activeCoreLabel({
+  required RunningCore? running,
+  required Map<String, String> bundledVersions,
+}) =>
+    running?.label ??
+    (bundledVersions.containsKey(kLibConcord) ? kLibConcord : kLibMihomo);
+
 final installedLibrariesProvider = FutureProvider<List<InstalledLibrary>>(
   (ref) => LibraryPlugin.instance.listInstalled(),
 );

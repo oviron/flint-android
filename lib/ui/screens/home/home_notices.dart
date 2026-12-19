@@ -40,7 +40,12 @@ class CoreFailedCard extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final l10n = AppLocalizations.of(context);
-    final downloaded = ref.watch(activeLibraryDirsProvider).value?[kLibMihomo];
+    final label = activeCoreLabel(
+      running: ref.watch(runningCoreProvider).value,
+      bundledVersions:
+          ref.watch(libraryBundledVersionsProvider).value ?? const {},
+    );
+    final downloaded = ref.watch(activeLibraryDirsProvider).value?[label];
     return EventCard(
       kind: EventKind.error,
       title: l10n.homeCoreFailedTitle,
@@ -65,7 +70,7 @@ class CoreFailedCard extends ConsumerWidget {
                 () => ref
                     .read(libraryControllerProvider.notifier)
                     .resetToBundled(
-                      kLibMihomo,
+                      label,
                       wasRunning: ref.read(isStartProvider),
                     ),
               ),
@@ -149,7 +154,7 @@ class CoreProblemCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final bundled =
         (ref.watch(libraryBundledVersionsProvider).value ??
-        const {})[kLibMihomo];
+        const {})[running.label];
     return EventCard(
       kind: EventKind.warning,
       title: problem.title,
@@ -169,7 +174,7 @@ class CoreProblemCard extends ConsumerWidget {
             onPressed: () => unawaited(
               ref
                   .read(libraryControllerProvider.notifier)
-                  .dismissLoadFailure(kLibMihomo),
+                  .dismissLoadFailure(running.label),
             ),
           ),
       ],

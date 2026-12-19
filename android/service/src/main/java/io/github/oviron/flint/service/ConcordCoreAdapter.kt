@@ -90,6 +90,10 @@ class ConcordCoreAdapter(
             method == "fenceConfig" -> handleFenceConfig(id, rawData, callback)
             method == "testGroups" -> handleDelayRun(id, rawData, callback)
             method == "probeCurrentProxyIp" -> handleProbeCurrentProxyIp(id, rawData, callback)
+            method == "forwardHostLog" -> {
+                handleForwardHostLog(rawData)
+                callback(ConcordActionMapper.actionOk(id, method, JsonPrimitive(true)))
+            }
             method == "setupConfig" || method == "updateConfig" ->
                 handleConfigMutation(id, method, data, rawData, callback)
             else -> dispatchMappedAction(id, method, data, rawData, callback)
@@ -329,7 +333,34 @@ class ConcordCoreAdapter(
         when (modeHint) {
             "direct" -> sendOutboundIpProbe(id, "DIRECT", callback)
             "global" -> sendOutboundIpProbe(id, "GLOBAL", callback)
+            "" -> resolveModeThenProbeAsync(id, callback)
             else -> resolveMatchTargetAsync(id, callback)
+        }
+    }
+
+    private fun resolveModeThenProbeAsync(id: String, callback: (String?) -> Unit) {
+        val req = ConcordActionMapper.buildRpc(
+            client.nextId("general"),
+            "probeCurrentProxyIp",
+            "config.general",
+            JsonObject(),
+        )
+        client.sendRpc(req) { raw ->
+            val mode = raw
+                .takeIf { ConcordActionMapper.extractRpcError(it) == null }
+                ?.let(::parseObject)
+                ?.getAsJsonObject("result")
+                ?.get("mode")
+                ?.takeIf { it.isJsonPrimitive }
+                ?.asString
+                ?.trim()
+                ?.lowercase()
+            when (mode) {
+                "direct" -> sendOutboundIpProbe(id, "DIRECT", callback)
+                "global" -> sendOutboundIpProbe(id, "GLOBAL", callback)
+                "rule" -> resolveMatchTargetAsync(id, callback)
+                else -> callback(ConcordActionMapper.actionOk(id, "probeCurrentProxyIp", JsonPrimitive("")))
+            }
         }
     }
 
@@ -429,9 +460,12 @@ class ConcordCoreAdapter(
             client.unsubscribeLogs()
             ConcordActionMapper.actionOk(id, method, JsonPrimitive(""))
         }
-        "getDnsQueries" -> ConcordActionMapper.actionOk(id, method, JsonPrimitive("[]"))
-        "clearDnsQueries" -> ConcordActionMapper.actionOk(id, method, JsonPrimitive(true))
-        "setLogFilePath", "setLogcatLevel", "setFileLevel", "setFileEnabled", "forwardHostLog" ->
+        "getDnsQueries" -> ConcordActionMapper.actionOk(id, method, JsonPrimitive(client.getDnsQueriesJson()))
+        "clearDnsQueries" -> {
+            client.clearDnsQueries()
+            ConcordActionMapper.actionOk(id, method, JsonPrimitive(true))
+        }
+        "setLogFilePath", "setLogcatLevel", "setFileLevel", "setFileEnabled" ->
             ConcordActionMapper.actionOk(id, method, JsonPrimitive(""))
         else -> null
     }
@@ -483,6 +517,29 @@ class ConcordCoreAdapter(
 
     private fun advanceAppliedGeneration(gen: Long) {
         appliedGeneration.accumulateAndGet(gen, ::maxOf)
+    }
+
+    private fun handleForwardHostLog(rawData: JsonElement?) {
+        val obj = when {
+            rawData == null -> null
+            rawData.isJsonObject -> rawData.asJsonObject
+            rawData.isJsonPrimitive && rawData.asJsonPrimitive.isString -> parseObject(rawData.asString)
+            else -> null
+        } ?: return
+        val tag = obj.get("tag")?.takeIf { it.isJsonPrimitive }?.asString?.takeIf { it.isNotBlank() } ?: "host"
+        val payload = obj.get("payload")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
+        // Matches Dart's LogLevel index (0=debug, 1=info, 2=warning, 3=error, 4=silent).
+        // Write directly to android.util.Log: calling Logger.* here recurses back into forwardHostLog.
+        val level = obj.get("level")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asInt ?: 1
+        runCatching {
+            when (level) {
+                0 -> android.util.Log.d(tag, payload)
+                2 -> android.util.Log.w(tag, payload)
+                3 -> android.util.Log.e(tag, payload)
+                4 -> Unit
+                else -> android.util.Log.i(tag, payload)
+            }
+        }
     }
 
     private fun extractGeneration(rawData: JsonElement?): Long? {

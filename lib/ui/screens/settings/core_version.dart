@@ -45,9 +45,10 @@ String runningCoreLabel(RunningCore running, String? bundled) =>
 String coreVersionSummary(BuildContext context, WidgetRef ref) {
   final l = AppLocalizations.of(context);
   final running = ref.watch(runningCoreProvider).value;
-  final label = running?.label ?? kLibMihomo;
-  final bundled =
-      (ref.watch(libraryBundledVersionsProvider).value ?? const {})[label];
+  final bundledMap =
+      ref.watch(libraryBundledVersionsProvider).value ?? const {};
+  final label = activeCoreLabel(running: running, bundledVersions: bundledMap);
+  final bundled = bundledMap[label];
   if (running != null) {
     return l.setCoreRunningSummary(runningCoreLabel(running, bundled));
   }
@@ -118,7 +119,12 @@ class _CoreVersionViewState extends ConsumerState<CoreVersionView> {
     final l = AppLocalizations.of(context);
     final t = context.iskra;
     final running = ref.watch(runningCoreProvider).value;
-    final label = running?.label ?? kLibMihomo;
+    final bundledMap =
+        ref.watch(libraryBundledVersionsProvider).value ?? const {};
+    final label = activeCoreLabel(
+      running: running,
+      bundledVersions: bundledMap,
+    );
     final expected = ref.watch(libraryExpectedAbiProvider).value ?? const {};
     final deviceAbi = ref.watch(libraryDeviceAbiProvider).value ?? '';
     final active =
@@ -126,8 +132,7 @@ class _CoreVersionViewState extends ConsumerState<CoreVersionView> {
     final installed = (ref.watch(installedLibrariesProvider).value ?? const [])
         .where((e) => e.label == label)
         .toList();
-    final bundled =
-        (ref.watch(libraryBundledVersionsProvider).value ?? const {})[label];
+    final bundled = bundledMap[label];
     final releases = ref.watch(libraryReleasesProvider(label));
     final problem = running == null ? null : runningCoreProblem(running);
     final installedVersions = installed.map((e) => e.version).toSet();
