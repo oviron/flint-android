@@ -211,4 +211,84 @@ class ConcordActionMapperTest {
         assertTrue(env.get("data").asJsonPrimitive.isString)
         assertEquals("[]", env.get("data").asString)
     }
+
+    @Test
+    fun `translates Concord ProviderInfo into Dart ExternalProvider format`() {
+        val req = ConcordActionMapper.toJsonRpc("""{"id":"12","method":"queryExternalProviders","data":""}""")!!
+        val rpcResp = """{
+            "jsonrpc":"2.0",
+            "id":"12",
+            "result":{
+                "providers":[
+                    {
+                        "name":"sub-a",
+                        "type":"proxy",
+                        "vehicleType":"HTTP",
+                        "count":12,
+                        "path":"/tmp/sub-a.yaml",
+                        "updatedAt":null,
+                        "subscriptionInfo":{"upload":10,"download":20,"total":100,"expire":1800000000}
+                    },
+                    {
+                        "name":"rules-b",
+                        "type":"rule",
+                        "vehicleType":"File",
+                        "count":5,
+                        "path":"/tmp/rules-b.mrs",
+                        "updatedAt":1700000000000
+                    }
+                ]
+            }
+        }"""
+        val env = JsonParser.parseString(ConcordActionMapper.fromJsonRpcResponse(req, rpcResp)).asJsonObject
+        val arr = JsonParser.parseString(env.get("data").asString).asJsonArray
+        assertEquals(2, arr.size())
+
+        val p0 = arr[0].asJsonObject
+        assertEquals("sub-a", p0.get("name").asString)
+        assertEquals("Proxy", p0.get("type").asString)
+        assertEquals("HTTP", p0.get("vehicle-type").asString)
+        assertEquals(12, p0.get("count").asInt)
+        assertEquals("0001-01-01T00:00:00Z", p0.get("update-at").asString)
+        val sub = p0.getAsJsonObject("subscription-info")
+        assertEquals(10L, sub.get("Upload").asLong)
+        assertEquals(20L, sub.get("Download").asLong)
+        assertEquals(100L, sub.get("Total").asLong)
+        assertEquals(1800000000L, sub.get("Expire").asLong)
+
+        val p1 = arr[1].asJsonObject
+        assertEquals("Rule", p1.get("type").asString)
+        assertEquals("2023-11-14T22:13:20Z", p1.get("update-at").asString)
+    }
+
+    @Test
+    fun `maps getExternalProvider and updateExternalProvider`() {
+        val getReq = ConcordActionMapper.toJsonRpc(
+            """{"id":"13","method":"getExternalProvider","data":"{\"name\":\"sub-a\",\"type\":\"Proxy\"}"}""",
+        )!!
+        assertEquals("provider.get", getReq.rpcMethod)
+        assertEquals(
+            "sub-a",
+            JsonParser.parseString(getReq.jsonRpc).asJsonObject.getAsJsonObject("params").get("name").asString,
+        )
+        val getEnv = JsonParser.parseString(
+            ConcordActionMapper.fromJsonRpcResponse(
+                getReq,
+                """{"jsonrpc":"2.0","id":"13","result":{"name":"sub-a","type":"proxy","vehicleType":"HTTP","count":3,"path":"/p","updatedAt":null}}""",
+            ),
+        ).asJsonObject
+        val obj = JsonParser.parseString(getEnv.get("data").asString).asJsonObject
+        assertEquals("HTTP", obj.get("vehicle-type").asString)
+        assertEquals("0001-01-01T00:00:00Z", obj.get("update-at").asString)
+
+        val updReq = ConcordActionMapper.toJsonRpc(
+            """{"id":"14","method":"updateExternalProvider","data":"{\"name\":\"sub-a\",\"type\":\"Proxy\"}"}""",
+        )!!
+        assertEquals("provider.update", updReq.rpcMethod)
+        val updEnv = JsonParser.parseString(
+            ConcordActionMapper.fromJsonRpcResponse(updReq, """{"jsonrpc":"2.0","id":"14","result":{}}"""),
+        ).asJsonObject
+        assertEquals(0, updEnv.get("code").asInt)
+        assertEquals("", updEnv.get("data").asString)
+    }
 }

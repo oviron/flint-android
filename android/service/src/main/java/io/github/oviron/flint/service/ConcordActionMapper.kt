@@ -6,6 +6,7 @@ import com.google.gson.JsonNull
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
+import java.time.Instant
 
 /**
  * Pure Kotlin translator between Flint's `Action` wire format
@@ -58,6 +59,8 @@ object ConcordActionMapper {
             "closeAllConnections" -> "connection.close" to JsonObject().apply { addProperty("all", true) }
             "getMemory" -> "core.stats" to JsonObject()
             "queryExternalProviders" -> "provider.list" to JsonObject()
+            "getExternalProvider" -> "provider.get" to mapProviderNameParams(rawData)
+            "updateExternalProvider" -> "provider.update" to mapProviderNameParams(rawData)
             "sideLoadExternalProvider" -> "provider.sideLoad" to mapSideLoadParams(rawData)
             "crash" -> "debug.crash" to JsonObject()
             else -> null
@@ -187,8 +190,22 @@ object ConcordActionMapper {
                     result.isJsonObject -> result.asJsonObject.getAsJsonArray("providers") ?: JsonArray()
                     else -> JsonArray()
                 }
-                actionOk(request.id, request.actionMethod, JsonPrimitive(arr.toString()))
+                val translated = JsonArray().apply {
+                    arr.forEach { el ->
+                        el.takeIf { it.isJsonObject }?.asJsonObject?.let { add(translateExternalProvider(it)) }
+                    }
+                }
+                actionOk(request.id, request.actionMethod, JsonPrimitive(translated.toString()))
             }
+
+            "getExternalProvider" -> {
+                val obj = result?.takeIf { it.isJsonObject }?.asJsonObject
+                val payload = if (obj != null) translateExternalProvider(obj).toString() else ""
+                actionOk(request.id, request.actionMethod, JsonPrimitive(payload))
+            }
+
+            "updateExternalProvider" ->
+                actionOk(request.id, request.actionMethod, JsonPrimitive(""))
 
             "testGroups" -> actionOk(request.id, request.actionMethod, JsonPrimitive("[]"))
 
@@ -374,6 +391,62 @@ object ConcordActionMapper {
         }
     }
 
+    private fun mapProviderNameParams(rawData: JsonElement?): JsonObject {
+        val src = asObject(rawData)
+        return JsonObject().apply {
+            addProperty("name", src.stringOrDefault("external-provider-name", src.stringOrEmpty("name")))
+        }
+    }
+
+    private fun translateExternalProvider(raw: JsonObject): JsonObject {
+        val rawType = raw.stringOrEmpty("type")
+        val type = when (rawType.lowercase()) {
+            "proxy" -> "Proxy"
+            "rule" -> "Rule"
+            else -> rawType
+        }
+        return JsonObject().apply {
+            addProperty("name", raw.stringOrEmpty("name"))
+            addProperty("type", type)
+            addProperty("vehicle-type", raw.stringOrDefault("vehicleType", raw.stringOrEmpty("vehicle-type")))
+            addProperty("count", raw.get("count")?.takeIf { it.isJsonPrimitive }?.asInt ?: 0)
+            addProperty("path", raw.stringOrEmpty("path"))
+            addProperty("update-at", formatProviderTimestamp(raw.get("updatedAt") ?: raw.get("update-at")))
+            val sub = (raw.get("subscriptionInfo") ?: raw.get("subscription-info"))
+                ?.takeIf { it.isJsonObject }?.asJsonObject
+            if (sub != null) {
+                add(
+                    "subscription-info",
+                    JsonObject().apply {
+                        addProperty("Upload", sub.longOrDefault("upload", sub.longOrDefault("Upload", 0L)))
+                        addProperty("Download", sub.longOrDefault("download", sub.longOrDefault("Download", 0L)))
+                        addProperty("Total", sub.longOrDefault("total", sub.longOrDefault("Total", 0L)))
+                        addProperty("Expire", sub.longOrDefault("expire", sub.longOrDefault("Expire", 0L)))
+                    },
+                )
+            }
+        }
+    }
+
+    private fun formatProviderTimestamp(updatedEl: JsonElement?): String = when {
+        updatedEl != null && updatedEl.isJsonPrimitive && updatedEl.asJsonPrimitive.isNumber -> {
+            val v = updatedEl.asLong
+            when {
+                v <= 0L -> ZERO_TIMESTAMP
+                v < MILLIS_THRESHOLD -> Instant.ofEpochSecond(v).toString()
+                else -> Instant.ofEpochMilli(v).toString()
+            }
+        }
+        updatedEl != null && updatedEl.isJsonPrimitive && updatedEl.asJsonPrimitive.isString &&
+            updatedEl.asString.isNotEmpty() -> updatedEl.asString
+        else -> ZERO_TIMESTAMP
+    }
+
+    private fun JsonObject.longOrDefault(key: String, default: Long): Long {
+        val el = get(key) ?: return default
+        return if (el.isJsonPrimitive && el.asJsonPrimitive.isNumber) el.asLong else default
+    }
+
     private fun mapSideLoadParams(rawData: JsonElement?): JsonObject {
         val src = asObject(rawData)
         return JsonObject().apply {
@@ -449,4 +522,7 @@ object ConcordActionMapper {
         val el = get(key) ?: return default
         return if (el.isJsonPrimitive) el.asString else default
     }
+
+    private const val ZERO_TIMESTAMP = "0001-01-01T00:00:00Z"
+    private const val MILLIS_THRESHOLD = 1_000_000_000_000L
 }
