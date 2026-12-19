@@ -117,12 +117,14 @@ class CoreLoadFailure {
 }
 
 class RunningCore {
+  final String label;
   final String? selectedDir; // dir the loader used; null = the APK copy
   final List<String>
   cores; // per mapped libclash.so: selected, bundled or a dir
   final CoreLoadFailure? loadFailure;
 
   const RunningCore({
+    this.label = kLibMihomo,
     required this.selectedDir,
     required this.cores,
     this.loadFailure,
@@ -130,7 +132,9 @@ class RunningCore {
 
   factory RunningCore.fromMap(Map<String, dynamic> m) {
     final failed = m['failed'];
+    final rawLabel = m['label'] as String?;
     return RunningCore(
+      label: rawLabel != null && rawLabel.isNotEmpty ? rawLabel : kLibMihomo,
       selectedDir: m['selected'] as String?,
       cores: (m['cores'] as List? ?? const []).map((e) => '$e').toList(),
       loadFailure: failed is Map

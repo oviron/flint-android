@@ -215,10 +215,10 @@ internal class ConcordSessionClient(
         runCatching { streamState.onComplete(JsonArray().apply { streamState.items.forEach(::add) }) }
     }
 
-    fun subscribeTrafficWatch() {
+    fun onCoreInitialized() {
         wantTraffic.set(true)
         val state = acquireSession() ?: return
-        subscribeTrafficOn(state)
+        restoreSubscriptions(state)
     }
 
     fun subscribeConnections() {

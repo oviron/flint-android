@@ -133,6 +133,16 @@ void main() {
       expect(failure.at, isNull);
     });
 
+    test('parses core label and defaults to mihomo when absent', () {
+      final concord = RunningCore.fromMap({
+        'label': 'concord',
+        'selected': null,
+        'cores': ['bundled'],
+      });
+      expect(concord.label, kLibConcord);
+      expect(rc(null, ['bundled']).label, kLibMihomo);
+    });
+
     test('version comes from the install dir name', () {
       expect(
         libVersionFromDir('/data/user/0/x/files/libs/mihomo-v0.3.12-oviron.1'),

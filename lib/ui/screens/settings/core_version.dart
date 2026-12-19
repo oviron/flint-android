@@ -44,14 +44,15 @@ String runningCoreLabel(RunningCore running, String? bundled) =>
 /// "v0.3.14-compat.2 · running", or the version that will run.
 String coreVersionSummary(BuildContext context, WidgetRef ref) {
   final l = AppLocalizations.of(context);
-  final bundled =
-      (ref.watch(libraryBundledVersionsProvider).value ?? const {})[kLibMihomo];
   final running = ref.watch(runningCoreProvider).value;
+  final label = running?.label ?? kLibMihomo;
+  final bundled =
+      (ref.watch(libraryBundledVersionsProvider).value ?? const {})[label];
   if (running != null) {
     return l.setCoreRunningSummary(runningCoreLabel(running, bundled));
   }
   final active =
-      (ref.watch(activeLibraryDirsProvider).value ?? const {})[kLibMihomo];
+      (ref.watch(activeLibraryDirsProvider).value ?? const {})[label];
   if (active != null) return libVersionFromDir(active);
   return bundled == null || bundled.isEmpty ? l.libBundled : 'v$bundled';
 }
@@ -102,12 +103,12 @@ class _CoreVersionViewState extends ConsumerState<CoreVersionView> {
   }
 
   /// [confirm] is off for the ⋮ "Reset", which has asked already.
-  Future<void> _resetToBundled({bool confirm = true}) =>
+  Future<void> _resetToBundled(String label, {bool confirm = true}) =>
       _guard('reset', () async {
         if (confirm && !await _confirmSwitch()) return;
         if (!mounted) return;
         await _controller.resetToBundled(
-          kLibMihomo,
+          label,
           wasRunning: ref.read(isStartProvider),
         );
       });
@@ -116,7 +117,8 @@ class _CoreVersionViewState extends ConsumerState<CoreVersionView> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = context.iskra;
-    const label = kLibMihomo;
+    final running = ref.watch(runningCoreProvider).value;
+    final label = running?.label ?? kLibMihomo;
     final expected = ref.watch(libraryExpectedAbiProvider).value ?? const {};
     final deviceAbi = ref.watch(libraryDeviceAbiProvider).value ?? '';
     final active =
@@ -126,7 +128,6 @@ class _CoreVersionViewState extends ConsumerState<CoreVersionView> {
         .toList();
     final bundled =
         (ref.watch(libraryBundledVersionsProvider).value ?? const {})[label];
-    final running = ref.watch(runningCoreProvider).value;
     final releases = ref.watch(libraryReleasesProvider(label));
     final problem = running == null ? null : runningCoreProblem(running);
     final installedVersions = installed.map((e) => e.version).toSet();
@@ -136,7 +137,9 @@ class _CoreVersionViewState extends ConsumerState<CoreVersionView> {
         : 'v$bundled';
     return SettingsPage(
       title: l.setCoreVersion,
-      onReset: active == null ? null : () => _resetToBundled(confirm: false),
+      onReset: active == null
+          ? null
+          : () => _resetToBundled(label, confirm: false),
       resetText: l.setCoreRestoreBundledDesc,
       actions: [
         IskraIconButton(
@@ -312,7 +315,7 @@ class _CoreVersionViewState extends ConsumerState<CoreVersionView> {
                   ? l.setCoreAlreadyBundled
                   : l.setCoreRestoreBundledDesc,
               enabled: active != null && !busy,
-              onTap: _resetToBundled,
+              onTap: () => _resetToBundled(label),
             ),
           ],
         ),

@@ -22,6 +22,7 @@ object LoadedCore {
         }
         val cores = mappedCoreDirs(adapter.coreSoName).map { roles[it] ?: it }
         return JSONObject()
+            .put("label", adapter.label)
             .put("selected", selected ?: JSONObject.NULL)
             .put("cores", JSONArray(cores))
             .put("failed", failed(context, adapter.label) ?: JSONObject.NULL)

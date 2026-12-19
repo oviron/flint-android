@@ -15,6 +15,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
@@ -451,6 +452,153 @@ class ConcordAdapterTest {
             adapter.invokeAction("""{"id":"up2","method":"updateConfig","data":{"generation":4,"payload":{}}}""", cb)
         }
         assertTrue(JsonParser.parseString(staleReply).asJsonObject.get("data").asString.startsWith("stale generation"))
+        transport.shutdown()
+    }
+
+    @Test
+    fun `quickSetup restores log and connection subscriptions rejected before core_init`() {
+        val transport = FakeTransport()
+        val adapter = ConcordCoreAdapter(transport, syncTimeoutSeconds = 2L)
+        val events = CopyOnWriteArrayList<String>()
+        adapter.setEventListener { if (it != null) events.add(it) }
+        val initialized = AtomicBoolean(false)
+        transport.onSend.set { session, msg ->
+            val obj = JsonParser.parseString(msg).asJsonObject
+            val id = obj.get("id")?.asString ?: return@set
+            when (obj.get("method").asString) {
+                "core.hello" -> transport.emit(session, """{"jsonrpc":"2.0","id":"$id","result":{}}""")
+                "core.init" -> {
+                    initialized.set(true)
+                    transport.emit(session, """{"jsonrpc":"2.0","id":"$id","result":{}}""")
+                }
+                "config.apply" -> transport.emit(session, """{"jsonrpc":"2.0","id":"$id","result":{}}""")
+                "traffic.watch" -> transport.emit(session, """{"jsonrpc":"2.0","id":"$id","result":{"sub":1}}""")
+                "connection.watch" -> {
+                    if (!initialized.get()) {
+                        transport.emit(session, """{"jsonrpc":"2.0","id":"$id","error":{"code":-32000,"message":"not initialized"}}""")
+                    } else {
+                        transport.emit(session, """{"jsonrpc":"2.0","id":"$id","result":{"sub":2,"snapshot":{"connections":[]}}}""")
+                    }
+                }
+                "log.watch" -> {
+                    if (!initialized.get()) {
+                        transport.emit(session, """{"jsonrpc":"2.0","id":"$id","error":{"code":-32000,"message":"not initialized"}}""")
+                    } else {
+                        transport.emit(session, """{"jsonrpc":"2.0","id":"$id","result":{"sub":3}}""")
+                    }
+                }
+            }
+        }
+
+        awaitReply { cb -> adapter.invokeAction("""{"id":"l0","method":"startLog","data":""}""", cb) }
+        awaitReply { cb -> adapter.invokeAction("""{"id":"c0","method":"subscribeConnections","data":""}""", cb) }
+        waitUntil {
+            transport.sent.any { it.contains(""""method":"log.watch"""") } &&
+                transport.sent.any { it.contains(""""method":"connection.watch"""") }
+        }
+        Thread.sleep(30)
+        transport.sent.clear()
+
+        val quickReply = awaitReply { cb ->
+            adapter.quickSetup("""{"home-dir":"/tmp","version":37}""", """{"generation":1,"payload":{}}""", cb)
+        }
+        assertEquals("", quickReply)
+        waitUntil {
+            transport.sent.any { it.contains(""""method":"traffic.watch"""") } &&
+                transport.sent.any { it.contains(""""method":"connection.watch"""") } &&
+                transport.sent.any { it.contains(""""method":"log.watch"""") }
+        }
+        Thread.sleep(20)
+        transport.emit(
+            1L,
+            """{"jsonrpc":"2.0","method":"$/event","params":{"sub":2,"seq":1,"data":[{"opened":[{"id":"c42","start":1700000000000,"network":"tcp","sourceIp":"172.19.0.1","destinationPort":443,"host":"ipinfo.io"}]}]}}""",
+        )
+        transport.emit(
+            1L,
+            """{"jsonrpc":"2.0","method":"$/event","params":{"sub":3,"seq":1,"data":[{"level":"info","text":"post-init log"}]}}""",
+        )
+        waitUntil {
+            events.any { it.contains(""""type":"log"""") && it.contains("post-init log") } &&
+                events.any { it.contains(""""type":"connections"""") && it.contains(""""id":"c42"""") }
+        }
+        val connsReply = awaitReply { cb ->
+            adapter.invokeAction("""{"id":"gc1","method":"getConnections","data":""}""", cb)
+        }
+        val connsData = JsonParser.parseString(connsReply).asJsonObject.get("data").asString
+        assertTrue(connsData.contains(""""id":"c42""""))
+        transport.shutdown()
+    }
+
+    @Test
+    fun `probeCurrentProxyIp handles direct, global, rule MATCH, missing MATCH and outbound error`() {
+        val transport = FakeTransport()
+        val adapter = ConcordCoreAdapter(transport, syncTimeoutSeconds = 2L)
+        val rulesJson = AtomicReference(
+            """{"rules":[{"type":"DOMAIN","payload":"example.com","target":"DIRECT"},{"type":"MATCH","payload":"","target":"Proxy"}]}""",
+        )
+        val probeJson = AtomicReference(
+            """{"url":"https://ipinfo.io/json","body":"{\"ip\":\"1.2.3.4\"}","delay":55,"chains":["Proxy"]}""",
+        )
+        val lastProbeProxy = AtomicReference<String?>(null)
+        transport.onSend.set { session, msg ->
+            val obj = JsonParser.parseString(msg).asJsonObject
+            val id = obj.get("id")?.asString ?: return@set
+            when (obj.get("method").asString) {
+                "core.hello" -> transport.emit(session, """{"jsonrpc":"2.0","id":"$id","result":{}}""")
+                "rule.list" -> transport.emit(session, """{"jsonrpc":"2.0","id":"$id","result":${rulesJson.get()}}""")
+                "probe.outboundIp" -> {
+                    lastProbeProxy.set(obj.getAsJsonObject("params").get("proxy").asString)
+                    transport.emit(session, """{"jsonrpc":"2.0","id":"$id","result":${probeJson.get()}}""")
+                }
+            }
+        }
+
+        val direct = JsonParser.parseString(
+            awaitReply { cb -> adapter.invokeAction("""{"id":"p1","method":"probeCurrentProxyIp","data":"direct"}""", cb) },
+        ).asJsonObject
+        assertEquals(0, direct.get("code").asInt)
+        assertEquals("""{"ip":"1.2.3.4"}""", direct.get("data").asString)
+        assertEquals("DIRECT", lastProbeProxy.get())
+
+        val global = JsonParser.parseString(
+            awaitReply { cb -> adapter.invokeAction("""{"id":"p2","method":"probeCurrentProxyIp","data":"global"}""", cb) },
+        ).asJsonObject
+        assertEquals(0, global.get("code").asInt)
+        assertEquals("GLOBAL", lastProbeProxy.get())
+
+        val rule = JsonParser.parseString(
+            awaitReply { cb -> adapter.invokeAction("""{"id":"p3","method":"probeCurrentProxyIp","data":"rule"}""", cb) },
+        ).asJsonObject
+        assertEquals(0, rule.get("code").asInt)
+        assertEquals("Proxy", lastProbeProxy.get())
+
+        rulesJson.set("""{"rules":[{"type":"DOMAIN","payload":"example.com","target":"DIRECT"}]}""")
+        val reject = JsonParser.parseString(
+            awaitReply { cb -> adapter.invokeAction("""{"id":"p4","method":"probeCurrentProxyIp","data":"rule"}""", cb) },
+        ).asJsonObject
+        assertEquals(0, reject.get("code").asInt)
+        assertEquals("""{"status":"REJECT"}""", reject.get("data").asString)
+
+        probeJson.set("""{"url":"https://ipinfo.io/json","body":"","delay":-1,"chains":[],"error":"timeout"}""")
+        val failed = JsonParser.parseString(
+            awaitReply { cb -> adapter.invokeAction("""{"id":"p5","method":"probeCurrentProxyIp","data":"global"}""", cb) },
+        ).asJsonObject
+        assertEquals(0, failed.get("code").asInt)
+        assertEquals("", failed.get("data").asString)
+
+        // When rule.list itself errors, return empty string (fallback), never REJECT.
+        transport.onSend.set { session, msg ->
+            val obj = JsonParser.parseString(msg).asJsonObject
+            val id = obj.get("id")?.asString ?: return@set
+            if (obj.get("method").asString == "rule.list") {
+                transport.emit(session, """{"jsonrpc":"2.0","id":"$id","error":{"code":-32000,"message":"boom"}}""")
+            }
+        }
+        val ruleListError = JsonParser.parseString(
+            awaitReply { cb -> adapter.invokeAction("""{"id":"p6","method":"probeCurrentProxyIp","data":"rule"}""", cb) },
+        ).asJsonObject
+        assertEquals(0, ruleListError.get("code").asInt)
+        assertEquals("", ruleListError.get("data").asString)
         transport.shutdown()
     }
 }
