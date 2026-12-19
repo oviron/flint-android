@@ -485,7 +485,13 @@ Future<ApplyOutcome> applyInTurn(
   try {
     await setup((id) => attempted = id);
     await check();
-  } catch (e) {
+  } catch (e, st) {
+    if (e is Error) {
+      commonPrint.log(
+        'applyInTurn failed for profile $attempted: ${errorText(e)}\n$st',
+        logLevel: LogLevel.warning,
+      );
+    }
     failure = errorText(e);
   }
   return finish(attempted, failure);

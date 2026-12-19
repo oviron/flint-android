@@ -22,9 +22,9 @@ const _hybridPubKeyPath =
 const _libmihomoVersion = '0.3.22-compat.1';
 const _libmihomoSha256 =
     '255c1cea4e5554692ef0f5a8552652b163251ef94f01ded75712ceb968ff58fe';
-const _libconcordVersion = '0.1.0-oviron.3';
+const _libconcordVersion = '0.1.0-oviron.4';
 const _libconcordSha256 =
-    '0309058f685054d7418c2f86656d86b72bb4c3d048ddf7d617e0fc9318f5c52d';
+    '95fa510a71d001523142bc7443082993f5289d1b369591515418bd3ffb5285ce';
 // The app's own BouncyCastle is in android/gradle/libs.versions.toml; keep both
 // on one version.
 const _bcprovJar = 'bcprov-jdk18on-1.87.jar';

@@ -176,6 +176,7 @@ class ConcordCoreAdapter(
         }
         val handle = transport.adoptFd(fd)
         if (handle == 0L) {
+            if (fd >= 0) runCatching { android.os.ParcelFileDescriptor.adoptFd(fd).close() }
             clearPlatformHost()
             return "concord_adopt_fd failed"
         }
