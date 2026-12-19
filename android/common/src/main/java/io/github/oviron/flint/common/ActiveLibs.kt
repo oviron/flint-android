@@ -30,7 +30,8 @@ object ActiveLibs {
 
     fun requiredSoFor(label: String): List<String> = when (label) {
         CONCORD -> CONCORD_SO
-        else -> MIHOMO_SO
+        MIHOMO -> MIHOMO_SO
+        else -> throw IllegalArgumentException("Unknown core label: $label")
     }
 
     private fun of(context: Context) = ActiveLibsFile(context.filesDir)

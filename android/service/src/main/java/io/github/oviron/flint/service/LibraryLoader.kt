@@ -18,6 +18,17 @@ object LibraryLoader {
     fun load(context: Context) {
         if (attempted) return
         val adapter = CoreRegistry.current
+        if (tryLoad(context, adapter)) return
+        // Fall back to Mihomo (respecting its verified ActiveLibs pointer) if Concord fails to load.
+        if (adapter === ConcordAdapter) {
+            Logger.e("LibraryLoader", "concord load failed (${adapter.loadFailureReason()}); falling back to mihomo")
+            CoreRegistry.use(MihomoAdapter)
+            if (tryLoad(context, MihomoAdapter)) return
+        }
+        throw IllegalStateException("${adapter.label}.load failed (${adapter.loadFailureReason()})")
+    }
+
+    private fun tryLoad(context: Context, adapter: CoreAdapter): Boolean {
         val label = adapter.label
         val selected = ActiveLibs.pointerFor(context, label)
         // Only a core as Flint installed it runs: under its libs folder, each .so
@@ -36,13 +47,13 @@ object LibraryLoader {
         // Target 37 refuses to System.load a writable .so; installs before that were writable.
         folder?.let { adapter.requiredSo.forEach { so -> File(it, so).setReadOnly() } }
         val dir = folder?.path ?: context.applicationInfo.nativeLibraryDir
-        Logger.i("LibraryLoader", "loading core=${adapter.label} from=$dir")
+        Logger.i("LibraryLoader", "loading core=$label from=$dir")
         adapter.load(dir)
         if (adapter.isLoaded()) {
             loadedFrom = active
             attempted = true
-            Logger.i("LibraryLoader", "loaded core=${adapter.label} from=$dir")
-            return
+            Logger.i("LibraryLoader", "loaded core=$label from=$dir")
+            return true
         }
         // A validated active dir that failed to load (e.g. ABI mismatch) has already mapped
         // a bad .so into this process; retrying bundled in-process can't recover it (the
@@ -52,20 +63,7 @@ object LibraryLoader {
             markFailed(context, label, active, adapter.loadFailureReason())
             Logger.e("LibraryLoader", "active $label dir failed to load; pointer cleared")
         }
-        // Fall back to bundled libmihomo if the default Concord core fails to load.
-        if (adapter === ConcordAdapter) {
-            Logger.e("LibraryLoader", "concord load failed (${adapter.loadFailureReason()}); falling back to mihomo")
-            val fallbackDir = context.applicationInfo.nativeLibraryDir
-            CoreRegistry.use(MihomoAdapter)
-            MihomoAdapter.load(fallbackDir)
-            if (MihomoAdapter.isLoaded()) {
-                loadedFrom = null
-                attempted = true
-                Logger.i("LibraryLoader", "loaded fallback core=mihomo from=$fallbackDir")
-                return
-            }
-        }
-        throw IllegalStateException("${adapter.label}.load failed (dir=$dir)")
+        return false
     }
 
     // A failure that cannot be written is logged: the bundled core still loads,

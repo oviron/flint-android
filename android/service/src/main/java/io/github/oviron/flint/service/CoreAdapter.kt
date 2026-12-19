@@ -51,6 +51,8 @@ interface CoreAdapter {
     fun getTraffic(): String?
 }
 
+val ConcordAdapter: CoreAdapter = ConcordCoreAdapter(JniConcordTransport)
+
 /**
  * Holds the single [CoreAdapter] selected for this process. This canary branch
  * defaults to [ConcordAdapter] with automatic fallback to [MihomoAdapter] if
@@ -69,7 +71,8 @@ object CoreRegistry {
 
     fun forLabel(label: String): CoreAdapter = when (label) {
         io.github.oviron.flint.common.ActiveLibs.CONCORD -> ConcordAdapter
-        else -> MihomoAdapter
+        io.github.oviron.flint.common.ActiveLibs.MIHOMO -> MihomoAdapter
+        else -> throw IllegalArgumentException("Unknown core label: $label")
     }
 
     fun resetForTest() {

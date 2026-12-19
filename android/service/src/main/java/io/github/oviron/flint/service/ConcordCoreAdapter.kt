@@ -1,0 +1,418 @@
+package io.github.oviron.flint.service
+
+import com.google.gson.JsonArray
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+import com.google.gson.JsonPrimitive
+import io.github.oviron.flint.common.ActiveLibs
+import io.github.oviron.flint.common.Logger
+import io.github.oviron.libconcord.PlatformHost
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * [CoreAdapter] implementation backed by [ConcordTransport] (JNI `libconcord.so`
+ * in production, fake in JVM unit tests) and [ConcordSessionClient].
+ */
+@Suppress("TooManyFunctions")
+class ConcordCoreAdapter(
+    private val transport: ConcordTransport,
+    syncTimeoutSeconds: Long = 10L,
+    private val delayRunTimeoutSeconds: Long = 6L,
+    clientVersion: String = "1.0.2",
+) : CoreAdapter {
+    override val label: String = ActiveLibs.CONCORD
+    override val coreSoName: String = "libconcord.so"
+    override val requiredSo: List<String> = ActiveLibs.CONCORD_SO
+    override val expectedBridgeAbi: Int
+        get() = transport.expectedBridgeAbi
+
+    @Volatile
+    private var initialized: Boolean = false
+
+    @Volatile
+    private var loadFailedReason: String? = null
+
+    @Volatile
+    private var eventListener: ((String?) -> Unit)? = null
+
+    @Volatile
+    private var lastGroupOrder: List<String> = emptyList()
+
+    private val appliedGeneration = AtomicLong(0L)
+    private val fencedGeneration = AtomicLong(0L)
+    private val uidPackages = ConcurrentHashMap<Int, String>()
+
+    // Serializes quickSetup, setupConfig, and fenceConfig so a fence always waits
+    // for any in-flight config apply before returning the applied generation.
+    private val configExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "concord-config-mutator").apply { isDaemon = true }
+    }
+
+    private val client = ConcordSessionClient(
+        transport = transport,
+        syncTimeoutSeconds = syncTimeoutSeconds,
+        clientVersion = clientVersion,
+        onCoreEvent = { type, data -> emitCoreEvent(type, data) },
+    )
+
+    override fun load(dir: String) {
+        loadFailedReason = null
+        transport.load(dir)
+        if (!transport.isLoaded()) {
+            loadFailedReason = transport.loadFailureReason()
+            return
+        }
+        if (client.ensureSession() == 0L) {
+            loadFailedReason = client.lastSessionError ?: "concord session handshake failed"
+        }
+    }
+
+    override fun isLoaded(): Boolean = transport.isLoaded() && loadFailedReason == null
+
+    override fun loadFailureReason(): String = loadFailedReason ?: transport.loadFailureReason()
+
+    override fun invokeAction(data: String, callback: (String?) -> Unit) {
+        if (!isLoaded()) {
+            callback(ConcordActionMapper.actionError("", "", loadFailureReason()))
+            return
+        }
+        val actionObj = parseObject(data)
+        val id = actionObj?.get("id")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
+        val method = actionObj?.get("method")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
+        val rawData = actionObj?.get("data")
+
+        val localReply = handleLocalAction(id, method)
+        when {
+            localReply != null -> callback(localReply)
+            method == "fenceConfig" -> handleFenceConfig(id, rawData, callback)
+            method == "testGroups" -> handleDelayRun(id, rawData, callback)
+            method == "setupConfig" || method == "updateConfig" ->
+                handleConfigMutation(id, method, data, rawData, callback)
+            else -> dispatchMappedAction(id, method, data, rawData, callback)
+        }
+    }
+
+    override fun quickSetup(
+        initParamsString: String,
+        setupParamsString: String,
+        callback: (String?) -> Unit,
+    ) {
+        if (!isLoaded()) {
+            callback(loadFailureReason())
+            return
+        }
+        configExecutor.execute {
+            val setupElement = parseElement(setupParamsString)
+            val gen = extractGeneration(setupElement)
+            val staleBeforeInit = gen?.let(::checkGenerationRefusal)
+            if (staleBeforeInit != null) {
+                callback(staleBeforeInit)
+                return@execute
+            }
+            val initParams = ConcordActionMapper.mapInitParams(parseElement(initParamsString))
+            val initReq = ConcordActionMapper.buildRpc(
+                client.nextId("quick-init"),
+                "initClash",
+                "core.init",
+                initParams,
+            )
+            val initResp = client.sendRpcSync(initReq)
+            if (initResp == null) {
+                callback("core.init timed out")
+                return@execute
+            }
+            val initError = ConcordActionMapper.extractRpcError(initResp)
+            if (initError != null) {
+                callback(initError)
+                return@execute
+            }
+            initialized = true
+            client.lastInitParams = initParams
+            client.subscribeTrafficWatch()
+
+            val staleBeforeApply = gen?.let(::checkGenerationRefusal)
+            if (staleBeforeApply != null) {
+                callback(staleBeforeApply)
+                return@execute
+            }
+            val applyReq = ConcordActionMapper.buildRpc(
+                client.nextId("quick-apply"),
+                "setupConfig",
+                "config.apply",
+                ConcordActionMapper.mapSetupParams(setupElement),
+            )
+            val applyResp = client.sendRpcSync(applyReq)
+            if (applyResp == null) {
+                callback("config.apply timed out")
+                return@execute
+            }
+            val applyError = ConcordActionMapper.extractRpcError(applyResp)
+            if (applyError == null && gen != null) {
+                advanceAppliedGeneration(gen)
+            }
+            callback(applyError.orEmpty())
+        }
+    }
+
+    override fun startTun(
+        fd: Int,
+        bridge: CoreTunBridge,
+        device: String,
+        stack: String,
+        address: String,
+        dns: String,
+        mtu: Int,
+    ): String? {
+        if (!isLoaded()) return loadFailureReason()
+        val hostRc = installPlatformHost(bridge)
+        if (hostRc != 0) {
+            Logger.e("ConcordAdapter", "concord_set_platform_host returned $hostRc")
+            if (fd >= 0) runCatching { android.os.ParcelFileDescriptor.adoptFd(fd).close() }
+            return "concord_set_platform_host failed: $hostRc"
+        }
+        val handle = transport.adoptFd(fd)
+        if (handle == 0L) {
+            clearPlatformHost()
+            return "concord_adopt_fd failed"
+        }
+        val req = ConcordActionMapper.buildRpc(
+            id = client.nextId("tun-start"),
+            actionMethod = "tunStart",
+            rpcMethod = "tun.start",
+            params = ConcordActionMapper.buildTunStartParams(handle, mtu, address, dns),
+        )
+        val raw = client.sendRpcSync(req)
+        val err = if (raw == null) {
+            Logger.e("ConcordAdapter", "tun.start timed out; sending tun.stop")
+            sendTunStopBestEffort()
+            "tun.start timed out"
+        } else {
+            ConcordActionMapper.extractRpcError(raw)
+        }
+        if (err != null) {
+            Logger.e("ConcordAdapter", "tun.start failed: $err")
+            clearPlatformHost()
+        } else {
+            Logger.i("ConcordAdapter", "TUN started via libconcord: handle=$handle mtu=$mtu address=$address")
+        }
+        return err
+    }
+
+    override fun stopTun() {
+        try {
+            if (isLoaded() && client.sessionId != 0L) {
+                sendTunStopBestEffort()
+            }
+        } finally {
+            clearPlatformHost()
+        }
+    }
+
+    override fun setEventListener(listener: ((String?) -> Unit)?) {
+        eventListener = listener
+    }
+
+    override fun updateDns(dns: String) {
+        if (!isLoaded() || client.sessionId == 0L) return
+        val req = ConcordActionMapper.buildRpc(
+            client.nextId("dns-update"),
+            "updateDns",
+            "network.update",
+            ConcordActionMapper.buildNetworkUpdateParams(dns),
+        )
+        client.sendRpc(req) {}
+    }
+
+    override fun forceGc() {
+        if (!isLoaded() || client.sessionId == 0L) return
+        val req = ConcordActionMapper.buildRpc(client.nextId("gc"), "forceGc", "core.releaseMemory", JsonObject())
+        client.sendRpc(req) {}
+    }
+
+    override fun getTraffic(): String = client.lastTrafficJson
+
+    private fun handleFenceConfig(id: String, rawData: JsonElement?, callback: (String?) -> Unit) {
+        configExecutor.execute {
+            extractGeneration(rawData)?.let { fencedGeneration.accumulateAndGet(it, ::maxOf) }
+            val payload = JsonObject().apply { addProperty("applied", appliedGeneration.get()) }
+            callback(ConcordActionMapper.actionOk(id, "fenceConfig", payload))
+        }
+    }
+
+    private fun handleConfigMutation(
+        id: String,
+        method: String,
+        data: String,
+        rawData: JsonElement?,
+        callback: (String?) -> Unit,
+    ) {
+        configExecutor.execute {
+            val gen = extractGeneration(rawData)
+            val staleRefusal = gen?.let(::checkGenerationRefusal)
+            if (staleRefusal != null) {
+                callback(ConcordActionMapper.actionOk(id, method, JsonPrimitive(staleRefusal)))
+                return@execute
+            }
+            val request = ConcordActionMapper.toJsonRpc(data)
+                ?: return@execute callback(ConcordActionMapper.actionError(id, method, "invalid $method"))
+            val raw = client.sendRpcSync(request)
+                ?: return@execute callback(ConcordActionMapper.actionError(id, method, "${request.rpcMethod} timed out"))
+            if (ConcordActionMapper.extractRpcError(raw) == null && gen != null) {
+                advanceAppliedGeneration(gen)
+            }
+            callback(ConcordActionMapper.fromJsonRpcResponse(request, raw))
+        }
+    }
+
+    private fun dispatchMappedAction(
+        id: String,
+        method: String,
+        data: String,
+        rawData: JsonElement?,
+        callback: (String?) -> Unit,
+    ) {
+        val request = ConcordActionMapper.toJsonRpc(data)
+            ?: return callback(ConcordActionMapper.actionError(id, method, "unsupported by concord: $method"))
+        client.sendRpc(request) { raw ->
+            val err = ConcordActionMapper.extractRpcError(raw)
+            if (err != null) {
+                Logger.w("ConcordAdapter", "RPC $method failed: $err")
+            }
+            when (request.actionMethod) {
+                "initClash" -> if (err == null) {
+                    initialized = true
+                    client.lastInitParams = ConcordActionMapper.mapInitParams(rawData)
+                    client.runAsync { client.subscribeTrafficWatch() }
+                }
+                "shutdown" -> {
+                    initialized = false
+                    clearPlatformHost()
+                    client.runAsync { client.shutdownSession() }
+                }
+            }
+            callback(
+                ConcordActionMapper.fromJsonRpcResponse(request, raw) { order ->
+                    lastGroupOrder = order
+                },
+            )
+        }
+    }
+
+    private fun handleDelayRun(id: String, rawData: JsonElement?, callback: (String?) -> Unit) {
+        val actionJson = JsonObject().apply {
+            addProperty("id", id.ifEmpty { client.nextId("delay-run") })
+            addProperty("method", "testGroups")
+            if (rawData != null) add("data", rawData)
+        }.toString()
+        val req = ConcordActionMapper.toJsonRpc(actionJson)
+            ?: return callback(ConcordActionMapper.actionOk(id, "testGroups", JsonPrimitive("[]")))
+        client.runDelayStream(req, delayRunTimeoutSeconds) { out ->
+            callback(ConcordActionMapper.actionOk(id, "testGroups", JsonPrimitive(out.toString())))
+        }
+    }
+
+    @Suppress("CyclomaticComplexMethod")
+    private fun handleLocalAction(id: String, method: String): String? = when (method) {
+        "getIsInit" -> ConcordActionMapper.actionOk(id, method, JsonPrimitive(initialized))
+        "queryProxyGroupOrder" -> {
+            val arr = JsonArray().apply { lastGroupOrder.forEach(::add) }
+            ConcordActionMapper.actionOk(id, method, JsonPrimitive(arr.toString()))
+        }
+        "getTraffic" -> ConcordActionMapper.actionOk(id, method, JsonPrimitive(client.lastTrafficJson))
+        "getTotalTraffic" -> ConcordActionMapper.actionOk(id, method, JsonPrimitive(client.lastTotalTrafficJson))
+        "getConnections" -> ConcordActionMapper.actionOk(id, method, JsonPrimitive(client.lastConnectionsJson))
+        "subscribeConnections" -> {
+            client.subscribeConnections()
+            ConcordActionMapper.actionOk(id, method, JsonPrimitive(true))
+        }
+        "unsubscribeConnections" -> {
+            client.unsubscribeConnections()
+            ConcordActionMapper.actionOk(id, method, JsonPrimitive(true))
+        }
+        "startLog" -> {
+            client.subscribeLogs()
+            ConcordActionMapper.actionOk(id, method, JsonPrimitive(""))
+        }
+        "stopLog" -> {
+            client.unsubscribeLogs()
+            ConcordActionMapper.actionOk(id, method, JsonPrimitive(""))
+        }
+        "getDnsQueries" -> ConcordActionMapper.actionOk(id, method, JsonPrimitive("[]"))
+        "clearDnsQueries" -> ConcordActionMapper.actionOk(id, method, JsonPrimitive(true))
+        "setLogFilePath", "setLogcatLevel", "setFileLevel", "setFileEnabled", "forwardHostLog" ->
+            ConcordActionMapper.actionOk(id, method, JsonPrimitive(""))
+        else -> null
+    }
+
+    private fun installPlatformHost(bridge: CoreTunBridge): Int =
+        transport.setPlatformHost(object : PlatformHost {
+            override fun protect(fd: Int): Boolean = bridge.protect(fd)
+
+            override fun resolveUid(protocol: Int, source: String, target: String): Int {
+                val resolved = bridge.resolverProcess(protocol, source, target, -1)
+                val uid = resolved.substringBefore('\n').toIntOrNull() ?: -1
+                val pkg = resolved.substringAfter('\n', "")
+                if (uid >= 0) {
+                    if (pkg.isNotEmpty()) uidPackages[uid] = pkg else uidPackages.remove(uid)
+                }
+                return uid
+            }
+
+            override fun resolvePackage(uid: Int): String = uidPackages[uid].orEmpty()
+        })
+
+    private fun sendTunStopBestEffort() {
+        val req = ConcordActionMapper.buildRpc(client.nextId("tun-stop"), "tunStop", "tun.stop", JsonObject())
+        client.sendRpcSync(req, timeoutSeconds = TUN_STOP_TIMEOUT_SECONDS)
+    }
+
+    private fun clearPlatformHost() {
+        runCatching { transport.setPlatformHost(null) }
+        uidPackages.clear()
+    }
+
+    private fun emitCoreEvent(type: String, data: JsonElement) {
+        val listener = eventListener ?: return
+        val payload = JsonObject().apply {
+            addProperty("type", type)
+            add("data", data)
+        }.toString()
+        runCatching { listener(payload) }
+            .onFailure { err -> Logger.e("ConcordAdapter", "eventListener failed: ${err.javaClass.simpleName}") }
+    }
+
+    private fun checkGenerationRefusal(gen: Long): String? {
+        val applied = appliedGeneration.get()
+        if (gen <= applied) return "stale generation $gen ≤ $applied"
+        val fenced = fencedGeneration.get()
+        if (gen < fenced) return "stale generation $gen < $fenced (fenced)"
+        return null
+    }
+
+    private fun advanceAppliedGeneration(gen: Long) {
+        appliedGeneration.accumulateAndGet(gen, ::maxOf)
+    }
+
+    private fun extractGeneration(rawData: JsonElement?): Long? {
+        val obj = when {
+            rawData == null -> null
+            rawData.isJsonObject -> rawData.asJsonObject
+            rawData.isJsonPrimitive && rawData.asJsonPrimitive.isString -> parseObject(rawData.asString)
+            else -> null
+        }
+        return obj?.get("generation")?.takeIf { it.isJsonPrimitive }?.asLong
+    }
+
+    private fun parseElement(json: String) =
+        runCatching { JsonParser.parseString(json) }.getOrNull()
+
+    private fun parseObject(json: String): JsonObject? =
+        parseElement(json)?.takeIf { it.isJsonObject }?.asJsonObject
+
+    companion object {
+        private const val TUN_STOP_TIMEOUT_SECONDS = 3L
+    }
+}
