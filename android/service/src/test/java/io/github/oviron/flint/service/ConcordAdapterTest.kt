@@ -663,6 +663,20 @@ class ConcordAdapterTest {
         ).asJsonObject
         assertEquals(0, emptyErr.get("code").asInt)
         assertEquals("", emptyErr.get("data").asString)
+
+        // Malformed rule.list result (rules is an object, not an array) must still invoke callback with "".
+        transport.onSend.set { session, msg ->
+            val obj = JsonParser.parseString(msg).asJsonObject
+            val id = obj.get("id")?.asString ?: return@set
+            if (obj.get("method").asString == "rule.list") {
+                transport.emit(session, """{"jsonrpc":"2.0","id":"$id","result":{"rules":{}}}""")
+            }
+        }
+        val badRules = JsonParser.parseString(
+            awaitReply { cb -> adapter.invokeAction("""{"id":"p10","method":"probeCurrentProxyIp","data":"rule"}""", cb) },
+        ).asJsonObject
+        assertEquals(0, badRules.get("code").asInt)
+        assertEquals("", badRules.get("data").asString)
         transport.shutdown()
     }
 

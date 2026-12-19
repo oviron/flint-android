@@ -138,11 +138,6 @@ class ConcordCoreAdapter(
             client.lastInitParams = initParams
             client.onCoreInitialized()
 
-            val staleBeforeApply = gen?.let(::checkGenerationRefusal)
-            if (staleBeforeApply != null) {
-                callback(staleBeforeApply)
-                return@execute
-            }
             val applyReq = ConcordActionMapper.buildRpc(
                 client.nextId("quick-apply"),
                 "setupConfig",
@@ -381,8 +376,12 @@ class ConcordCoreAdapter(
             val rules = raw
                 .takeIf { ConcordActionMapper.extractRpcError(it) == null }
                 ?.let(::parseObject)
-                ?.getAsJsonObject("result")
-                ?.getAsJsonArray("rules")
+                ?.get("result")
+                ?.takeIf { it.isJsonObject }
+                ?.asJsonObject
+                ?.get("rules")
+                ?.takeIf { it.isJsonArray }
+                ?.asJsonArray
             if (rules == null) {
                 callback(ConcordActionMapper.actionOk(id, "probeCurrentProxyIp", JsonPrimitive("")))
                 return@sendRpc
