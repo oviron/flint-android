@@ -190,7 +190,7 @@ object ConcordActionMapper {
                 actionOk(request.id, request.actionMethod, cfg)
             }
 
-            "resetTraffic", "updateExternalProvider" ->
+            "resetTraffic", "updateExternalProvider", "sideLoadExternalProvider" ->
                 actionOk(request.id, request.actionMethod, JsonPrimitive(""))
 
             "queryExternalProviders" ->

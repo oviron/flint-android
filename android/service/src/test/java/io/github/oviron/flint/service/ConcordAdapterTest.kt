@@ -748,4 +748,26 @@ class ConcordAdapterTest {
         assertTrue(malformed.get("data").asBoolean)
         transport.shutdown()
     }
+
+    @Test
+    fun `deleteFile removes existing file and succeeds cleanly when missing`() {
+        val transport = FakeTransport()
+        val adapter = ConcordCoreAdapter(transport, syncTimeoutSeconds = 2L)
+        val tmp = java.io.File.createTempFile("flint-del-test", ".tmp")
+        assertTrue(tmp.exists())
+
+        val del = JsonParser.parseString(
+            awaitReply { cb -> adapter.invokeAction("""{"id":"d1","method":"deleteFile","data":"${tmp.absolutePath}"}""", cb) },
+        ).asJsonObject
+        assertEquals(0, del.get("code").asInt)
+        assertEquals("", del.get("data").asString)
+        assertFalse(tmp.exists())
+
+        val missing = JsonParser.parseString(
+            awaitReply { cb -> adapter.invokeAction("""{"id":"d2","method":"deleteFile","data":"${tmp.absolutePath}"}""", cb) },
+        ).asJsonObject
+        assertEquals(0, missing.get("code").asInt)
+        assertEquals("", missing.get("data").asString)
+        transport.shutdown()
+    }
 }

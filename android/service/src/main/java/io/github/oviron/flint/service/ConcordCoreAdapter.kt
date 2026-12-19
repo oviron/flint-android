@@ -94,6 +94,7 @@ class ConcordCoreAdapter(
                 handleForwardHostLog(rawData)
                 callback(ConcordActionMapper.actionOk(id, method, JsonPrimitive(true)))
             }
+            method == "deleteFile" -> handleDeleteFile(id, rawData, callback)
             method == "setupConfig" || method == "updateConfig" ->
                 handleConfigMutation(id, method, data, rawData, callback)
             else -> dispatchMappedAction(id, method, data, rawData, callback)
@@ -517,6 +518,23 @@ class ConcordCoreAdapter(
 
     private fun advanceAppliedGeneration(gen: Long) {
         appliedGeneration.accumulateAndGet(gen, ::maxOf)
+    }
+
+    private fun handleDeleteFile(id: String, rawData: JsonElement?, callback: (String?) -> Unit) {
+        val path = rawData?.takeIf { it.isJsonPrimitive }?.asString?.trim().orEmpty()
+        if (path.isEmpty()) {
+            callback(ConcordActionMapper.actionError(id, "deleteFile", "empty path"))
+            return
+        }
+        val target = java.io.File(path)
+        val err = runCatching {
+            if (target.exists() && !target.delete()) "failed to delete $path" else ""
+        }.getOrElse { it.message ?: it.javaClass.simpleName }
+        if (err.isEmpty()) {
+            callback(ConcordActionMapper.actionOk(id, "deleteFile", JsonPrimitive("")))
+        } else {
+            callback(ConcordActionMapper.actionError(id, "deleteFile", err))
+        }
     }
 
     private fun handleForwardHostLog(rawData: JsonElement?) {

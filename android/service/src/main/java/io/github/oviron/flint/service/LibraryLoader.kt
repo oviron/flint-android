@@ -21,9 +21,13 @@ object LibraryLoader {
         if (tryLoad(context, adapter)) return
         // Fall back to Mihomo (respecting its verified ActiveLibs pointer) if Concord fails to load.
         if (adapter === ConcordAdapter) {
-            Logger.e("LibraryLoader", "concord load failed (${adapter.loadFailureReason()}); falling back to mihomo")
+            val concordReason = adapter.loadFailureReason()
+            Logger.e("LibraryLoader", "concord load failed ($concordReason); falling back to mihomo")
             CoreRegistry.use(MihomoAdapter)
             if (tryLoad(context, MihomoAdapter)) return
+            throw IllegalStateException(
+                "concord.load failed ($concordReason); mihomo.load failed (${MihomoAdapter.loadFailureReason()})",
+            )
         }
         throw IllegalStateException("${adapter.label}.load failed (${adapter.loadFailureReason()})")
     }
