@@ -44,6 +44,7 @@ class CoreFailedCard extends ConsumerWidget {
       running: ref.watch(runningCoreProvider).value,
       bundledVersions:
           ref.watch(libraryBundledVersionsProvider).value ?? const {},
+      selectedEngine: ref.watch(selectedEngineProvider).value,
     );
     final downloaded = ref.watch(activeLibraryDirsProvider).value?[label];
     return EventCard(

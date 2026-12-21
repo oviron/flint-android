@@ -41,12 +41,15 @@ class ConcordActionMapperTest {
     fun `maps setupConfig to config_apply with selection and options_testUrl`() {
         val req = ConcordActionMapper.toJsonRpc(
             """{"id":"2","method":"setupConfig","data":"{\"selected-map\":{\"VPN\":\"DE\"},\"test-url\":\"https://example.com\"}"}""",
+            defaultConfigPath = "/tmp/config.yaml",
         )!!
         val rpc = JsonParser.parseString(req.jsonRpc).asJsonObject
         assertEquals("config.apply", rpc.get("method").asString)
         val params = rpc.getAsJsonObject("params")
-        assertEquals("DE", params.getAsJsonObject("selection").get("VPN").asString)
-        assertEquals("https://example.com", params.getAsJsonObject("options").get("testUrl").asString)
+        val whole = params.getAsJsonObject("source").getAsJsonObject("whole")
+        assertEquals("/tmp/config.yaml", whole.get("path").asString)
+        assertEquals("DE", whole.getAsJsonObject("selection").get("VPN").asString)
+        assertEquals("https://example.com", whole.getAsJsonObject("options").get("testUrl").asString)
         assertNull(params.get("profile"))
 
         val ok = JsonParser.parseString(
@@ -353,20 +356,79 @@ class ConcordActionMapperTest {
         )
         for (method in stringMethods) {
             val req = ConcordActionMapper.toJsonRpc("""{"id":"s-$method","method":"$method","data":""}""")!!
+            val resultJson = if (method == "getProxies") {
+                """{"order":[],"groups":[],"nodes":[]}"""
+            } else {
+                """{}"""
+            }
             val env = JsonParser.parseString(
-                ConcordActionMapper.fromJsonRpcResponse(req, """{"jsonrpc":"2.0","id":"s-$method","result":{}}"""),
+                ConcordActionMapper.fromJsonRpcResponse(req, """{"jsonrpc":"2.0","id":"s-$method","result":$resultJson}"""),
             ).asJsonObject
             assertTrue("$method must return String data", env.get("data").asJsonPrimitive.isString)
         }
 
+        val badProxiesReq = ConcordActionMapper.toJsonRpc("""{"id":"bad-p","method":"getProxies","data":""}""")!!
+        val badProxiesEnv = JsonParser.parseString(
+            ConcordActionMapper.fromJsonRpcResponse(badProxiesReq, """{"jsonrpc":"2.0","id":"bad-p","result":{}}"""),
+        ).asJsonObject
+        assertEquals(-1, badProxiesEnv.get("code").asInt)
+
         val cfgReq = ConcordActionMapper.toJsonRpc("""{"id":"c-cfg","method":"getConfig","data":"/tmp/a.yaml"}""")!!
+        assertEquals("profile.inspect", cfgReq.rpcMethod)
+        val cfgParams = JsonParser.parseString(cfgReq.jsonRpc).asJsonObject.getAsJsonObject("params")
+        assertTrue("getConfig must request full=true", cfgParams.get("full").asBoolean)
         val cfgEnv = JsonParser.parseString(
             ConcordActionMapper.fromJsonRpcResponse(
                 cfgReq,
-                """{"jsonrpc":"2.0","id":"c-cfg","result":{"config":{"rules":["MATCH,DIRECT"]}}}""",
+                """{"jsonrpc":"2.0","id":"c-cfg","result":{"config":{"proxies":[{"name":"a"}],"proxy-groups":[{"name":"g"}],"sub-rules":{"s":["MATCH,g"]},"rules":["MATCH,DIRECT"]}}}""",
             ),
         ).asJsonObject
         assertTrue("getConfig must return JsonObject data", cfgEnv.get("data").isJsonObject)
-        assertTrue("getConfig must copy rules -> rule", cfgEnv.getAsJsonObject("data").has("rule"))
+        val cfgData = cfgEnv.getAsJsonObject("data")
+        assertTrue("getConfig must copy rules -> rule", cfgData.has("rule"))
+        assertEquals(1, cfgData.getAsJsonArray("proxies").size())
+        assertEquals(1, cfgData.getAsJsonArray("proxy-groups").size())
+        assertEquals(1, cfgData.getAsJsonObject("sub-rules").getAsJsonArray("s").size())
+
+        val badCfgEnv = JsonParser.parseString(
+            ConcordActionMapper.fromJsonRpcResponse(
+                cfgReq,
+                """{"jsonrpc":"2.0","id":"c-cfg","result":{}}""",
+            ),
+        ).asJsonObject
+        assertEquals(-1, badCfgEnv.get("code").asInt)
+
+        val lightCfgEnv = JsonParser.parseString(
+            ConcordActionMapper.fromJsonRpcResponse(
+                cfgReq,
+                """{"jsonrpc":"2.0","id":"c-cfg","result":{"proxies":2,"proxyGroups":1,"rules":3,"config":{"proxies":null,"proxy-groups":null,"rule":null}}}""",
+            ),
+        ).asJsonObject
+        assertEquals(-1, lightCfgEnv.get("code").asInt)
+    }
+
+    @Test
+    fun forwardsGenerationInSetupAndUpdateParams() {
+        val setupReq = ConcordActionMapper.toJsonRpc(
+            """{"id":"g1","method":"setupConfig","data":{"generation":7,"test-url":"https://example.invalid"}}""",
+            defaultConfigPath = "/data/user/0/io.github.oviron.flint.dev/files/config.yaml",
+        )!!
+        val setupParams = JsonParser.parseString(setupReq.jsonRpc).asJsonObject.getAsJsonObject("params")
+        assertEquals(7L, setupParams.get("generation").asLong)
+        val whole = setupParams.getAsJsonObject("source").getAsJsonObject("whole")
+        assertEquals(
+            "/data/user/0/io.github.oviron.flint.dev/files/config.yaml",
+            whole.get("path").asString,
+        )
+        assertEquals(
+            "https://example.invalid",
+            whole.getAsJsonObject("options").get("testUrl").asString,
+        )
+
+        val updateReq = ConcordActionMapper.toJsonRpc(
+            """{"id":"g2","method":"updateConfig","data":{"generation":8,"allow-lan":true}}""",
+        )!!
+        val updateParams = JsonParser.parseString(updateReq.jsonRpc).asJsonObject.getAsJsonObject("params")
+        assertEquals(8L, updateParams.get("generation").asLong)
     }
 }

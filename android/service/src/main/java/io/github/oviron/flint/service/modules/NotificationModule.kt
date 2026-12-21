@@ -13,6 +13,7 @@ import io.github.oviron.flint.common.activeLaunchIntent
 import io.github.oviron.flint.common.appLocale
 import io.github.oviron.flint.common.isLiveUpdateSupported
 import io.github.oviron.flint.common.isPirateIconEnabled
+import io.github.oviron.flint.common.isScreenOn
 import io.github.oviron.flint.common.liveUpdateLook
 import io.github.oviron.flint.common.quickIntent
 import io.github.oviron.flint.common.screenOnFlow
@@ -71,7 +72,10 @@ class NotificationModule(private val service: Service) : Module() {
         service.startForeground(build(first.toExtendedOrBlank(service.isPirateIconEnabled())))
         scope.launch {
             notificationRefreshFlow(
-                service.screenOnFlow(), RemoteService.session.notificationParams, TICK_MS
+                service.screenOnFlow(),
+                RemoteService.session.notificationParams,
+                TICK_MS,
+                isScreenInteractive = { service.isScreenOn() },
             ).map { it.toExtended(service.isPirateIconEnabled()) }
                 .distinctUntilChanged()
                 .collect { extended ->

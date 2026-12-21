@@ -35,6 +35,8 @@ private object LibraryMethod {
     const val CLEAR_LOAD_FAILURE = "clearLoadFailure"
     const val DELETE_INSTALLED = "deleteInstalled"
     const val RUNNING_CORE = "runningCore"
+    const val SELECTED_ENGINE = "selectedEngine"
+    const val SET_SELECTED_ENGINE = "setSelectedEngine"
 }
 
 class LibraryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
@@ -100,6 +102,25 @@ class LibraryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             LibraryMethod.RUNNING_CORE -> scope.launch {
                 val info = Service.loadedCore()
                 withContext(Dispatchers.Main) { result.success(info) }
+            }
+
+            LibraryMethod.SELECTED_ENGINE -> scope.launch {
+                val engine = ActiveLibs.selectedEngine(
+                    applicationContext,
+                    ActiveLibs.defaultEngineForPackage(applicationContext.packageName),
+                )
+                withContext(Dispatchers.Main) { result.success(engine) }
+            }
+
+            LibraryMethod.SET_SELECTED_ENGINE -> {
+                val label = call.argument<String>("label")
+                if (label != ActiveLibs.CONCORD && label != ActiveLibs.MIHOMO) {
+                    result.error("invalid_arg", "Unknown core label: $label", null)
+                } else {
+                    written(result) {
+                        ActiveLibs.setSelectedEngine(applicationContext, label)
+                    }
+                }
             }
 
             LibraryMethod.DELETE_INSTALLED -> {

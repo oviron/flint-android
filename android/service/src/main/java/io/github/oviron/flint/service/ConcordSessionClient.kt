@@ -29,6 +29,8 @@ internal class ConcordSessionClient(
     private val syncTimeoutSeconds: Long = 10L,
     private val clientVersion: String = "1.0.2",
     private val onCoreEvent: (type: String, data: JsonElement) -> Unit,
+    private val wantBackgroundLogs: () -> Boolean = { false },
+    private val onBackgroundLog: (level: String, payload: String) -> Unit = { _, _ -> },
 ) {
     private class PendingCall(
         val callback: (String) -> Unit,
@@ -268,19 +270,30 @@ internal class ConcordSessionClient(
 
     fun subscribeLogs() {
         wantLogs.set(true)
-        val state = acquireSession() ?: return
-        subscribeLogsOn(state)
+        refreshLogSubscription()
     }
 
     fun unsubscribeLogs() {
         wantLogs.set(false)
-        val state = activeSession ?: return
-        val reqId = synchronized(state) {
-            state.logSubId = null
-            state.logReqId.also { state.logReqId = null }
-        }
-        sendCancel(state, reqId)
+        refreshLogSubscription()
     }
+
+    fun refreshLogSubscription() {
+        if (needsLogStream()) {
+            val state = acquireSession() ?: return
+            subscribeLogsOn(state)
+        } else {
+            val state = activeSession ?: return
+            val reqId = synchronized(state) {
+                if (needsLogStream()) return@synchronized null
+                state.logSubId = null
+                state.logReqId.also { state.logReqId = null }
+            }
+            sendCancel(state, reqId)
+        }
+    }
+
+    private fun needsLogStream(): Boolean = wantLogs.get() || wantBackgroundLogs()
 
     fun shutdownSession() {
         wantTraffic.set(false)
@@ -463,7 +476,7 @@ internal class ConcordSessionClient(
     private fun restoreSubscriptions(state: SessionState) {
         if (wantTraffic.get()) subscribeTrafficOn(state)
         if (wantConnections.get()) subscribeConnectionsOn(state)
-        if (wantLogs.get()) subscribeLogsOn(state)
+        if (needsLogStream()) subscribeLogsOn(state)
         if (wantDns.get()) subscribeDnsOn(state)
     }
 
@@ -556,7 +569,7 @@ internal class ConcordSessionClient(
 
     private fun subscribeLogsOn(state: SessionState) {
         synchronized(state) {
-            if (state.logReqId != null || !wantLogs.get() || state.closed.get()) return
+            if (state.logReqId != null || !needsLogStream() || state.closed.get()) return
             val req = ConcordActionMapper.buildRpc(
                 id = nextId("log-watch"),
                 actionMethod = "logWatch",
@@ -581,7 +594,7 @@ internal class ConcordSessionClient(
                             state.logReqId = null
                             return@synchronized
                         }
-                        if (!wantLogs.get()) {
+                        if (!needsLogStream()) {
                             sendCancel(state, req.id)
                             state.logReqId = null
                             return@synchronized
@@ -693,6 +706,11 @@ internal class ConcordSessionClient(
                 }
             }
             state.delayStreams.containsKey(sub) -> dispatchDelayBatch(state, sub, data)
+            else -> {
+                // An event may arrive before `onRawResponse` records its `sub` id (or during resync).
+                // Return credit so the server window cannot drain to zero and stall the stream.
+                replenishCredit(state, sub)
+            }
         }
     }
 
@@ -728,7 +746,15 @@ internal class ConcordSessionClient(
     private fun dispatchLogBatch(data: JsonArray?) {
         data?.forEach { el ->
             el.takeIf { it.isJsonObject }?.asJsonObject?.let { entry ->
-                onCoreEvent("log", toDartLog(entry))
+                val dartLog = toDartLog(entry)
+                val level = dartLog.get("LogLevel")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
+                val payload = dartLog.get("Payload")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
+                if (wantBackgroundLogs()) {
+                    onBackgroundLog(level, payload)
+                }
+                if (wantLogs.get()) {
+                    onCoreEvent("log", dartLog)
+                }
             }
         }
     }

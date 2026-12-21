@@ -18,7 +18,12 @@ class NotificationTickerTest {
         val params = MutableStateFlow<String?>("p")
         val emissions = mutableListOf<String>()
         val job = launch {
-            notificationRefreshFlow(screen, params, tick).collect { emissions.add(it) }
+            notificationRefreshFlow(
+                screen,
+                params,
+                tick,
+                isScreenInteractive = { screen.value },
+            ).collect { emissions.add(it) }
         }
         advanceTimeBy(tick * 3 + 1)
         job.cancel()
@@ -32,7 +37,12 @@ class NotificationTickerTest {
         val params = MutableStateFlow<String?>("p")
         val emissions = mutableListOf<String>()
         val job = launch {
-            notificationRefreshFlow(screen, params, tick).collect { emissions.add(it) }
+            notificationRefreshFlow(
+                screen,
+                params,
+                tick,
+                isScreenInteractive = { false },
+            ).collect { emissions.add(it) }
         }
         advanceTimeBy(tick * 10)
         // Exactly the single onStart emission that backs startForeground.
@@ -46,7 +56,12 @@ class NotificationTickerTest {
         val params = MutableStateFlow<String?>("a")
         val emissions = mutableListOf<String>()
         val job = launch {
-            notificationRefreshFlow(screen, params, tick).collect { emissions.add(it) }
+            notificationRefreshFlow(
+                screen,
+                params,
+                tick,
+                isScreenInteractive = { false },
+            ).collect { emissions.add(it) }
         }
         advanceTimeBy(tick * 2)
         params.value = "b"
@@ -61,7 +76,12 @@ class NotificationTickerTest {
         val params = MutableStateFlow<String?>("p")
         val emissions = mutableListOf<String>()
         val job = launch {
-            notificationRefreshFlow(screen, params, tick).collect { emissions.add(it) }
+            notificationRefreshFlow(
+                screen,
+                params,
+                tick,
+                isScreenInteractive = { screen.value },
+            ).collect { emissions.add(it) }
         }
         advanceTimeBy(tick + 1)
         val whileOn = emissions.size
@@ -81,7 +101,12 @@ class NotificationTickerTest {
         val params = MutableStateFlow<String?>(null)
         val emissions = mutableListOf<String>()
         val job = launch {
-            notificationRefreshFlow(screen, params, tick).collect { emissions.add(it) }
+            notificationRefreshFlow(
+                screen,
+                params,
+                tick,
+                isScreenInteractive = { screen.value },
+            ).collect { emissions.add(it) }
         }
         advanceTimeBy(tick * 3)
         assertEquals(0, emissions.size)

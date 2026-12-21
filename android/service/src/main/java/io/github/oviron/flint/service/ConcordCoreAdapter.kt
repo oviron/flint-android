@@ -51,11 +51,17 @@ class ConcordCoreAdapter(
         Thread(runnable, "concord-config-mutator").apply { isDaemon = true }
     }
 
+    private val logSink = ConcordLogSink()
+
     private val client = ConcordSessionClient(
         transport = transport,
         syncTimeoutSeconds = syncTimeoutSeconds,
         clientVersion = clientVersion,
         onCoreEvent = { type, data -> emitCoreEvent(type, data) },
+        wantBackgroundLogs = { logSink.wantsCoreLogs() },
+        onBackgroundLog = { level, payload ->
+            logSink.writeCoreLog(ConcordLogSink.levelFromName(level), payload)
+        },
     )
 
     override fun load(dir: String) {
@@ -84,7 +90,7 @@ class ConcordCoreAdapter(
         val method = actionObj?.get("method")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
         val rawData = actionObj?.get("data")
 
-        val localReply = handleLocalAction(id, method)
+        val localReply = handleLocalAction(id, method, rawData)
         when {
             localReply != null -> callback(localReply)
             method == "fenceConfig" -> handleFenceConfig(id, rawData, callback)
@@ -143,7 +149,7 @@ class ConcordCoreAdapter(
                 client.nextId("quick-apply"),
                 "setupConfig",
                 "config.apply",
-                ConcordActionMapper.mapSetupParams(setupElement),
+                ConcordActionMapper.mapSetupParams(setupElement, defaultConfigPath()),
             )
             val applyResp = client.sendRpcSync(applyReq)
             if (applyResp == null) {
@@ -151,8 +157,9 @@ class ConcordCoreAdapter(
                 return@execute
             }
             val applyError = ConcordActionMapper.extractRpcError(applyResp)
-            if (applyError == null && gen != null) {
-                advanceAppliedGeneration(gen)
+            if (applyError == null) {
+                logApplyWarnings(applyResp)
+                if (gen != null) advanceAppliedGeneration(gen)
             }
             callback(applyError.orEmpty())
         }
@@ -238,10 +245,52 @@ class ConcordCoreAdapter(
 
     private fun handleFenceConfig(id: String, rawData: JsonElement?, callback: (String?) -> Unit) {
         configExecutor.execute {
-            extractGeneration(rawData)?.let { fencedGeneration.accumulateAndGet(it, ::maxOf) }
-            val payload = JsonObject().apply { addProperty("applied", appliedGeneration.get()) }
+            val gen = extractGeneration(rawData) ?: 0L
+            val req = ConcordActionMapper.buildRpc(
+                id = client.nextId("fence"),
+                actionMethod = "fenceConfig",
+                rpcMethod = "config.fence",
+                params = JsonObject().apply { addProperty("generation", gen) },
+            )
+            val raw = client.sendRpcSync(req)
+            val rpcObj = raw?.let(::parseObject)
+            val errorObj = rpcObj?.get("error")?.takeIf { it.isJsonObject }?.asJsonObject
+            val resultObj = rpcObj?.get("result")?.takeIf { it.isJsonObject }?.asJsonObject
+            val applied = when {
+                resultObj != null -> {
+                    val coreApplied = resultObj.get("applied")
+                        ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
+                        ?.let { runCatching { it.asLong }.getOrNull() }
+                        ?: appliedGeneration.get()
+                    val coreFenced = resultObj.get("fenced")
+                        ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
+                        ?.let { runCatching { it.asLong }.getOrNull() }
+                        ?: gen
+                    appliedGeneration.set(coreApplied)
+                    fencedGeneration.accumulateAndGet(coreFenced, ::maxOf)
+                    coreApplied
+                }
+                errorObj != null && isMethodNotFound(errorObj) -> {
+                    fencedGeneration.accumulateAndGet(gen, ::maxOf)
+                    appliedGeneration.get()
+                }
+                else -> {
+                    val msg = errorObj?.get("message")?.takeIf { it.isJsonPrimitive }?.asString
+                        ?: "config.fence failed"
+                    callback(ConcordActionMapper.actionError(id, "fenceConfig", msg))
+                    return@execute
+                }
+            }
+            val payload = JsonObject().apply { addProperty("applied", applied) }
             callback(ConcordActionMapper.actionOk(id, "fenceConfig", payload))
         }
+    }
+
+    private fun isMethodNotFound(errorObj: JsonObject): Boolean {
+        val code = errorObj.get("code")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
+            ?.let { runCatching { it.asInt }.getOrNull() }
+        val message = errorObj.get("message")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
+        return code == JSON_RPC_METHOD_NOT_FOUND || message.contains("method not found", ignoreCase = true)
     }
 
     private fun handleConfigMutation(
@@ -258,12 +307,13 @@ class ConcordCoreAdapter(
                 callback(ConcordActionMapper.actionOk(id, method, JsonPrimitive(staleRefusal)))
                 return@execute
             }
-            val request = ConcordActionMapper.toJsonRpc(data)
+            val request = ConcordActionMapper.toJsonRpc(data, defaultConfigPath())
                 ?: return@execute callback(ConcordActionMapper.actionError(id, method, "invalid $method"))
             val raw = client.sendRpcSync(request)
                 ?: return@execute callback(ConcordActionMapper.actionError(id, method, "${request.rpcMethod} timed out"))
-            if (ConcordActionMapper.extractRpcError(raw) == null && gen != null) {
-                advanceAppliedGeneration(gen)
+            if (ConcordActionMapper.extractRpcError(raw) == null) {
+                if (method == "setupConfig") logApplyWarnings(raw)
+                if (gen != null) advanceAppliedGeneration(gen)
             }
             callback(ConcordActionMapper.fromJsonRpcResponse(request, raw))
         }
@@ -276,7 +326,7 @@ class ConcordCoreAdapter(
         rawData: JsonElement?,
         callback: (String?) -> Unit,
     ) {
-        val request = ConcordActionMapper.toJsonRpc(data)
+        val request = ConcordActionMapper.toJsonRpc(data, defaultConfigPath())
             ?: return callback(ConcordActionMapper.actionError(id, method, "unsupported by concord: $method"))
         client.sendRpc(request) { raw ->
             val err = ConcordActionMapper.extractRpcError(raw)
@@ -292,6 +342,7 @@ class ConcordCoreAdapter(
                 "shutdown" -> {
                     initialized = false
                     clearPlatformHost()
+                    logSink.close()
                     client.runAsync { client.shutdownSession() }
                 }
             }
@@ -301,6 +352,29 @@ class ConcordCoreAdapter(
                 },
             )
         }
+    }
+
+    private fun defaultConfigPath(): String {
+        val home = client.lastInitParams?.get("home")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
+        return if (home.isNotEmpty()) "$home/config.yaml" else ""
+    }
+
+    private fun logApplyWarnings(rawRpcResponse: String) {
+        val warnings = parseObject(rawRpcResponse)
+            ?.get("result")?.takeIf { it.isJsonObject }?.asJsonObject
+            ?.get("warnings")?.takeIf { it.isJsonArray }?.asJsonArray
+            ?: return
+        if (warnings.size() == 0) return
+        // Do not print raw warning messages: fields such as ss-config/vmess-config can include URLs with secrets.
+        val summary = warnings.take(MAX_LOGGED_WARNINGS).joinToString(", ") { el ->
+            val obj = el.takeIf { it.isJsonObject }?.asJsonObject
+            val kind = obj?.get("kind")?.takeIf { it.isJsonPrimitive }?.asString
+            val key = obj?.get("key")?.takeIf { it.isJsonPrimitive }?.asString
+            val path = obj?.get("path")?.takeIf { it.isJsonPrimitive }?.asString
+            listOfNotNull(kind, key, path).filter { it.isNotEmpty() }.joinToString(":").ifEmpty { "warning" }
+        }
+        val suffix = if (warnings.size() > MAX_LOGGED_WARNINGS) ", ..." else ""
+        Logger.w("ConcordAdapter", "config.apply warnings (${warnings.size()}): [$summary$suffix]")
     }
 
     private fun handleDelayRun(id: String, rawData: JsonElement?, callback: (String?) -> Unit) {
@@ -436,7 +510,7 @@ class ConcordCoreAdapter(
     }
 
     @Suppress("CyclomaticComplexMethod")
-    private fun handleLocalAction(id: String, method: String): String? = when (method) {
+    private fun handleLocalAction(id: String, method: String, rawData: JsonElement?): String? = when (method) {
         "getIsInit" -> ConcordActionMapper.actionOk(id, method, JsonPrimitive(initialized))
         "queryProxyGroupOrder" -> {
             val arr = JsonArray().apply { lastGroupOrder.forEach(::add) }
@@ -466,8 +540,37 @@ class ConcordCoreAdapter(
             client.clearDnsQueries()
             ConcordActionMapper.actionOk(id, method, JsonPrimitive(true))
         }
-        "setLogFilePath", "setLogcatLevel", "setFileLevel", "setFileEnabled" ->
+        "setLogFilePath" -> {
+            val path = rawData?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
+            val err = logSink.setLogFilePath(path)
+            if (initialized) client.runAsync { client.refreshLogSubscription() }
+            if (err.isEmpty()) {
+                ConcordActionMapper.actionOk(id, method, JsonPrimitive(""))
+            } else {
+                ConcordActionMapper.actionError(id, method, err)
+            }
+        }
+        "setLogcatLevel" -> {
+            val level = rawData?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asInt
+                ?: ConcordLogSink.LEVEL_INFO
+            logSink.setLogcatLevel(level)
+            if (initialized) client.runAsync { client.refreshLogSubscription() }
             ConcordActionMapper.actionOk(id, method, JsonPrimitive(""))
+        }
+        "setFileLevel" -> {
+            val level = rawData?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asInt
+                ?: ConcordLogSink.LEVEL_INFO
+            logSink.setFileLevel(level)
+            if (initialized) client.runAsync { client.refreshLogSubscription() }
+            ConcordActionMapper.actionOk(id, method, JsonPrimitive(""))
+        }
+        "setFileEnabled" -> {
+            val enabled = rawData?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean
+                ?: false
+            logSink.setFileEnabled(enabled)
+            if (initialized) client.runAsync { client.refreshLogSubscription() }
+            ConcordActionMapper.actionOk(id, method, JsonPrimitive(""))
+        }
         else -> null
     }
 
@@ -548,17 +651,9 @@ class ConcordCoreAdapter(
         val tag = obj.get("tag")?.takeIf { it.isJsonPrimitive }?.asString?.takeIf { it.isNotBlank() } ?: "host"
         val payload = obj.get("payload")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
         // Matches Dart's LogLevel index (0=debug, 1=info, 2=warning, 3=error, 4=silent).
-        // Write directly to android.util.Log: calling Logger.* here recurses back into forwardHostLog.
+        // Logger.kt already wrote this line to logcat, so write to the file sink only.
         val level = obj.get("level")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asInt ?: 1
-        runCatching {
-            when (level) {
-                0 -> android.util.Log.d(tag, payload)
-                2 -> android.util.Log.w(tag, payload)
-                3 -> android.util.Log.e(tag, payload)
-                4 -> Unit
-                else -> android.util.Log.i(tag, payload)
-            }
-        }
+        logSink.writeHostLog(level, tag, payload)
     }
 
     private fun extractGeneration(rawData: JsonElement?): Long? {
@@ -582,5 +677,7 @@ class ConcordCoreAdapter(
         private const val PROBE_URL = "https://ipinfo.io/json"
         private const val PROBE_TIMEOUT_MS = 8_000L
         private const val REJECTED_PROBE_BODY = """{"status":"REJECT"}"""
+        private const val JSON_RPC_METHOD_NOT_FOUND = -32601
+        private const val MAX_LOGGED_WARNINGS = 10
     }
 }

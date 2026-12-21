@@ -61,6 +61,14 @@ object ActiveLibs {
     fun failure(context: Context, label: String): LoadFailure? = of(context).failure(label)
 
     fun clearFailure(context: Context, label: String) = of(context).clearFailure(label)
+
+    fun selectedEngine(context: Context, defaultIfUnset: String): String =
+        of(context).selectedEngine(defaultIfUnset)
+
+    fun setSelectedEngine(context: Context, label: String) = of(context).setSelectedEngine(label)
+
+    fun defaultEngineForPackage(packageName: String): String =
+        if (packageName.endsWith(".canary") || packageName.endsWith(".dev")) CONCORD else MIHOMO
 }
 
 // A selection that :remote could not load: which, why, and when (epoch ms).
@@ -194,10 +202,10 @@ class ActiveLibsFile(private val filesDir: File) {
         json.remove(failedKey(label))
     }
 
-    // :remote could not load [dir]: the next start takes the bundled core, and the UI
-    // learns which selection failed, why and when.
+    // :remote could not load [dir]: drop the pointer only if it still names [dir]
+    // (another process may have switched to a newer core meanwhile), and record why.
     fun markFailed(label: String, dir: String, reason: String) = update { json ->
-        json.remove(label)
+        if (json.string(label) == dir) json.remove(label)
         json.add(
             failedKey(label),
             JsonObject().apply {
@@ -206,6 +214,40 @@ class ActiveLibsFile(private val filesDir: File) {
                 addProperty("at", System.currentTimeMillis())
             },
         )
+    }
+
+    // Returns the active engine label ("concord" or "mihomo").
+    // If unset, resolves once (respecting an existing mihomo pointer when concord has none)
+    // and persists it so a later pointer cleanup on failure never flips the default.
+    fun selectedEngine(defaultIfUnset: String): String {
+        val snapshot = read()
+        snapshot.string(SELECTED_ENGINE)?.takeIf { it == ActiveLibs.CONCORD || it == ActiveLibs.MIHOMO }
+            ?.let { return it }
+        val resolved = if (snapshot.string(ActiveLibs.MIHOMO) != null && snapshot.string(ActiveLibs.CONCORD) == null) {
+            ActiveLibs.MIHOMO
+        } else {
+            validateEngine(defaultIfUnset)
+        }
+        runCatching {
+            update { json ->
+                if (json.string(SELECTED_ENGINE) == null) {
+                    json.addProperty(SELECTED_ENGINE, resolved)
+                }
+            }
+        }
+        return read().string(SELECTED_ENGINE)
+            ?.takeIf { it == ActiveLibs.CONCORD || it == ActiveLibs.MIHOMO }
+            ?: resolved
+    }
+
+    fun setSelectedEngine(label: String) {
+        val valid = validateEngine(label)
+        update { json -> json.addProperty(SELECTED_ENGINE, valid) }
+    }
+
+    private fun validateEngine(label: String): String = when (label) {
+        ActiveLibs.CONCORD, ActiveLibs.MIHOMO -> label
+        else -> throw IllegalArgumentException("Unknown core label: $label")
     }
 
     fun failure(label: String): LoadFailure? {
@@ -220,6 +262,7 @@ class ActiveLibsFile(private val filesDir: File) {
     private companion object {
         const val LIBS_DIR = "libs"
         const val VERIFIED = "verified"
+        const val SELECTED_ENGINE = "selectedEngine"
         const val LOCK_FILE = "active-libs.lock"
         const val TMP = ".tmp"
 

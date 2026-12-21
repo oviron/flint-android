@@ -17,7 +17,12 @@ object LibraryLoader {
     @Synchronized
     fun load(context: Context) {
         if (attempted) return
-        val adapter = CoreRegistry.current
+        val selected = ActiveLibs.selectedEngine(
+            context,
+            ActiveLibs.defaultEngineForPackage(context.packageName),
+        )
+        val adapter = CoreRegistry.forLabel(selected)
+        CoreRegistry.use(adapter)
         if (tryLoad(context, adapter)) return
         // Fall back to Mihomo (respecting its verified ActiveLibs pointer) if Concord fails to load.
         if (adapter === ConcordAdapter) {

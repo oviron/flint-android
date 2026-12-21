@@ -11,6 +11,7 @@ import 'package:flint/ui/ui_host.dart';
 import 'package:flint/core/core.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/providers/port_taken.dart';
 import 'package:flint/manager/core_log_settings.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/profile_routing/rule_lists.dart';
@@ -169,6 +170,13 @@ class _CoreContainerState extends ConsumerState<CoreManager>
   @override
   void onLog(Log log) {
     ref.read(logsProvider.notifier).addLog(log);
+    if (log.logLevel == LogLevel.error && isListenerBindConflict(log.payload)) {
+      final port = mixedPortFromBindConflict(log.payload);
+      if (port != null && port > 0) {
+        ref.read(portTakenProvider.notifier).set(port);
+        return;
+      }
+    }
     if (log.logLevel == LogLevel.error &&
         !isProbeNoise(log.payload) &&
         !isRuleListFailure(log.payload)) {
@@ -219,4 +227,26 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     // dead one (and its binding must stay for the new process).
     _core.markLost();
   }
+}
+
+/// Matches core bind-conflict log lines emitted by both mihomo and Concord
+/// when another process (e.g. sibling stable/canary `:remote`) holds a port.
+bool isListenerBindConflict(String payload) {
+  final lower = payload.toLowerCase();
+  return lower.contains('start ') &&
+      lower.contains('server error') &&
+      (lower.contains('address already in use') ||
+          lower.contains('os error 98'));
+}
+
+/// Extracts the bound TCP port from a `Start Mixed(http+socks) server error`
+/// line, or null if the line is for another listener or unparseable.
+int? mixedPortFromBindConflict(String payload) {
+  final lower = payload.toLowerCase();
+  if (!lower.contains('mixed') || !isListenerBindConflict(payload)) return null;
+  final match = RegExp(
+    r'listen\s+(?:tcp\s+)?(?:\[[^\]]+\]|[^:\s]+):(\d+)(?:\D|$)',
+    caseSensitive: false,
+  ).firstMatch(payload);
+  return match == null ? null : int.tryParse(match.group(1)!);
 }

@@ -151,6 +151,10 @@ class ConcordAdapterTest {
                         transport.emit(session, """{"jsonrpc":"2.0","id":"$id","result":{}}""")
                     }.start()
                 }
+                "config.fence" -> {
+                    val fenced = obj.getAsJsonObject("params").get("generation").asLong
+                    transport.emit(session, """{"jsonrpc":"2.0","id":"$id","result":{"applied":10,"fenced":$fenced}}""")
+                }
             }
         }
 
@@ -321,7 +325,8 @@ class ConcordAdapterTest {
             val obj = JsonParser.parseString(msg).asJsonObject
             val id = obj.get("id")?.asString ?: return@set
             when (obj.get("method").asString) {
-                "core.hello", "core.init", "proxy.groups" -> transport.emit(session, """{"jsonrpc":"2.0","id":"$id","result":{}}""")
+                "core.hello", "core.init" -> transport.emit(session, """{"jsonrpc":"2.0","id":"$id","result":{}}""")
+                "proxy.groups" -> transport.emit(session, """{"jsonrpc":"2.0","id":"$id","result":{"order":[],"groups":[],"nodes":[]}}""")
                 "traffic.watch" -> transport.emit(session, """{"jsonrpc":"2.0","id":"$id","result":{"sub":1}}""")
             }
         }
@@ -768,6 +773,66 @@ class ConcordAdapterTest {
         ).asJsonObject
         assertEquals(0, missing.get("code").asInt)
         assertEquals("", missing.get("data").asString)
+        transport.shutdown()
+    }
+
+    @Test
+    fun fenceConfigCallsCoreRpcAndSyncsAppliedGeneration() {
+        val transport = FakeTransport()
+        val adapter = ConcordCoreAdapter(transport, syncTimeoutSeconds = 2L)
+        val seenMethods = mutableListOf<String>()
+        transport.onSend.set { sessionId, json ->
+            val obj = JsonParser.parseString(json).asJsonObject
+            val id = obj.get("id").asString
+            val method = obj.get("method").asString
+            seenMethods.add(method)
+            if (method == "config.fence") {
+                val gen = obj.getAsJsonObject("params").get("generation").asLong
+                transport.emit(
+                    sessionId,
+                    """{"jsonrpc":"2.0","id":"$id","result":{"applied":3,"fenced":$gen}}""",
+                )
+            } else {
+                transport.emit(sessionId, """{"jsonrpc":"2.0","id":"$id","result":{}}""")
+            }
+        }
+        adapter.load("/tmp/fake")
+
+        val reply = JsonParser.parseString(
+            awaitReply { cb -> adapter.invokeAction("""{"id":"f1","method":"fenceConfig","data":{"generation":5}}""", cb) },
+        ).asJsonObject
+        assertEquals(0, reply.get("code").asInt)
+        assertEquals(3L, reply.getAsJsonObject("data").get("applied").asLong)
+        assertTrue("config.fence must be sent to concord", seenMethods.contains("config.fence"))
+        transport.shutdown()
+    }
+
+    @Test
+    fun earlyTrafficEventBeforeSubIdReturnsCreditSoStreamDoesNotStall() {
+        val transport = FakeTransport()
+        val adapter = ConcordCoreAdapter(transport, syncTimeoutSeconds = 2L)
+        val credits = mutableListOf<Long>()
+        transport.onSend.set { sessionId, json ->
+            val obj = JsonParser.parseString(json).asJsonObject
+            val method = obj.get("method").asString
+            if (method == "\$/credit") {
+                credits.add(obj.getAsJsonObject("params").get("sub").asLong)
+                return@set
+            }
+            val id = obj.get("id")?.asString ?: return@set
+            if (method == "core.hello") {
+                transport.emit(sessionId, """{"jsonrpc":"2.0","id":"$id","result":{}}""")
+            }
+        }
+        adapter.load("/tmp/fake")
+
+        // Simulate an event arriving before onRawResponse stores its sub id.
+        transport.emit(
+            1L,
+            """{"jsonrpc":"2.0","method":"$/event","params":{"sub":99,"seq":1,"data":[{"up":1,"down":2}]}}""",
+        )
+        waitUntil { credits.contains(99L) }
+        assertTrue("unmatched non-delay event must replenish credit", credits.contains(99L))
         transport.shutdown()
     }
 }

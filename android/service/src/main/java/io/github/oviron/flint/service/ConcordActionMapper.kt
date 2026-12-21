@@ -34,7 +34,7 @@ object ConcordActionMapper {
      * [ConcordAdapter] or with no direct Concord RPC target.
      */
     @Suppress("CyclomaticComplexMethod")
-    fun toJsonRpc(actionJson: String): RpcRequest? {
+    fun toJsonRpc(actionJson: String, defaultConfigPath: String = ""): RpcRequest? {
         val action = parseObject(actionJson) ?: return null
         val id = action.stringOrEmpty("id")
         val method = action.stringOrEmpty("method")
@@ -42,11 +42,11 @@ object ConcordActionMapper {
 
         val mapped: Pair<String, JsonObject>? = when (method) {
             "initClash" -> "core.init" to mapInitParams(rawData)
-            "setupConfig" -> "config.apply" to mapSetupParams(rawData)
+            "setupConfig" -> "config.apply" to mapSetupParams(rawData, defaultConfigPath)
             "updateConfig" -> "config.patch" to mapUpdateParams(rawData)
             "validateConfig" -> "config.validate" to mapValidateConfigParams(rawData)
             "validateFilter" -> "validate.filters" to mapValidateFilterParams(rawData)
-            "getConfig" -> "config.read" to mapGetConfigParams(rawData)
+            "getConfig" -> "profile.inspect" to mapGetConfigParams(rawData)
             "getProxies" -> "proxy.groups" to JsonObject()
             "changeProxy" -> "proxy.select" to mapChangeProxyParams(rawData)
             "testDelay" -> "delay.test" to mapDelayTestParams(rawData)
@@ -161,11 +161,7 @@ object ConcordActionMapper {
                 }
             }
 
-            "getProxies" -> {
-                val translated = translateProxyGroups(result)
-                onGroupOrder?.invoke(translated.order)
-                actionOk(request.id, request.actionMethod, JsonPrimitive(translated.proxiesJson))
-            }
+            "getProxies" -> mapProxiesResponse(request, result, onGroupOrder)
 
             "testDelay" -> {
                 val value = result?.takeIf { it.isJsonObject }?.asJsonObject
@@ -180,15 +176,7 @@ object ConcordActionMapper {
                 actionOk(request.id, request.actionMethod, JsonPrimitive(rss.toString()))
             }
 
-            "getConfig" -> {
-                val cfg = result?.takeIf { it.isJsonObject }?.asJsonObject?.get("config")
-                    ?.takeIf { it.isJsonObject }?.asJsonObject ?: JsonObject()
-                // Flint's Dart layer reads `data['rule']` while Concord returns `config.rules`.
-                if (cfg.has("rules") && !cfg.has("rule")) {
-                    cfg.add("rule", cfg.get("rules"))
-                }
-                actionOk(request.id, request.actionMethod, cfg)
-            }
+            "getConfig" -> mapGetConfigResponse(request, result)
 
             "resetTraffic", "updateExternalProvider", "sideLoadExternalProvider" ->
                 actionOk(request.id, request.actionMethod, JsonPrimitive(""))
@@ -294,13 +282,15 @@ object ConcordActionMapper {
         }
     }
 
-    internal fun mapSetupParams(rawData: JsonElement?): JsonObject {
+    internal fun mapSetupParams(rawData: JsonElement?, defaultConfigPath: String = ""): JsonObject {
         val src = asObject(rawData)
         val selection = src.get("selected-map")?.takeIf { it.isJsonObject }?.asJsonObject
             ?: src.get("selection")?.takeIf { it.isJsonObject }?.asJsonObject
             ?: JsonObject()
         val testUrl = src.stringOrDefault("test-url", src.stringOrEmpty("testUrl"))
-        return JsonObject().apply {
+        val explicitPath = src.stringOrEmpty("path")
+        val configPath = explicitPath.ifEmpty { defaultConfigPath }
+        val setup = JsonObject().apply {
             add("selection", selection)
             add(
                 "options",
@@ -308,6 +298,15 @@ object ConcordActionMapper {
                     addProperty("testUrl", testUrl)
                 },
             )
+        }
+        return JsonObject().apply {
+            if (configPath.isNotEmpty()) {
+                setup.addProperty("path", configPath)
+                add("source", JsonObject().apply { add("whole", setup) })
+            } else {
+                add("source", JsonObject().apply { add("replay", JsonObject()) })
+            }
+            copyGeneration(src)
         }
     }
 
@@ -321,6 +320,15 @@ object ConcordActionMapper {
             copyString(src, "log-level", "logLevel")
             copyBool(src, "ipv6", "ipv6")
             copyBool(src, "tcp-concurrent", "tcpConcurrent")
+            copyGeneration(src)
+        }
+    }
+
+    private fun JsonObject.copyGeneration(src: JsonObject) {
+        val el = src.get("generation") ?: return
+        if (el.isJsonPrimitive && el.asJsonPrimitive.isNumber) {
+            val gen = runCatching { el.asLong }.getOrNull()
+            if (gen != null && gen > 0L) addProperty("generation", gen)
         }
     }
 
@@ -342,6 +350,7 @@ object ConcordActionMapper {
         val path = asString(rawData)
         return JsonObject().apply {
             add("profile", JsonObject().apply { addProperty("path", path) })
+            addProperty("full", true)
         }
     }
 
@@ -449,6 +458,55 @@ object ConcordActionMapper {
         updatedEl != null && updatedEl.isJsonPrimitive && updatedEl.asJsonPrimitive.isString &&
             updatedEl.asString.isNotEmpty() -> updatedEl.asString
         else -> ZERO_TIMESTAMP
+    }
+
+    private fun mapProxiesResponse(
+        request: RpcRequest,
+        result: JsonElement?,
+        onGroupOrder: ((List<String>) -> Unit)?,
+    ): String {
+        val obj = result?.takeIf { it.isJsonObject }?.asJsonObject
+        return if (obj == null || (!obj.has("groups") && !obj.has("nodes"))) {
+            actionError(request.id, request.actionMethod, "invalid proxy.groups response from concord")
+        } else {
+            val translated = translateProxyGroups(result)
+            onGroupOrder?.invoke(translated.order)
+            actionOk(request.id, request.actionMethod, JsonPrimitive(translated.proxiesJson))
+        }
+    }
+
+    private fun mapGetConfigResponse(request: RpcRequest, result: JsonElement?): String {
+        val resObj = result?.takeIf { it.isJsonObject }?.asJsonObject
+        val cfg = resObj?.get("config")?.takeIf { it.isJsonObject }?.asJsonObject
+        return when {
+            cfg == null ->
+                actionError(request.id, request.actionMethod, "invalid profile.inspect response from concord")
+            isTruncatedInspectResponse(resObj, cfg) -> actionError(
+                request.id,
+                request.actionMethod,
+                "profile.inspect omitted proxies/groups/rules; core does not support full=true",
+            )
+            else -> {
+                // Flint's Dart layer reads `data['rule']` while Concord returns `config.rules`.
+                if (cfg.has("rules") && !cfg.has("rule")) {
+                    cfg.add("rule", cfg.get("rules"))
+                }
+                actionOk(request.id, request.actionMethod, cfg)
+            }
+        }
+    }
+
+    private fun isTruncatedInspectResponse(result: JsonObject, config: JsonObject): Boolean {
+        fun missingArray(key: String, altKey: String? = null): Boolean {
+            val el = config.get(key) ?: altKey?.let(config::get)
+            return el == null || !el.isJsonArray
+        }
+        val proxiesCount = result.longOrDefault("proxies", 0L)
+        val groupsCount = result.longOrDefault("proxyGroups", 0L)
+        val rulesCount = result.longOrDefault("rules", 0L)
+        return (proxiesCount > 0L && missingArray("proxies")) ||
+            (groupsCount > 0L && missingArray("proxy-groups")) ||
+            (rulesCount > 0L && missingArray("rule", "rules"))
     }
 
     private fun JsonObject.longOrDefault(key: String, default: Long): Long {

@@ -104,4 +104,11 @@ class LibraryPlugin {
         'dir': dir,
       }) ??
       false;
+
+  Future<String> selectedEngine() async =>
+      await _channel.invokeMethod<String>(LibraryMethod.selectedEngine) ??
+      kLibMihomo;
+
+  Future<void> setSelectedEngine(String label) =>
+      _channel.invokeMethod(LibraryMethod.setSelectedEngine, {'label': label});
 }

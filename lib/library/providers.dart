@@ -22,13 +22,19 @@ final libraryBundledVersionsProvider = FutureProvider<Map<String, String>>(
   (ref) => LibraryPlugin.instance.bundledVersions(),
 );
 
+final selectedEngineProvider = FutureProvider<String>(
+  (ref) => LibraryPlugin.instance.selectedEngine(),
+);
+
 /// Which core label UI screens and Home notices should target: the running
-/// core when connected, otherwise Concord when bundled in this build.
+/// core when connected, otherwise the selected engine when available.
 String activeCoreLabel({
   required RunningCore? running,
   required Map<String, String> bundledVersions,
+  String? selectedEngine,
 }) =>
     running?.label ??
+    selectedEngine ??
     (bundledVersions.containsKey(kLibConcord) ? kLibConcord : kLibMihomo);
 
 final installedLibrariesProvider = FutureProvider<List<InstalledLibrary>>(
@@ -140,5 +146,23 @@ class LibraryController extends Notifier<void> {
   Future<void> delete(InstalledLibrary lib) async {
     await LibraryPlugin.instance.deleteInstalled(lib.dir);
     ref.invalidate(installedLibrariesProvider);
+  }
+
+  Future<void> switchEngine(String label, {required bool wasRunning}) async {
+    await LibraryPlugin.instance.setSelectedEngine(label);
+    try {
+      await recycleRemote(
+        wasRunning: wasRunning,
+        recycle: ref.read(runControllerProvider).coreRecycle,
+      );
+    } finally {
+      ref.invalidate(selectedEngineProvider);
+      ref.invalidate(activeLibraryDirsProvider);
+      ref.invalidate(runningCoreProvider);
+    }
+    final running = await ref.read(runningCoreProvider.future);
+    if (running != null && running.label != label) {
+      throw StateError('Requested $label, but :remote loaded ${running.label}');
+    }
   }
 }

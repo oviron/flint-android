@@ -47,7 +47,11 @@ String coreVersionSummary(BuildContext context, WidgetRef ref) {
   final running = ref.watch(runningCoreProvider).value;
   final bundledMap =
       ref.watch(libraryBundledVersionsProvider).value ?? const {};
-  final label = activeCoreLabel(running: running, bundledVersions: bundledMap);
+  final label = activeCoreLabel(
+    running: running,
+    bundledVersions: bundledMap,
+    selectedEngine: ref.watch(selectedEngineProvider).value,
+  );
   final bundled = bundledMap[label];
   if (running != null) {
     return l.setCoreRunningSummary(runningCoreLabel(running, bundled));
@@ -121,10 +125,15 @@ class _CoreVersionViewState extends ConsumerState<CoreVersionView> {
     final running = ref.watch(runningCoreProvider).value;
     final bundledMap =
         ref.watch(libraryBundledVersionsProvider).value ?? const {};
+    final selectedEngine = ref.watch(selectedEngineProvider).value;
     final label = activeCoreLabel(
       running: running,
       bundledVersions: bundledMap,
+      selectedEngine: selectedEngine,
     );
+    final hasBothEngines =
+        bundledMap.containsKey(kLibConcord) &&
+        bundledMap.containsKey(kLibMihomo);
     final expected = ref.watch(libraryExpectedAbiProvider).value ?? const {};
     final deviceAbi = ref.watch(libraryDeviceAbiProvider).value ?? '';
     final active =
@@ -154,6 +163,39 @@ class _CoreVersionViewState extends ConsumerState<CoreVersionView> {
         ),
       ],
       children: [
+        if (hasBothEngines) ...[
+          IskraCard(
+            padding: const EdgeInsets.all(IskraSpace.card),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Engine', style: IskraType.label.copyWith(color: t.text2)),
+                const SizedBox(height: IskraSpace.s2),
+                IskraSegmented<String>(
+                  segments: const [
+                    IskraSegment(value: kLibConcord, label: 'Concord'),
+                    IskraSegment(value: kLibMihomo, label: 'Mihomo'),
+                  ],
+                  value: selectedEngine ?? label,
+                  onChanged: busy
+                      ? null
+                      : (next) {
+                          if (next == (selectedEngine ?? label)) return;
+                          _guard('engine-$next', () async {
+                            if (!await _confirmSwitch()) return;
+                            if (!mounted) return;
+                            await _controller.switchEngine(
+                              next,
+                              wasRunning: ref.read(isStartProvider),
+                            );
+                          });
+                        },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: IskraSpace.s3),
+        ],
         IskraCard(
           padding: const EdgeInsets.all(IskraSpace.card),
           child: Column(
