@@ -128,7 +128,7 @@ CI (`build.yaml`) runs formatting, static analysis, unit & widget tests, DCM dea
 
 ## Flint Ecosystem
 
-Flint is a small set of focused repositories. The apps and Android JNI bridge are standalone projects; the `mihomo` and `utls` forks are **temporary patchsets** maintained only while upstream catches up on specific features (current browser TLS fingerprints and Xray-core 26.11.9 interoperability), and their patches are dropped as upstream merges them.
+Flint is a small set of focused repositories. The apps and Android JNI bridge are standalone projects; the `mihomo` and `utls` forks are **temporary patchsets** maintained only while upstream catches up on specific features (current browser TLS fingerprints and Xray-core 26.12.22 interoperability), and their patches are dropped as upstream merges them.
 
 ```mermaid
 flowchart LR
